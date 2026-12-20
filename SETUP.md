@@ -1,0 +1,166 @@
+# XkyTick · Setup, configuration, tests and recovery
+
+This file covers running XkyTick locally, configuring it without exposing secrets, testing it, publishing it once the owner authorises that, and recovering from failures. The product rules are in [REQUIREMENTS.md](REQUIREMENTS.md). The evidence for each acceptance criterion is in [VERIFICATION.md](VERIFICATION.md).
+
+## What runs where
+
+| Part | Technology | Location |
+| --- | --- | --- |
+| PWA for the parent and the child | Svelte 5, TypeScript, Vite | `src/` (screens in `src/ui/`) |
+| Service worker (Web Push, app shell) | plain JS | `public/sw.js` |
+| API, sign-in, live updates | Cloudflare Worker | `worker/index.ts`, `worker/auth.ts` |
+| Family state, timers, ledger, alerts | one Durable Object with SQLite per family | `worker/family.ts` |
+| Business rules (shared by the Worker and the tests) | TypeScript, synchronous SQL | `src/server/engine.ts`, `src/server/schema.ts`, `src/domain/` |
+
+The engine never uses the device clock. Every deadline, alert and posting is computed on the server and driven by a single Durable Object alarm.
+
+## Requirements
+
+- Node.js 22 or later (the tests use `node:sqlite`).
+- npm.
+- A Chromium-based browser for the end-to-end script (any local install; set `CHROMIUM` to its path).
+- A Cloudflare account only for publishing. Local development needs no account.
+
+## Local development
+
+```bash
+npm install
+```
+
+```bash
+cp .dev.vars.example .dev.vars
+```
+
+Fill `.dev.vars` (never commit it; `.gitignore` excludes it):
+
+| Key | Local value |
+| --- | --- |
+| `SESSION_SECRET` | any long random string, for example `openssl rand -base64 48` |
+| `DEV_LOGIN` | `true` enables the "Local test: sign in as parent" button, without Google |
+| `ALLOWED_PARENT_EMAILS` | empty locally; a comma-separated list in production |
+| `GOOGLE_CLIENT_SECRET` | empty locally unless you test the real Google sign-in |
+| `VAPID_PRIVATE_JWK`, `VAPID_PUBLIC_KEY` | output of `npm run vapid` (local keys only) |
+
+Run the app and the Worker together on http://127.0.0.1:8796:
+
+```bash
+npm run dev:worker
+```
+
+This builds the PWA into `dist/` and starts `wrangler dev` with a local Durable Object. The local data lives in `.wrangler/state/`. To start from an empty family, stop the server and delete that folder.
+
+`npm run dev` serves only the PWA with hot reload (port 5176). It needs the Worker running for the API.
+
+Phones on the same network cannot use alerts against a plain `http://` LAN address: Web Push and the service worker need a secure origin. Test alerts on a published test installation.
+
+## Configuration
+
+Plain settings live in `wrangler.jsonc` under `vars`:
+
+| Variable | Meaning |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | OAuth client id of the parent sign-in (public) |
+| `VAPID_PUBLIC_KEY` | public Web Push key (public) |
+| `PUSH_CONTACT` | contact URL sent to push services (`https://` or `mailto:`) |
+| `FAMILY_NAME` | name of the family Durable Object; one family per installation |
+| `DEV_LOGIN` | must stay `"false"` in any published installation |
+| `PARENT_REBIND` | `"false"`; set to `"true"` only for one sign-in during recovery (see Recovery) |
+
+Secrets are set with Wrangler and never written to the repository:
+
+```bash
+npx wrangler secret put SESSION_SECRET
+```
+
+```bash
+npx wrangler secret put GOOGLE_CLIENT_SECRET
+```
+
+```bash
+npx wrangler secret put ALLOWED_PARENT_EMAILS
+```
+
+```bash
+npx wrangler secret put VAPID_PRIVATE_JWK
+```
+
+Generate the production VAPID pair with `npm run vapid` on the owner's machine. Put the private JWK in the secret and the public key in `wrangler.jsonc`. Changing the VAPID pair invalidates every existing subscription; each device must turn alerts on again.
+
+### Google sign-in for the parent
+
+1. In Google Cloud Console, create an OAuth client of type "Web application".
+2. Authorised redirect URI: `https://<test-domain>/auth/callback`.
+3. Scopes: `openid` and `email` only.
+4. Put the client id in `GOOGLE_CLIENT_ID` and the secret in `GOOGLE_CLIENT_SECRET`.
+5. Put the allowed parent addresses in `ALLOWED_PARENT_EMAILS`.
+
+The first successful parent sign-in binds that Google account to the family. From then on only that account can sign in as the parent, even if other addresses are on the allowlist. An address outside the list is always refused.
+
+## Tests
+
+```bash
+npm run check
+```
+
+```bash
+npm test
+```
+
+```bash
+CHROMIUM=/usr/bin/chromium npm run e2e
+```
+
+- `npm run check` type-checks the PWA, the Worker and the tests.
+- `npm test` runs the engine and domain tests (Vitest, in-memory SQLite, fake clock, simulated push service), plus the check that every interface string has a pt-PT translation.
+- `npm run e2e` drives two browser profiles against `npm run dev:worker`: parent on a desktop viewport in en-US, child on an iPhone X sized viewport in pt-PT. It needs an empty local family (delete `.wrangler/state/` first). Screenshots go to `e2e-evidence/` (PNG files are not committed).
+
+All test data is fictional ("Pip", "Juno", fake push endpoints). No test sends a real push.
+
+## Publishing a test installation
+
+Publishing requires the owner's explicit authorisation, including the domain. `wrangler.jsonc` deliberately has `workers_dev: false` and no route, so `wrangler deploy` publishes nothing reachable until a route is added.
+
+When authorised:
+
+1. Add the route for the agreed host to `wrangler.jsonc`, for example `"routes": [{ "pattern": "<host>", "custom_domain": true }]`.
+2. Set the four secrets and the public vars listed above.
+3. Run `npm run check && npm test`.
+4. Run `npm run deploy`.
+5. Open `https://<host>/`, sign in with an allowed Google account, create the child's profile and pair the child's phone.
+
+Everything stays inside the Workers Free plan: Durable Objects with SQLite storage, static assets and Web Push are free at this family's usage. Do not enable paid plans. Check usage in the Cloudflare dashboard after the first week.
+
+### Installing on the phones
+
+- iPhone (child and parent): open the address in Safari, Share → Add to Home Screen, open XkyTick from the icon, then pair (child) or sign in (parent). Turn alerts on inside the installed app. iOS 16.4 or later.
+- Android: open in Chrome, install from the menu or the prompt, open from the icon, turn alerts on.
+- Computer: any current browser. Alerts are optional; the parent can manage everything from the computer.
+
+## Data migrations
+
+The schema version is stored in the `meta` table and applied by `migrate()` in `src/server/schema.ts` when the Durable Object starts. To change the schema, append a new step to `MIGRATIONS`. Never edit a step that has already run in a published installation. Each step runs in a transaction.
+
+## Recovery
+
+| Situation | What to do |
+| --- | --- |
+| A balance looks wrong | Settings → Check balances. It recomputes every balance from the movements. If it reports a difference, export the data before anything else and report it. |
+| Routine backup | Settings → Export the family data (JSON). It has the profiles, tasks, decisions, ledger, schedules and pending jobs. It has no sessions, devices, invitations or push subscriptions. |
+| Restore into a new installation | Sign in as parent on an installation with no profiles, Settings → Restore a copy into this empty installation, pick the JSON file. Balances, states and the next scheduled events come back. Devices must be paired again and alerts turned on again. Restoring into an installation that already has profiles is refused. |
+| A phone is lost | Settings → Devices → Remove access. Its session stops at once and it receives no more alerts. |
+| The child's phone stopped getting alerts | Settings → Devices shows "push expired" when the push service dropped the subscription. Open the child's app and turn alerts on again. |
+| The parent's Google account is lost | Put the new address in `ALLOWED_PARENT_EMAILS`, set `PARENT_REBIND` to `"true"` in `wrangler.jsonc`, deploy, sign in once with the new account, then set it back to `"false"` and deploy again. The new account becomes the parent and every old parent session ends. Data is kept. |
+
+## Rollback
+
+Cloudflare keeps previous Worker versions:
+
+```bash
+npx wrangler deployments list
+```
+
+```bash
+npx wrangler rollback
+```
+
+A rollback restores the code, not the data. If a release ran a new migration, roll back only to a version that knows that schema, or restore an export into a fresh installation.

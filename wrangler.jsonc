@@ -1,0 +1,36 @@
+// XkyTick Worker: the PWA (static assets), the API and one Durable Object
+// with SQLite per family. Published only at the owner-approved custom domain;
+// no workers.dev address (SETUP.md). Secrets are set with
+// `wrangler secret put` or, for local runs, in .dev.vars (never committed):
+//   SESSION_SECRET        random string that signs the session cookies
+//   GOOGLE_CLIENT_SECRET  OAuth client secret (parent sign-in)
+//   ALLOWED_PARENT_EMAILS comma-separated Google addresses allowed as parent
+//   VAPID_PRIVATE_JWK     Web Push private key (npm run vapid)
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "xkytick",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "xkytick.xkyriver.com", "custom_domain": true }],
+  "workers_dev": false,
+  "assets": {
+    "directory": "dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "FAMILY", "class_name": "FamilyObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FamilyObject"] }],
+  "vars": {
+    "GOOGLE_CLIENT_ID": "652427046467-id27uesr9kl9ndmvmpeg8no80vn4j9gr.apps.googleusercontent.com",
+    "VAPID_PUBLIC_KEY": "BBJVR8AJVindvSQZf1gB9chjaa2lkdU_wytU82y602H3mn9NvnqvVqAppRNZEkJLvKnFi5lgU90cl2Bt4L6XSa4",
+    "PUSH_CONTACT": "https://xkyriver.com",
+    "FAMILY_NAME": "family",
+    "DEV_LOGIN": "false",
+    "PARENT_REBIND": "false"
+  },
+  "observability": { "enabled": true }
+}

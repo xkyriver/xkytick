@@ -1,0 +1,231 @@
+# XkyTick · Verification and review hand-off
+
+State on 19 December 2026, version 0.1.0. This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
+
+## Kinds of evidence
+
+| Kind | What it proves | Where |
+| --- | --- | --- |
+| **Automated** | Business rules through the real engine and schema, with in-memory SQLite, a fake clock and a simulated push service | `npm test`: `src/server/acceptance.test.ts`, `src/domain/*.test.ts`, `src/lib/i18n/pt.test.ts` |
+| **Simulation** | The PWA screens and the Worker with a local Durable Object, in two browser profiles (parent desktop en-US, child iPhone X viewport pt-PT), live updates, offline cases | `npm run e2e` (`scripts/e2e.mjs`), screenshots in `e2e-evidence/` |
+| **Local server check** | Worker routes, origin checks, export and restore on the real Durable Object runtime | `wrangler dev` and curl, recorded below |
+| **Physical** | Installation, sound, background push with the screen locked, real networks | Not done yet: no published installation and no access to the phones |
+
+A browser simulation never proves background reception on a locked phone.
+
+## Results of this hand-off
+
+| Command | Result |
+| --- | --- |
+| `npm run check` | 0 errors, 0 warnings (PWA, Worker and tests) |
+| Publication of 20/12/2026 (`npm run deploy`, owner's authorisation) | Worker version de0e11dc on xkytick.xkyriver.com. The live page serves `index-DGMulFe9.js`, the same as the local build checked above; home and manifest answer 200; `/auth/dev` answers 404 (`DEV_LOGIN=false`). Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
+| `npm test` | 161 tests passed in 6 files (including `src/server/review.test.ts` and `src/lib/taps.test.ts` from the eight independent reviews). Run together with the reviewer's own files from rounds 2 to 8 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r8`): 214 passed, type check included |
+| `npm run e2e` against a clean `npm run dev:worker` | 17 steps passed. The only console errors are the deliberate 403 (child tries a parent command) and the simulated offline requests |
+| Eighth reviewer's `pausa-r8.mjs` against a clean `wrangler dev` | Tap, return, second tap held back, then pause and resume: the estimate stays at the tap's active time (about 4 s) and the receipt is about 34 s, so choosing the tap time keeps the on-time proposal |
+| Seventh reviewer's `saldo-r7.mjs` and `reconfirmar-r7.mjs`, each against its own clean `wrangler dev` | The parent sees «5 → 3» and confirms at 57 s; the request, held back 5 s, reaches the server at about 62 s: HTTP 409, balance 5, task still running, new amount shown; only a second explicit confirmation records −4 (balance 1) |
+| Sixth reviewer's `aviso-r6.mjs` against a clean `wrangler dev`, with the child's `/api/ack` blocked | After «Já terminei!» the server shows the task awaiting, received and opened, and the parent's panel no longer shows the "device has not confirmed" notice |
+| Fifth reviewer's `rotas-r5.mjs`, after `browser-r4.mjs`, `perfil-r3.mjs` and `detalhes-r4.mjs`, against a clean `wrangler dev` | Back and Forward keep the chosen child; the direct link opens the task's child with its review; a slow answer for the previous child, released after choosing another, is ignored |
+| Fourth reviewer's `browser-r4.mjs`, `perfil-r3.mjs` and `detalhes-r4.mjs` against a clean `wrangler dev` | After «Details» on Today, choosing another child keeps that child and closes the review; Back returns to Today; a direct link to a task (in the open app or on a fresh load) selects the task's child with the review open; reopen tap, stale adjustment form and profile switch as in earlier rounds |
+| Third reviewer's `perfil-r3.mjs` and extra profile checks against a clean `wrangler dev` | An adjustment form opened for one child and saved after switching to another: the form closes and both balances stay unchanged (14 and 7). A draft, an open review panel and a delete confirmation do not follow the switch; a direct link to another child's task selects that child; no balance moves |
+| Second reviewer's browser checks against a clean `wrangler dev` | Reopening an already paired child app and tapping «Já terminei!»: 1 request, task awaiting; with one simulated 503, the retry is identical and the task reaches awaiting. With two children, an open «Cancel task» confirmation closes when the parent switches profile |
+| curl against `wrangler dev`, restore of a large copy | A real export padded to 91 KB (above the old 64 KB request limit) restored into an empty installation over HTTP: 200, balance 7; second restore → 409 `notEmpty`; a 17 MB body → 413 `tooLarge` |
+| curl against `wrangler dev` | Parent dev sign-in, child pairing and confirmation, start of a task; child `adjust` → 403; request without Origin or with a foreign Origin → 403; export of a family; restore into an empty installation (balance 7 and the running task back, only the parent device, ledger check OK); second restore → 409 `notEmpty` |
+
+## Acceptance matrix
+
+### Domain and calendar
+
+| ID | Evidence | Kind | Notes |
+| --- | --- | --- | --- |
+| A01 | `A01 · template and edited copy` | Automated | The copy is a snapshot; the template keeps its values |
+| A02 | `A02 · millisecond limits` (scoring) and `A02 · exact deadline … through the engine` | Automated | 599 999, 600 000, 600 001 ms → +2, +2, −2 |
+| A03 | `A03 · later limits` (scoring and engine) | Automated | Includes D = 5 min, V = 3 |
+| A04 | `A04 · no tap and no decision for 30 minutes` | Automated | Balance untouched, no periodic postings |
+| A05 | `A05 · tap at 12 min, decision 18 min later` | Automated, simulation | E2E: tap freezes the time, parent decides later, balance moves once |
+| A06 | `A06 · early tap returned by the parent` | Automated | UI: «Devolver para continuar» on the parent card |
+| A07 | `A07 · pause, resume, add and remove time` | Automated | |
+| A08 | `A08 · shorten below elapsed time, then extend` | Automated | UI shows the new proposal before confirming |
+| A09 | `A09 · restart and a late tap from the old attempt` | Automated | |
+| A10 | `A10 · four decisions in separate tasks` | Automated, simulation | E2E: approve +2, then a correction to neutral returns the balance to 5 |
+| A11 | `A11 · two start orders and two children` | Automated | |
+| A12 | `A12 · scheduled task meets a paused or pending one` | Automated | Parent gets a conflict notice with start, reschedule and cancel |
+| A13 | `A13 · scheduled routine with both apps closed` | Automated | Server alarm starts step 1; the rest wait for the parent |
+| A14 | `A14 · «Avaliar e iniciar a próxima» repeated after a network failure` | Automated, simulation | E2E: «Avaliar e iniciar a próxima» moves the child to step 2 |
+| A15 | `A15 · scheduling across the Lisbon clock change` (calendar and engine) | Automated | Skipped time asks for another; ambiguous time asks which |
+
+### Balance and data
+
+| ID | Evidence | Kind | Notes |
+| --- | --- | --- | --- |
+| B01 | `B01 · negative balance compensated by a credit` | Automated | |
+| B02 | `B02 · the DATABASE.md extract example` | Automated, simulation | E2E: ledger shows opening balance, the task and the correction |
+| B03 | `B03 · simultaneous decisions from computer and phone` | Automated | Per-task version plus idempotency keys |
+| B04 | `B04 · reset modes …` and `B04 · period boundaries` | Automated | Daily, weekly, monthly, permanent and manual, across the March change |
+| B05 | `B05 · completion before midnight, decision after …` | Automated | |
+| B06 | `B06 · statistics of a small week` | Automated, simulation | E2E: parent and child progress screens |
+| B07 | `B07 · restore a fictional copy into an isolated installation` | Automated, local server check | Restore through `/api/import` on the Durable Object, see results above |
+
+### Communication, interface and privacy
+
+| ID | Evidence | Kind | Notes |
+| --- | --- | --- | --- |
+| C01 | `C01 · alert matrix, thresholds and languages` (3 tests) | Automated | Destinations, languages and thresholds with a simulated push service. Real delivery is physical |
+| C02 | `C02 · provider accepts, phone does not confirm …` (2 tests) | Automated | Parent card shows sent, received, opened and "no confirmation" separately |
+| C03 | `C03 · tap without network, reopen, reconnect` (3 tests) | Automated | The tap queue in `localStorage` is used by the PWA; its offline replay on a phone is physical |
+| C04 | `C04 · local clock changes never move deadlines or points` | Automated, simulation | E2E: child offline while the parent starts a task; on return the child shows it and the balance is right |
+| C05 | `C05 · repeated alarm, transient failure, expired subscription, obsolete reminder` | Automated | Tapping an old notification opens `/`, which always loads the current state |
+| C06 | `C06 · a reminder and a balance reset at the same instant` | Automated | Durable Object restart is covered by the jobs table being re-read at start |
+| C07 | `C07 · refused access` (3 tests) and the parent rebind test | Automated, local server check | Codes stored only as hashes; revoked devices lose sockets and pushes |
+| C08 | `C08 · the child profile cannot act as the parent` | Automated, simulation | E2E: child `adjust` → 403 |
+| C09 | `C09 · colour bands` | Automated, partly simulated | Bands use colour, text and a shape (●●○). Large text, reduced motion and screen reader on a phone are physical |
+| C10 | E2E parent on a desktop browser without push | Simulation | Full management without alerts. Offline: a change is refused with "No connection: nothing was changed" and is not replayed later |
+| C11 | `C11 · no per-second work` | Automated | Live screens get one small `version` message per change; polling only every 30 s when the socket is down |
+
+## Physical matrix (pending)
+
+Nothing below has been observed. It needs a published test installation (owner's authorisation) and the phones.
+
+| Device | Install and access | Foreground sound | Push closed and locked | No network and back | Screen on and resume |
+| --- | --- | --- | --- | --- | --- |
+| Child's iPhone X | Pending | Pending | Pending | Pending | Pending |
+| Parent's iPhone 16e | Pending | Pending | Pending | Pending | Pending |
+| Android with Chrome | Pending | Pending | Pending | Pending | Pending |
+| Computer browser | Simulated (E2E) | Pending | Optional | Simulated (E2E) | Pending |
+
+For each cell record the OS version, silent mode and Focus state, the time sent, the time shown and the sound heard. Repeat with permissions refused and with Focus on.
+
+Known platform limits, not defects: on iPhone, alerts only work in the app added to the Home Screen; with the screen locked the phone plays its own notification sound, not the app's tune; the screen wake lock only holds while the app is open in the foreground.
+
+## How to reproduce a full routine
+
+1. `npm install`, create `.dev.vars` as in SETUP.md with `DEV_LOGIN=true`.
+2. `rm -rf .wrangler/state && npm run dev:worker`.
+3. Open http://127.0.0.1:8796 in one browser profile, «Local test: sign in as parent».
+4. Settings → Add child → «Pair a device».
+5. Open the same address in a second profile (or a private window), «Pair this device», type the code; confirm it in the parent's Settings.
+6. Library → «Create the example routine». Today → start «Morning».
+7. In the child's window tap «Já terminei!». In the parent's window review with «Review and start the next».
+8. Points: open an entry, correct it, delete it; Settings → «Check balances» audits the ledger.
+9. Settings → «Export the family data» to keep a copy.
+
+`npm run e2e` performs steps 3 to 8 automatically and saves screenshots.
+
+## Profile boundaries
+
+- Every request carries a signed, HttpOnly session cookie naming a device; the role and child come from the server-side devices table, never from the client.
+- Child devices see only their own profile. Every parent command from a child session is refused (C08, E2E).
+- Removing a device revokes its session, closes its sockets and stops its pushes (C07).
+- The export has no sessions, devices, invitations or push subscriptions.
+- Logs never contain cookies, codes, tokens or full push endpoints.
+
+## Independent review of 19 December 2026
+
+The reviewer reported ten problems in version 0.1.0. Each has a fix and a regression test; the reviewer's own seven reproductions were also run against the fixed code.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 1 | A tap was dropped on a transient server error, and a resend after reopening changed the request, so the server treated it as a different command | `src/lib/taps.ts`: the tap stays queued until the server answers for it (5xx, 429, timeouts and network failures are transient); the delay is stored on the first send and every retry is identical; one sender at a time, shared by all callers; in-memory fallback when storage fails | `src/lib/taps.test.ts` (automated) |
+| 2 | Changing a reminder during a task removed the remaining alerts | `job()` in `engine.ts` revives a job that was replaced but never ran | `review.test.ts` "Review 2" (automated) |
+| 3 | A time-up push that failed and was retried after an extension was still sent | `stillValid()` checks the time left (reminders) and that the time is really up (time-up alerts) at send time | `review.test.ts` "Review 3" (automated) |
+| 4 | A version announced during a state read was lost | `store.svelte.ts`: a request during a read repeats the read, and the read repeats while the state is behind the announced version | Code review; e2e C04 (simulation) |
+| 5 | Editing only the reason of a corrected adjustment from its first line reverted the total | Ledger rows carry the adjustment's current total (`currentValue`); the editor starts from it | `review.test.ts` "Review 5" (automated) |
+| 6 | Restore refused any export above 64 KB | `/api/import` accepts up to 16 MB, validates the format, refuses copies from a newer schema and rolls back when any balance does not match its movements | `review.test.ts` "Review 6"; curl round-trip above (automated and simulation) |
+| 7 | Changing the base of a daily reset removed the midnight alarm | Same as 2 (the boundary job has the same key) | `review.test.ts` "Review 7" (automated) |
+| 8 | Indicators counted results outside the chosen dates | `computeStats` keeps only results whose local date is within the range | `review.test.ts` "Review 8" (automated) |
+| 9 | After a note edit, the child's history kept the old note | The ledger returns the current note of each entry | `review.test.ts` "Review 9" (automated) |
+| 10 | The "cannot alert" notice stayed after the child's app opened the task | The first valid receipt or open closes the notices of that attempt | `review.test.ts` "Review 10" (automated) |
+
+Interface changes from the same review: the remaining time is rounded up (so it never shows 00:00 while time is left), the parent's tabs wrap instead of being cut, the delivery checklist is folded into one line that opens on tap, and scheduling a task with "also update the saved task" is a single operation (a refused time changes nothing).
+
+The reviewer's B07 reproduction asserts that an export of 40 tasks stays below 64 KB. It still fails by design: the export is complete, and the restore limit was raised instead.
+
+Not changed and left for the owner: showing cancelled tasks in the child's history, and filters in the parent's points history.
+
+## Second independent review of 19 December 2026
+
+The second review confirmed the first round of fixes and found seven more problems. Problem 1 was introduced by the first round's rewrite of the tap queue and never reached the published version.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 1 | After reopening a paired app with no pending tap, «Já terminei!» stayed on the device: an empty send finished at once and left a finished run in place, so later sends were skipped | `flushTaps()` returns at once on an empty queue, and a run always waits once before it can end, so it never stays behind | `taps.test.ts` "Review 2.1", the reviewer's `taps-r2` test (automated); reviewer's `proof.mjs` in Chromium (simulation) |
+| 2 | An edit form opened before another change to the same entry could undo it | All five corrections (`reviseEvaluation`, `editNote`, `voidEvaluation`, `editAdjustment`, `voidAdjustment`) state what the parent saw: the adjustment revision, or the task version for reviews; a newer one refuses with `entryChanged` and the current values, which the form then shows. Note-only edits were not covered until the third review (see 3.3) | `review.test.ts` "Review 2.2" (automated) |
+| 3 | A confirmation followed the parent to another child's task | The task card is recreated for each child, task and attempt; every dialog sends the task version seen when it opened | Browser check above (simulation) |
+| 4 | A short extension after a failed time-up push gave two final alerts | The final alert is keyed by the deadline itself (the duration), and a queued one is valid only for that deadline; pause and resume past the deadline repeat nothing | `review.test.ts` "Review 2.4" (automated) |
+| 5 | A late alarm sent the 2-minute reminder with 20 s left | The 2-minute reminder is skipped, at alarm and at send time, once 30 s or less remain | `review.test.ts` "Review 2.5" (automated) |
+| 6 | The "cannot alert" notice and its push survived a cancellation | Cancel, restart and review close the delivery notices of the attempt; the push is valid only while the attempt is still unconfirmed | `review.test.ts` "Review 2.6" (automated) |
+| 7 | A copy without the movements table restored with balance 0 | Every table must be present; every profile needs its opening entry; every adjustment must be fully in the ledger; otherwise nothing is restored | `review.test.ts` "Review 2.7" (automated) |
+
+The reviewer's `browser-r2.mjs` sends corrections without a revision, so it no longer runs as written; its adjustment and profile-switch cases are covered by the tests and the browser check above.
+
+## Third independent review of 19 December 2026
+
+The third review confirmed the seven fixes of the second and found five more cases.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 3.1 | In Points, an adjustment form stayed open after switching child, and saving changed the previous child's balance | Every child-dependent screen is recreated when the selected child changes. Every correction also names the child on screen (`childId`), and the server refuses an entry of another child (`wrongChild`). A direct link to another child's task selects that child, and a late answer for an earlier row is dropped | `review.test.ts` "Review 3.1" (automated); `perfil-r3.mjs` and the profile checks above (simulation) |
+| 3.2 | A copy missing a task's ledger line or its review restored with a wrong balance or an unreadable task | Restore also requires the current review of every reviewed task, the ledger total of each task equal to its current points (zero once deleted), and every ledger line owned by an entry of the same child; otherwise nothing is restored | `review.test.ts` "Review 3.2", with positive cases for neutral, corrected, deleted and closed-period reviews (automated) |
+| 3.3 | Two note edits from the same revision overwrote each other | Review corrections state the task version, and a note edit now advances it (no points move) | `review.test.ts` "Review 3.3" (automated) |
+| 3.4 | A reminder switched off was still sent on a retry | A queued reminder is valid only while switched on and only for the deadline it was planned for | `review.test.ts` "Review 3.4", for both reminders (automated) |
+| 3.5 | A reminder refused by the push service was lost after extending the task | A reminder counts as given for a device only once the push service accepted it; it is sent again at the threshold of the new deadline, never twice to the same device (owner's decision, now in NOTIFICATIONS.md) | `review.test.ts` "Review 3.5" (automated) |
+
+Protocol change: `reviseEvaluation`, `editNote` and `voidEvaluation` now carry `childId` and the task `version` instead of `revision`; `editAdjustment` and `voidAdjustment` carry `childId` and `revision`. Old clients get `badRequest` and reload with the new version.
+
+## Fourth independent review of 19 December 2026
+
+The fourth review confirmed the five fixes of the third and found five more cases.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 4.1 | Changing a reminder after the deadline passed but before its alarm ran removed both final alerts | Re-planning always keeps the deadline, due at once if it already passed; its alert is keyed by the deadline value, so an alerted deadline never repeats | `review.test.ts` "Review 4.1" (automated) |
+| 4.2 | Restore accepted a copy missing a closed-period compensation (balance 0 → −4) or a neutral review's zero line | Every reviewed task and adjustment needs exactly one first line; every correction written into a closed period needs its compensation (same child, period, revision, opposite value), and every compensation its correction | `review.test.ts` "Review 4.2", with positive cases for the complete copy and a correction made before the period closed (automated) |
+| 4.3 | After Today's «Details», choosing another child went back to the first | A manual choice of child removes the task reference from the address first; routes update at once; late answers after leaving the screen are dropped | `detalhes-r4.mjs` and the Back/direct-link checks above (simulation) |
+| 4.4 | Switching off a device's alerts kept its queued retry | Switching off drops that device's queued automatic messages, and dispatch checks the device's current choice (the parent's test push is still sent) | `review.test.ts` "Review 4.4", with a second device that keeps its alerts (automated) |
+| 4.5 | Shortening a task below the time used sent no final alert | One time-up alert per role, no separate "duration changed", task open, no debit (owner's decision, now in NOTIFICATIONS.md) | `review.test.ts` "Review 4.5" (automated) |
+
+## Eighth independent review of 20 December 2026
+
+The eighth review confirmed both fixes of the seventh and found two cases in how the server found the parent's "keep going", a regression of fix 7.2. The reviewer's patch (`revisoes-codex/08/proposta-08.patch`) was applied as is, with its comment reworded.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 8.1 | A pause and resume after the return was taken as the return: a valid tap's time moved to the resume, and an on-time finish could become a reject proposal | The return is the first segment that starts after the latest applied tap was received (the clock stands still while awaiting); later resumes do not count | `review.test.ts` "Review 8" (automated); `pausa-r8.mjs` (simulation in Chromium) |
+| 8.2 | When the first tap arrived during a pause, no segment was closed by it, so an old tap without a round could still rewind the clock | Same fix: the return no longer depends on a segment closed by the tap | `review.test.ts` "Review 8", with and without a round (automated) |
+
+## Seventh independent review of 20 December 2026
+
+The seventh review confirmed the three fixes of the sixth and found two more cases.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 7.1 | Rejecting a running task: the parent confirmed −2, the request reached the server in the next lateness block and −4 was recorded without asking | The reviewer's patch, with the field required (owner's decision): the decision carries the confirmed points; a different value refuses with `pointsChanged` and changes nothing; a request without it refuses with `updateRequired` | `review.test.ts` "Review 7.1": 0, 1 and 2 ms after 19:59.999, an outdated request, a routine that does not advance (automated); `saldo-r7.mjs` and `reconfirmar-r7.mjs` (simulation in Chromium) |
+| 7.2 | With two child devices, a tap made offline before the parent's "keep going" arrived later and rewound the clock from 7 to 3 minutes | Rounds: each return opens one; the tap carries the round on screen; a tap of an earlier round is stale and changes nothing; older taps without a round are judged by their time; a valid tap's time never goes before the round began | `review.test.ts` "Review 7.2", `taps.test.ts` (round sent, not reused in a later round, older tap sent without one) (automated) |
+
+**Effect on direct API calls.** Scripts that send `evaluate` without `expectedPoints` are now refused, as an outdated app would be. The fourth reviewer's `detalhes-r4.mjs` does so; its eighth-round version `detalhes-r8.mjs` adds `expectedPoints: 2`, and with it `rotas-r5.mjs` passes as before. Likewise `taps-r2-atualizado.test.ts` replaces `taps-r2` (the tap now takes the round, 0 at the start) so that the type check passes with it.
+
+## Sixth independent review of 19 December 2026
+
+The sixth review confirmed the four fixes of the fifth and found three alert cases under delivery failures. The reviewer's proposed patch (`revisoes-codex/06/proposta.patch`) was applied as is, with one comment clarified.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 6.1 | A start or restart alert retried after a failure could reach the child after "time is up" | Start, restart and duration-change messages are not sent once the active time reaches the duration; a retry while time remains still goes out first | `review.test.ts` "Review 6.1" (automated) |
+| 6.2 | A replaced "done" or "keep going" retry could be announced again when the task came back to the same state | Sending the task back drops the queued "done" message; a new valid tap drops the queued "keep going" message. These are marked replaced, so they are never revived. Two requests that were each current both reach the parent | `review.test.ts` "Review 6.2" (automated) |
+| 6.3 | After a valid «Já terminei!» the parent's panel still said the device might not have received the task | A valid tap, which records receipt and opening, closes that attempt's delivery notices in the same operation; a tap from an older attempt does not | `review.test.ts` "Review 6.3" (automated); `aviso-r6.mjs` (simulation in Chromium) |
+
+## Fifth independent review of 19 December 2026
+
+The fifth review confirmed the five fixes of the fourth and found four more cases.
+
+| # | Problem | Fix | Evidence |
+| --- | --- | --- | --- |
+| 5.1 | A final alert refused once and then dropped while it did not apply (pause, extension) was never sent when the deadline applied again | A message dropped only because it had become stale is marked so; when the same event applies again for an eligible device it is queued again, keeping its attempt count. Accepted messages, final failures, muted, revoked and expired devices are never revived | `review.test.ts` "Review 5.1", including a muted device (automated) |
+| 5.2 | A copy missing a reset line restored the balance before the reset | Per child: one open period, the latest; earlier ones closed; every period after the first has exactly one reset line of its own (even worth zero). The reset value is not compared with today's base | `review.test.ts` "Review 5.2", with a later base change and two resets in a row (automated) |
+| 5.3 | A valid copy was refused when a correction and the reset had the same millisecond | Whether a correction came after the close is decided by ledger order (after the reset line of the next period), not by time | `review.test.ts` "Review 5.3": 0 and 1 ms apart restore; a correction after the reset in the same millisecond still needs its compensation (automated) |
+| 5.4 | An old "duration changed" retry reached the child after "time is up" | A new duration drops queued "duration changed" messages, and one is not sent once the time is up; a pause alone keeps it | `review.test.ts` "Review 5.4" (automated) |
+
+## Review notes
+
+- Code to read first: `src/server/engine.ts` (rules), `src/server/schema.ts` (tables), `worker/family.ts` (alarm, sockets, push), `worker/index.ts` (routes and checks), `src/ui/` (screens).
+- Unverified: real Google sign-in by the parent on the live site, real Web Push delivery, every physical cell above. The interface changes of the review were checked by the e2e run and the type checker, not yet on a phone screen.
+- When reporting a problem, include impact, steps, expected and observed result, the file and line, and a suggested fix.

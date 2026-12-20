@@ -1,0 +1,55 @@
+# XkyTick · Implementation decisions and open questions
+
+What was decided while building version 0.1.0, where it differs from a literal reading of the specification, and what still needs the owner. Cost stays at zero in every case: everything runs on the Workers Free plan.
+
+## Implementation decisions
+
+| Decision | Why | Effect on cost or privacy | Tests |
+| --- | --- | --- | --- |
+| One Durable Object with SQLite per family, one installation per family (`FAMILY_NAME`) | Serialises every command, so one decision and one start per action without distributed locks | Free plan; data stays in one object | B03, A14 |
+| The business engine is synchronous TypeScript over a small `Db` interface, run on the Durable Object storage in production and on `node:sqlite` in the tests | The same code is tested and deployed | None | All A, B and C tests |
+| Every command has an idempotency key; tasks carry a version | A retry after a lost response returns the first result instead of acting twice | None | B03, A14 |
+| A single Durable Object alarm drives a `jobs` table (reminders, deadline, no-confirmation check, schedules, period boundaries) | No per-second work; overdue jobs run once after an outage | Minimal requests | C05, C06, C11 |
+| Live screens use hibernating WebSockets that carry only a `version` number; the client then reads the state | No data in the push channel; idle sockets cost nothing | No task data in socket frames | E2E |
+| The child's tap is stored on the phone first and sent with the tap id as key | A tap without network is kept, and a repeat applies once | Tap time stays on the phone until sent | C03 |
+| A tap is "confirmed" only if it reaches the server within 5 s and the phone clock is within 5 s of the server; otherwise the parent must choose the time | The server never trusts a phone clock beyond 5 s | None | C03, C04 |
+| Parent actions are never queued offline; the screen says nothing was changed | No false success | None | C10 (E2E) |
+| Push texts on the lock screen are short; names of tasks appear only inside the app | Less exposure on a shared or locked screen | Less data on the lock screen | C01 |
+| The service worker caches only the app shell, never `/api` or `/auth` | A stale copy can never show an old balance | None | Design; physical check pending |
+| The app's tune is original, under 30 s, generated with WebAudio, and plays only in the foreground after a first tap | iOS needs a user gesture for sound; locked phones use the system sound | No audio files | Physical pending |
+| Pairing uses an 8-character code (also inside a QR with a link), valid 5 min, single use, stored as a hash; 10 wrong codes in 15 min cancel all invitations; the parent confirms the new device | Short-lived, guessing is blocked, and nothing works without the parent | No child email or account | C07 |
+| The first parent sign-in binds the Google account; recovery is a server-side `PARENT_REBIND` switch that only the owner can set | "Only the parent decides" even if the allowlist has more addresses | Old parent sessions end on rebind | C07 (rebind test) |
+| Restore is allowed only into an installation without profiles, from the parent's own export | No accidental overwrite of a live family | Export excludes devices and subscriptions | B07 |
+| Interface strings are written in English in the code and looked up in a pt-PT dictionary; a test fails if any string lacks a translation | No half-translated screen | None | `pt.test.ts` |
+| A local-only parent sign-in (`DEV_LOGIN`) exists for tests | Run the full app and the E2E without a Google account | Off by default; must stay off when published | E2E |
+
+## Differences from the specification
+
+- Names typed by the parent (tasks, routines, the example routine) are stored as typed, in the parent's language at that moment. A pt-PT child sees "Breakfast" if the parent's screen was in English when the example was created. Only the interface is translated.
+- The child's "late" screen shows the expected result as information, with the current balance next to it, because the balance only changes after the parent decides.
+- The no-confirmation warning fires at the smaller of 30 s and half the duration (NOTIFICATIONS.md suggests a short interval without a fixed value).
+
+- A restore accepts up to 16 MB. Ordinary requests keep the 64 KB limit. A copy from a newer schema is refused (409 `importNewer`), and a copy whose balances do not add up is refused as a whole (400 `importInvalid`).
+- The child's tap is kept on the device until the server gives a final answer. A retry sent long after the tap is still marked uncertain by the server's own clock, so retrying never makes a late tap look on time.
+
+- Corrections after a decision (review, note, deletion, adjustment) state the child on screen and what the parent saw: the task version for reviews (a note edit advances it too), the revision for adjustments. Another child is refused with `wrongChild`; an older version or revision with `entryChanged` and the current values. Nothing is ever applied over a newer change or to another child.
+- A reminder counts as given for a device when the push service accepted it. A refused one is sent again at the threshold of a new deadline; a reminder switched off is never sent on a retry (owner's decision, 19/12/2026).
+- Restore cross-checks reviews, task points and ledger owners, besides balances, openings and adjustments. Every entry needs its first line (even worth zero), and every correction into a closed period its compensation.
+- Shortening a task below the time used counts as reaching the deadline: one time-up alert per role, no separate "duration changed", no debit (owner's decision, 19/12/2026).
+- A decision carries the points the parent saw and confirmed. The server still computes the points; when its value differs (the task crossed into the next lateness block while the request travelled) it refuses with `pointsChanged`, changes nothing and the screen shows the new amount to confirm again. The field is required: a request without it (an outdated app, a script) is refused with `updateRequired` (owner's decision, 20/12/2026).
+- Each time the parent sends a task back, the attempt opens a new round. A tap carries the round on the child's screen; a tap of an earlier round (another device offline, say) is recorded as stale, changes nothing and leaves the parent a notice. Pauses and duration changes keep the round. A tap stored by an older app, without a round, is judged by its time against the last return. The last return is the first segment that starts after the latest applied tap was received, so later pauses and resumes do not move it. The time of a valid tap never goes back before the round began.
+- A device with alerts switched off gets no automatic message, queued retries included; the parent's test push still goes.
+- A message is sent at most once per event and device once accepted. One dropped only because it no longer applied (pause, moved deadline) is sent when the same event applies again.
+- Start, restart and duration-change messages are not sent after the time is up. A new request or return drops the opposite message still queued (marked replaced, never revived). A valid tap closes that attempt's delivery notices.
+- Restore checks the period chain (one reset line per later period) and decides "after the close" by ledger order, which settles equal times (DATABASE.md).
+- The time-up alert belongs to one deadline. Changing the duration replaces it; pausing and resuming after it passed does not repeat it.
+- Each delivered version should be identifiable. The published version is Worker de0e11dc (20/12/2026, v0.1.0 with the fixes of eight reviews; interface `index-DGMulFe9.js`); the first one was 05be43be. A visible build number in the app is still to be decided.
+
+## Needs the owner
+
+1. **Google sign-in.** Done: OAuth client created, secret and parent address set as Worker secrets (never in the repository). The parent's first real sign-in on the live site is still to be confirmed.
+2. **Test installation.** Done: published at the owner's request. Every redeploy waits for a new explicit go-ahead.
+3. **Production keys.** Done: VAPID key pair generated; the private key is a Worker secret.
+4. **Physical tests** on the child's iPhone X, the parent's iPhone 16e and an Android phone, following the matrix in VERIFICATION.md.
+5. **Product tuning during the pilot:** reminder thresholds (now 2 min and 30 s), the tune, how progress is shown to the child, the policy for days without tasks, and the starting reset mode (now "keep accumulating").
+6. **Repository.** The project is a local git repository with no commits yet. The owner decides when to commit and where to host it.

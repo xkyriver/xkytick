@@ -1,0 +1,316 @@
+// Wire types shared by the PWA, the Worker and the family object. The client
+// never sends a balance or a final time: it sends commands and reads views.
+
+import type { Segment, Decision } from '../domain/scoring'
+import type { ResetMode } from '../domain/calendar'
+import type { Stats } from '../domain/stats'
+
+export type { Segment, Decision, ResetMode, Stats }
+
+export type Role = 'parent' | 'child'
+export type Lang = 'pt-PT' | 'en-US'
+export const LANGS: Lang[] = ['pt-PT', 'en-US']
+export type TaskState = 'ready' | 'running' | 'paused' | 'awaiting' | 'evaluated' | 'cancelled'
+
+export interface WireError {
+  code: string
+  params?: Record<string, string | number | number[]>
+}
+
+export interface StepParams {
+  name: string
+  icon: string
+  durationMs: number
+  value: number
+  templateId?: string | null
+}
+
+export interface DeclarationView {
+  id: string
+  tapAt: number
+  receivedAt: number
+  confidence: 'confirmed' | 'uncertain'
+  /** Active time at the estimated tap. */
+  estimateMs: number
+  /** Active time when the server received it. */
+  receiptMs: number
+}
+
+export interface TaskView {
+  id: string
+  childId: string
+  name: string
+  icon: string
+  state: TaskState
+  version: number
+  attempt: number
+  /**
+   * Rounds of the current attempt: 0 at the start, +1 each time the parent sends
+   * the task back. A tap made in an earlier round is not used (07.2).
+   */
+  round: number
+  durationMs: number
+  initialDurationMs: number
+  value: number
+  /** Segments of the current attempt, for the local clock. */
+  segments: Segment[]
+  startedAt: number | null
+  frozenMs: number | null
+  frozenAt: number | null
+  declaration: DeclarationView | null
+  receivedAt: number | null
+  openedAt: number | null
+  noConfirmAt: number | null
+  deadlineAt: number | null
+  /** Whether any child device can get alerts (push or open app). */
+  deliveryPossible: boolean
+  /** The child has at least one device with Web Push on. */
+  pushAvailable: boolean
+  pushSentAt: number | null
+  run: { id: string; name: string; step: number; steps: number } | null
+}
+
+export interface ResultView {
+  taskId: string
+  name: string
+  icon: string
+  decision: Decision | 'void'
+  points: number
+  note: string
+  activeMs: number
+  durationMs: number
+  value: number
+  completedAt: number
+  evaluatedAt: number
+  revision: number
+}
+
+export interface ScheduleView {
+  id: string
+  childId: string
+  kind: 'task' | 'routine'
+  name: string
+  localDate: string
+  localTime: string
+  zone: string
+  dueAt: number
+  state: 'pending' | 'started' | 'conflict' | 'missed' | 'cancelled'
+  durationMs: number
+  value: number
+  steps: number
+}
+
+export interface ChildSummary {
+  id: string
+  nickname: string
+  avatar: string
+  balance: number
+  active: TaskView | null
+  ready: TaskView[]
+  lastResult: ResultView | null
+  nextSchedule: ScheduleView | null
+}
+
+export interface TemplateView {
+  id: string
+  name: string
+  icon: string
+  durationMs: number
+  value: number
+  version: number
+}
+
+export interface RoutineView {
+  id: string
+  name: string
+  steps: StepParams[]
+  version: number
+}
+
+export interface DeviceView {
+  id: string
+  role: Role
+  childId: string | null
+  label: string
+  lang: Lang
+  createdAt: number
+  confirmed: boolean
+  revoked: boolean
+  lastSeenAt: number | null
+  alerts: boolean
+  push: 'on' | 'off' | 'gone'
+  soundTestedAt: number | null
+  online: boolean
+  current: boolean
+}
+
+export interface NoticeView {
+  id: string
+  kind: string
+  childId: string | null
+  taskId: string | null
+  params: Record<string, string | number>
+  at: number
+}
+
+export interface Policy {
+  mode: ResetMode
+  base: number
+  weekStart: number
+}
+
+export interface Settings {
+  zone: string
+  warn120: boolean
+  warn30: boolean
+  policy: Policy
+}
+
+export interface InviteView {
+  id: string
+  childId: string
+  expiresAt: number
+}
+
+export interface ParentState {
+  role: 'parent'
+  version: number
+  serverNow: number
+  deviceId: string
+  settings: Settings
+  children: ChildSummary[]
+  schedules: ScheduleView[]
+  templates: TemplateView[]
+  routines: RoutineView[]
+  devices: DeviceView[]
+  notices: NoticeView[]
+  invites: InviteView[]
+}
+
+export interface ChildState {
+  role: 'child'
+  version: number
+  serverNow: number
+  deviceId: string
+  pending: boolean
+  settings: Pick<Settings, 'zone' | 'warn120' | 'warn30'>
+  child: ChildSummary | null
+  device: DeviceView | null
+}
+
+export type StateView = ParentState | ChildState
+
+export interface LedgerRow {
+  seq: number
+  at: number
+  kind: 'opening' | 'manual' | 'task' | 'correction' | 'void' | 'reset' | 'compensation'
+  origin: string
+  label: string
+  delta: number
+  balanceAfter: number
+  /** Current note of the review or adjustment this line belongs to (it can be edited later). */
+  note: string
+  /** The entry this line belongs to was later voided. */
+  voided: boolean
+  periodId: string
+  /** For adjustments: the entry's current total, which is what an edit replaces. */
+  currentValue: number | null
+  /** For adjustments: the revision a correction must state (see `entryChanged`). */
+  currentRevision: number | null
+}
+
+export interface LedgerPage {
+  childId: string
+  rows: LedgerRow[]
+  /** Pass as `before` to read older lines; null at the start. */
+  next: number | null
+}
+
+export interface TaskDetail {
+  task: TaskView
+  segments: { attempt: number; start: number; end: number | null; cause: string | null }[]
+  declarations: (DeclarationView & { attempt: number; status: string })[]
+  evaluations: (ResultView & { proposal: number; timeBasis: string | null; reason: string | null })[]
+  deleted: boolean
+}
+
+export interface StatsResponse {
+  childId: string
+  from: string
+  to: string
+  stats: Stats
+}
+
+export type Command =
+  // Family and children
+  | { type: 'createChild'; nickname: string; avatar: string; opening: number }
+  | { type: 'updateChild'; childId: string; nickname: string; avatar: string }
+  | { type: 'setSettings'; zone?: string; warn120?: boolean; warn30?: boolean }
+  | { type: 'setPolicy'; mode: ResetMode; base: number; weekStart?: number }
+  | { type: 'resetNow'; childId: string }
+  // Library
+  | { type: 'saveTemplate'; id?: string; name: string; icon: string; durationMs: number; value: number }
+  | { type: 'archiveTemplate'; id: string }
+  | { type: 'saveRoutine'; id?: string; name: string; steps: StepParams[] }
+  | { type: 'archiveRoutine'; id: string }
+  // Starting
+  | { type: 'startTask'; childId: string; task: StepParams; saveTemplate?: boolean; updateTemplate?: boolean }
+  | { type: 'startRoutine'; childId: string; routineId: string }
+  | { type: 'startReady'; taskId: string }
+  | { type: 'endRoutine'; runId: string }
+  | { type: 'schedule'; childId: string; kind: 'task' | 'routine'; task?: StepParams; routineId?: string; date: string; time: string; choice?: number; saveTemplate?: boolean; updateTemplate?: boolean }
+  | { type: 'reschedule'; scheduleId: string; date: string; time: string; choice?: number }
+  | { type: 'cancelSchedule'; scheduleId: string }
+  | { type: 'startScheduleNow'; scheduleId: string }
+  // Running task (version = the task version the parent saw)
+  | { type: 'pause'; taskId: string; version: number }
+  | { type: 'resume'; taskId: string; version: number }
+  | { type: 'changeDuration'; taskId: string; version: number; durationMs: number }
+  | { type: 'restart'; taskId: string; version: number }
+  | { type: 'cancel'; taskId: string; version: number }
+  | { type: 'returnTask'; taskId: string; version: number }
+  // `expectedPoints` is the amount the parent saw and confirmed: a condition, never the award.
+  // The server computes the points; another value refuses with `pointsChanged`.
+  | { type: 'evaluate'; taskId: string; version: number; decision: Decision; expectedPoints: number; note?: string; timeBasis?: 'estimate' | 'receipt'; next?: boolean }
+  // After the decision. `childId` is the profile on screen (another one refuses with `wrongChild`);
+  // `version` (task) or `revision` (adjustment) is the one the parent saw; any later change,
+  // a note edit included, refuses with `entryChanged`.
+  | { type: 'reviseEvaluation'; childId: string; taskId: string; version: number; decision: Decision; note?: string; reason?: string }
+  | { type: 'editNote'; childId: string; taskId: string; version: number; note: string }
+  | { type: 'voidEvaluation'; childId: string; taskId: string; version: number; reason?: string }
+  | { type: 'adjust'; childId: string; delta: number; note: string }
+  | { type: 'editAdjustment'; childId: string; adjustmentId: string; revision: number; delta: number; note: string }
+  | { type: 'voidAdjustment'; childId: string; adjustmentId: string; revision: number }
+  // Devices
+  | { type: 'createInvite'; childId: string }
+  | { type: 'cancelInvite'; inviteId: string }
+  | { type: 'confirmDevice'; deviceId: string }
+  | { type: 'revokeDevice'; deviceId: string }
+  | { type: 'setDeviceAlerts'; deviceId: string; alerts: boolean }
+  | { type: 'dismissNotice'; noticeId: string }
+  // Any device, about itself
+  | { type: 'setLang'; lang: Lang }
+  | { type: 'testPush' }
+  | { type: 'soundTested' }
+  // Child
+  // `round` is the task's round on the child's screen at the tap (absent in taps stored by older apps).
+  | { type: 'declare'; taskId: string; attempt: number; declarationId: string; tapAt: number; delayMs: number | null; round?: number }
+
+export interface CommandRequest {
+  key: string
+  cmd: Command
+}
+
+export type CommandResult = { ok: Record<string, unknown> | null; version: number } | { error: WireError; version: number }
+
+export interface PushSubscriptionJSON {
+  endpoint: string
+  keys: { p256dh: string; auth: string }
+}
+
+export interface MeResponse {
+  role: Role | null
+  pending?: boolean
+  dev?: boolean
+  vapidPublicKey?: string
+}

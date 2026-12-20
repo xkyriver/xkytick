@@ -1,0 +1,163 @@
+<script lang="ts">
+  import { app } from '../../lib/store.svelte'
+  import { route, go, replace } from '../../lib/router.svelte'
+  import { t } from '../../lib/i18n/index.svelte'
+  import { command } from '../../lib/api'
+  import { timeOfDay } from '../../lib/format'
+  import type { NoticeView, ParentState } from '../../lib/protocol'
+  import { selection } from './selection.svelte'
+
+  import Today from './Today.svelte'
+  import Library from './Library.svelte'
+  import Agenda from './Agenda.svelte'
+  import LedgerPage from './LedgerPage.svelte'
+  import Settings from './Settings.svelte'
+  import Progress from '../shared/Progress.svelte'
+
+  /**
+   * A manual choice of child wins over a link to a task (Today's «Details»):
+   * the task reference leaves the address first, so the screen restarted for
+   * the new child does not reopen the previous child's task.
+   */
+  function chooseChild(id: string) {
+    if (route.params.has('task')) replace(route.path)
+    selection.childId = id
+  }
+
+  const s = $derived(app.state as ParentState)
+
+  // Keep a valid selected child.
+  $effect(() => {
+    if (s.children.length && !s.children.some((c) => c.id === selection.childId)) selection.childId = s.children[0].id
+  })
+
+  const tabs = $derived([
+    ['/', t('Today')],
+    ['/library', t('Library')],
+    ['/agenda', t('Schedule')],
+    ['/ledger', t('Points')],
+    ['/progress', t('Progress')],
+    ['/settings', t('Settings')],
+  ])
+
+  const childName = (id: string | null) => s.children.find((c) => c.id === id)?.nickname ?? ''
+
+  function noticeText(n: NoticeView): string {
+    switch (n.kind) {
+      case 'devicePending':
+        return t('A new device is waiting for confirmation ({label}).', { label: String(n.params.label ?? '') })
+      case 'scheduleConflict':
+        return t('Schedule conflict at {time} for {name}: the current task stayed. Start, reschedule or cancel the new one.', { time: String(n.params.time ?? ''), name: childName(n.childId) })
+      case 'scheduleMissed':
+        return t('The start at {time} for {name} did not happen (server unavailable). Start it again if you want.', { time: String(n.params.time ?? ''), name: childName(n.childId) })
+      case 'staleDeclaration':
+        if (n.params.reason === 'returned')
+          return t('{name} tapped “I’m done!” before you said to keep going. That tap was not used.', { name: childName(n.childId) })
+        return t('{name} tapped “I’m done!” for an attempt that had already changed. It was not used.', { name: childName(n.childId) })
+      case 'noConfirm':
+        return t('The device of {name} has not confirmed the start alert. It may not have received it.', { name: childName(n.childId) })
+      case 'deliveryImpossible':
+        return t('The device of {name} cannot get alerts (no alerts turned on and the app is closed).', { name: childName(n.childId) })
+      default:
+        return n.kind
+    }
+  }
+
+  async function dismiss(id: string) {
+    await command({ type: 'dismissNotice', noticeId: id }).catch(() => undefined)
+  }
+</script>
+
+<header class="bar">
+  <div class="page spread" style="padding-top: 0.5rem; padding-bottom: 0.5rem">
+    <strong>XkyTick</strong>
+    <span class="row small">
+      {#if !app.online}<span class="badge bad">{t('Offline')}</span>{:else if !app.live}<span class="badge warn">{t('Updating every 30 s')}</span>{:else}<span class="badge ok">{t('Live')}</span>{/if}
+    </span>
+  </div>
+  <nav class="page tabs" aria-label={t('Sections')}>
+    {#each tabs as [path, label] (path)}
+      <a href="#{path}" aria-current={route.path === path ? 'page' : undefined}>{label}</a>
+    {/each}
+  </nav>
+</header>
+
+<main class="page">
+  {#if !app.online}<p class="banner small" role="status">{t('No connection. Changes are not possible until the connection returns; nothing is saved silently for later.')}</p>{/if}
+
+  {#each s.notices as n (n.id)}
+    <div class="banner spread small" role="status">
+      <span>{noticeText(n)} <span class="muted">{timeOfDay(n.at, s.settings.zone)}</span></span>
+      <span class="row">
+        {#if n.kind === 'devicePending'}<button onclick={() => go('/settings')}>{t('Open')}</button>{/if}
+        {#if n.kind === 'scheduleConflict' || n.kind === 'scheduleMissed'}<button onclick={() => go('/agenda')}>{t('Open')}</button>{/if}
+        <button class="link" onclick={() => dismiss(n.id)}>{t('Dismiss')}</button>
+      </span>
+    </div>
+  {/each}
+
+  {#if s.children.length > 1 && route.path !== '/settings' && route.path !== '/library'}
+    <div class="row" role="radiogroup" aria-label={t('Child')} style="margin-bottom: 1rem">
+      {#each s.children as c (c.id)}
+        <button role="radio" aria-checked={selection.childId === c.id} class={{ primary: selection.childId === c.id }} onclick={() => chooseChild(c.id)}>{c.avatar} {c.nickname}</button>
+      {/each}
+    </div>
+  {/if}
+
+  <!-- Every child-dependent screen starts afresh for the selected child: no
+       open editor, confirmation or draft carries over to another profile. -->
+  {#key selection.childId}
+  {#if s.children.length === 0 && route.path !== '/settings'}
+    <div class="card stack">
+      <h1>{t('Welcome')}</h1>
+      <p>{t('Create the child’s profile and pair their device to begin.')}</p>
+      <button class="primary" onclick={() => go('/settings')}>{t('Go to settings')}</button>
+    </div>
+  {:else if route.path === '/library'}
+    <Library />
+  {:else if route.path === '/agenda'}
+    <Agenda />
+  {:else if route.path === '/ledger'}
+    <LedgerPage />
+  {:else if route.path === '/progress' && selection.childId}
+    <h1>{t('Progress')}</h1>
+    <Progress childId={selection.childId} forChild={false} />
+  {:else if route.path === '/settings'}
+    <Settings />
+  {:else}
+    <Today />
+  {/if}
+  {/key}
+</main>
+
+<style>
+  .bar {
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding-top: 0;
+    padding-bottom: 0.4rem;
+  }
+  .tabs a {
+    padding: 0.55rem 0.8rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--ink);
+    white-space: nowrap;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .tabs a[aria-current='page'] {
+    background: var(--brand);
+    color: var(--brand-ink);
+    font-weight: 600;
+  }
+</style>

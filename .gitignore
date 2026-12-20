@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+*.local
+test-results/
+e2e-evidence/*.png
+/agent-share/

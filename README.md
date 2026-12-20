@@ -1,0 +1,39 @@
+# XkyTick · Plano da versão familiar
+
+**Estado** — Versão 0.1.0 publicada em instalação de teste a 19/12/2026 (versão do Worker 05be43be), com autorização do proprietário. As correções das oito revisões independentes foram publicadas a 20/12/2026, também com autorização do proprietário (versão do Worker de0e11dc, interface `index-DGMulFe9.js`). Falta testar nos telemóveis. Ver [instalação](SETUP.md), [verificação](VERIFICATION.md) e [decisões pendentes](DECISIONS.md).
+
+O pai inicia ou agenda pequenas tarefas. A criança acompanha o tempo e toca em «Já terminei!». O pai verifica, decide e, se quiser, inicia a etapa seguinte. As duas instalações mostram o mesmo saldo e o histórico de cada mudança. A rotina foi pensada para uma criança de 8 anos conseguir voltar à tarefa depois de olhar brevemente para o ecrã.
+
+## Um pequeno-almoço de 10 minutos
+
+O pai escolhe o valor 2. Às 08:00 inicia a tarefa. Se a criança só a abrir às 08:02, já passaram dois minutos. Às 08:10 o servidor dispara o aviso de fim para ambos se a tarefa continuar em curso. Às 08:12 a criança toca em «Já terminei!». O relógio fica nos 12 minutos e o pai recebe o pedido de avaliação.
+
+Se o pai avaliar às 08:30, a proposta mantém-se em −2. Se a criança tivesse parado às 08:20 em ponto, também seria −2. Só depois das 08:20 passa a −4 e só depois das 08:30 passa a −6. Em todos os casos, o saldo só muda depois da decisão do pai. Pode também devolver a tarefa para continuar a partir do tempo guardado ou escolher uma avaliação neutra. «Avaliar e iniciar a próxima» avança a rotina uma única vez.
+
+## Por onde começar
+
+| Documento | Serve para |
+| --- | --- |
+| [Requisitos e exemplos](REQUIREMENTS.md) | Entender o funcionamento acordado, a pontuação e as exceções |
+| [Plano de desenvolvimento](DEVELOPMENT_PLAN.md) | Organizar a implementação em seis fases com resultados verificáveis |
+| [Arquitetura e custo](ARCHITECTURE.md) | Comparar os projetos existentes, escolher a tecnologia e estimar a utilização gratuita |
+| [Ecrãs e percursos](UX.md) | Desenhar a experiência do filho e a do pai em telemóvel e computador |
+| [Notificações](NOTIFICATIONS.md) | Implementar a comunicação e testar as limitações do iPhone X |
+| [Modelo de dados](DATABASE.md) | Preservar os tempos, avaliações, correções e saldos |
+| [33 critérios de aceitação](ACCEPTANCE_CRITERIA.md) | Rever o comportamento com testes e ensaios físicos |
+| [Instruções para o agente](AGENTS.md) | Preparar o trabalho e a entrega para revisão |
+| [Instalação e recuperação](SETUP.md) | Correr localmente, configurar sem segredos, testar, publicar e recuperar |
+| [Verificação](VERIFICATION.md) | Mapa A01–C11 para testes e evidências, resultados e matriz física pendente |
+| [Decisões de implementação](DECISIONS.md) | Escolhas feitas, desvios e o que falta decidir pelo proprietário |
+
+## Decisões de implementação propostas
+
+A base técnica mais próxima é a XkyMeet. Aproveitar também a experiência de instalação e Web Push da XkyNext. Usar Svelte, TypeScript, Vite e um Cloudflare Worker com um Durable Object SQLite por família. Projetar para custo mensal adicional zero dentro das quotas gratuitas. A primeira prova deve verificar alertas reais, sobretudo com os iPhones bloqueados. O som de despertador personalizado em segundo plano e o ecrã sempre ligado no iPhone X não são garantidos.
+
+Os detalhes abaixo são sugestões de desenho que o proprietário pode rever durante o piloto.
+
+- Autenticar o pai com uma conta Google autorizada, emparelhar a instalação infantil com QR temporário e usar um código alternativo se necessário.
+- Quando houver incerteza de rede, mostrar a hora estimada do toque ao pai para confirmação.
+- Em caso de conflito de agenda, manter a tarefa atual e pedir ao pai que resolva a seguinte. Usar inicialmente agendamentos pontuais, com rotinas reutilizáveis.
+- Corrigir e apagar através de acertos visíveis no extrato. Preservar períodos fechados. Começar com acumulação permanente e permitir escolher a base dos reinícios.
+- Afinar com a família os intervalos dos avisos, a melodia, a apresentação de progresso e a política dos dias sem tarefas.
