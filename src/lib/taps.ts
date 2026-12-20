@@ -69,6 +69,20 @@ function remove(id: string): void {
 }
 
 export const pendingTaps = (): PendingTap[] => load()
+
+/**
+ * Taps the server accepted that the screen may not show yet: the state read
+ * after them can fail or lag. The child's screen keeps showing "sent" for
+ * them until the state shows the task awaiting (review-01 F4). Memory only:
+ * a reload reads the state afresh.
+ */
+const accepted: PendingTap[] = []
+export const acceptedFor = (taskId: string, attempt: number, round: number) =>
+  accepted.find((p) => p.taskId === taskId && p.attempt === attempt && p.round === round) ?? null
+/** The state now shows the decision request (or another attempt): stop showing these. */
+export function forgetAccepted(taskId: string, attempt: number): void {
+  for (let i = accepted.length - 1; i >= 0; i--) if (accepted[i].taskId === taskId && accepted[i].attempt === attempt) accepted.splice(i, 1)
+}
 const sameRound = (p: PendingTap, round: number) => p.round === undefined || p.round === round
 export const pendingFor = (taskId: string, attempt: number, round: number) =>
   load().find((p) => p.taskId === taskId && p.attempt === attempt && sameRound(p, round)) ?? null
@@ -132,8 +146,9 @@ export function flushTaps(): Promise<void> {
             { type: 'declare', taskId: p.taskId, attempt: p.attempt, declarationId: p.id, tapAt: p.tapAt, delayMs: p.delayMs ?? null, ...(p.round === undefined ? {} : { round: p.round }) },
             p.id,
           )
-          remove(p.id)
           const o = (r.status as TapOutcome) ?? 'applied'
+          if (o === 'applied' || o === 'duplicate') accepted.push(p)
+          remove(p.id)
           outcomeListeners.forEach((f) => f(p, o))
         } catch (e) {
           if (isTransient(e)) {

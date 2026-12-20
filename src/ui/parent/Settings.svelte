@@ -1,14 +1,23 @@
 <script lang="ts">
-  import { app, refresh, signOut } from '../../lib/store.svelte'
+  import { app, refresh, signOut, signOutProblem } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { clock } from '../../lib/clock.svelte'
   import { clock as fmt, dateTime } from '../../lib/format'
   import { ApiError, get, post } from '../../lib/api'
   import { qrSvg } from '../../lib/qr'
   import type { ParentState, ResetMode } from '../../lib/protocol'
-  import { act } from './act.svelte'
+  import { act, feedback } from './act.svelte'
   import Feedback from './Feedback.svelte'
   import AlertsSetup from '../shared/AlertsSetup.svelte'
+
+  // Signing out this device: a refusal (a tap still to send, no connection) is shown, nothing changes.
+  async function leave() {
+    const problem = signOutProblem(await signOut())
+    if (problem) {
+      feedback.message = problem
+      feedback.kind = 'error'
+    }
+  }
 
   const s = $derived(app.state as ParentState)
   const childName = (id: string | null) => s.children.find((c) => c.id === id)?.nickname ?? ''
@@ -169,7 +178,7 @@
                 <label class="opt"><input type="checkbox" checked={d.alerts} onchange={(e) => act({ type: 'setDeviceAlerts', deviceId: d.id, alerts: (e.currentTarget as HTMLInputElement).checked })} /> {t('receives alerts')}</label>
               </td>
               <td class="small">{d.lastSeenAt ? dateTime(d.lastSeenAt, s.settings.zone) : '–'}</td>
-              <td><button class="danger" onclick={() => (d.current ? signOut() : act({ type: 'revokeDevice', deviceId: d.id }, t('Access removed.')))}>{d.current ? t('Sign out') : t('Remove access')}</button></td>
+              <td><button class="danger" onclick={() => (d.current ? leave() : act({ type: 'revokeDevice', deviceId: d.id }, t('Access removed.')))}>{d.current ? t('Sign out') : t('Remove access')}</button></td>
             </tr>
           {/each}
         </tbody>

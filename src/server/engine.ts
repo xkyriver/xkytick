@@ -1843,7 +1843,14 @@ export class Engine {
   }
 
   /** Records the push service's answer: retry transient failures, drop expired subscriptions. */
-  deliveryOutcome(id: string, status: PushOutcome): void {
+  /**
+   * Records what the push service said about one send. `endpoint` is the
+   * subscription the send went to: the send is awaited outside the engine, so
+   * the device may have installed a new subscription meanwhile, and a 404/410
+   * about the old one must not erase the new one or its queued messages
+   * (review-01 F2). Without it (older callers) the device's current one is meant.
+   */
+  deliveryOutcome(id: string, status: PushOutcome, endpoint?: string): void {
     this.db.tx(() => {
       const d = one<DeliveryRow>(this.db, 'SELECT * FROM deliveries WHERE id = ?', id)
       if (!d || d.status !== 'queued') return
@@ -1853,11 +1860,15 @@ export class Engine {
         this.db.run("UPDATE deliveries SET status = 'sent', attempts = ?, sent_at = ?, next_at = NULL, error = NULL WHERE id = ?", attempts, now, id)
       } else if (status === 404 || status === 410) {
         this.db.run("UPDATE deliveries SET status = 'gone', attempts = ?, next_at = NULL, error = ? WHERE id = ?", attempts, String(status), id)
-        this.db.run(
-          "UPDATE devices SET push_endpoint = NULL, push_p256dh = NULL, push_auth = NULL, push_status = 'gone' WHERE id = ?",
-          d.device_id,
-        )
-        this.db.run("UPDATE deliveries SET status = 'skipped', error = 'gone' WHERE device_id = ? AND status = 'queued'", d.device_id)
+        const current = one<{ push_endpoint: string | null }>(this.db, 'SELECT push_endpoint FROM devices WHERE id = ?', d.device_id)?.push_endpoint ?? null
+        // Only the subscription that answered "gone" is dropped, with what was queued for it.
+        if (current !== null && (endpoint === undefined || endpoint === current)) {
+          this.db.run(
+            "UPDATE devices SET push_endpoint = NULL, push_p256dh = NULL, push_auth = NULL, push_status = 'gone' WHERE id = ?",
+            d.device_id,
+          )
+          this.db.run("UPDATE deliveries SET status = 'skipped', error = 'gone' WHERE device_id = ? AND status = 'queued'", d.device_id)
+        }
       } else if (status === null || status === 429 || status >= 500) {
         const next = now + BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)]
         if (attempts > 6 || next >= d.expires_at)

@@ -1049,3 +1049,35 @@ describe('Review 8 · the parent\'s "keep going" is found by the tap, not by the
     expect(f.active(childId).frozenMs).toBe(5 * MIN)
   })
 })
+
+// ── review-01 with the independent reviewer (20 December 2026) ──────────────
+
+describe('review-01 F2 · a "gone" answer for an old subscription keeps the new one (C01, C05)', () => {
+  for (const status of [404, 410]) {
+    it(`${status} for the subscription a send went to, after the device installed another`, () => {
+      const f = family()
+      const { childId, C } = f.addChild()
+      f.ok(f.P, { type: 'startTask', childId, task: breakfast })
+      const batch = f.e.takeDeliveries().filter((p) => p.deviceId === C.deviceId)
+      expect(batch).toHaveLength(1)
+      const fresh = fakeSub()
+      f.e.setSubscription(C, fresh) // arrives while the send is awaited
+      f.e.deliveryOutcome(batch[0].id, status, batch[0].subscription.endpoint)
+      expect(f.parentState().devices.find((d) => d.id === C.deviceId)!.push).toBe('on')
+      // Later alerts reach the device through the new subscription.
+      f.advance(8 * MIN)
+      const later = f.sent.filter((p) => p.deviceId === C.deviceId)
+      expect(later.map((p) => p.payload.kind)).toContain('warn120')
+      expect(later.every((p) => p.subscription.endpoint === fresh.endpoint)).toBe(true)
+    })
+  }
+
+  it('a "gone" answer for the current subscription still drops it', () => {
+    const f = family()
+    const { childId, C } = f.addChild()
+    f.ok(f.P, { type: 'startTask', childId, task: breakfast })
+    const p = f.e.takeDeliveries().find((x) => x.deviceId === C.deviceId)!
+    f.e.deliveryOutcome(p.id, 410, p.subscription.endpoint)
+    expect(f.parentState().devices.find((d) => d.id === C.deviceId)!.push).toBe('gone')
+  })
+})

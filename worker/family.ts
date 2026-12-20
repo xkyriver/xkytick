@@ -75,7 +75,8 @@ export class FamilyObject extends DurableObject<Env> {
       const batch = this.engine.takeDeliveries()
       if (batch.length === 0) break
       const results = await Promise.all(batch.map((p) => sendPush(p, this.env)))
-      batch.forEach((p, i) => this.engine.deliveryOutcome(p.id, results[i]))
+      // Each result names the subscription it was sent to (one may have changed meanwhile).
+      batch.forEach((p, i) => this.engine.deliveryOutcome(p.id, results[i], p.subscription.endpoint))
       changed = true
     }
     if (changed) this.broadcast()

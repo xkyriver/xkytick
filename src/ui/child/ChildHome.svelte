@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { app, ackOpened } from '../../lib/store.svelte'
+  import { app, ackOpened, refresh } from '../../lib/store.svelte'
   import { clock } from '../../lib/clock.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { clock as fmt, clockUp, signed, timeOfDay } from '../../lib/format'
   import { view } from '../../lib/task'
-  import { flushTaps, onTapOutcome, onTapsChange, pendingFor, tap, type PendingTap } from '../../lib/taps'
+  import { acceptedFor, flushTaps, forgetAccepted, onTapOutcome, onTapsChange, pendingFor, tap, type PendingTap } from '../../lib/taps'
   import { keepAwake, playTune, soundReady, stopTune, unlockSound } from '../../lib/device'
   import type { ChildState } from '../../lib/protocol'
   import { go } from '../../lib/router.svelte'
@@ -22,18 +22,28 @@
   let announce = $state('')
 
   function readTap() {
-    localTap = task ? pendingFor(task.id, task.attempt, task.round) : null
+    if (!task) {
+      localTap = null
+      return
+    }
+    // Once the state shows the request, the server's frozen time takes over.
+    if (task.state === 'awaiting') forgetAccepted(task.id, task.attempt)
+    localTap = pendingFor(task.id, task.attempt, task.round) ?? (task.state === 'awaiting' ? null : acceptedFor(task.id, task.attempt, task.round))
   }
   $effect(() => {
     void task?.id
     void task?.attempt
     void task?.round
+    void task?.state
     readTap()
   })
   onMount(() => {
     const offChange = onTapsChange(readTap)
     const offOutcome = onTapOutcome((_, o) => {
       if (o === 'stale' || o === 'refused') staleTap = true
+      // Accepted: read the state now, so the screen catches up with the server.
+      if (o === 'applied' || o === 'duplicate') void refresh()
+      readTap()
     })
     return () => {
       offChange()

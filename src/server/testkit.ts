@@ -80,7 +80,7 @@ export function family(opts: { start?: number; opening?: number; childLang?: 'pt
       if (batch.length === 0) break
       for (const p of batch) {
         const status = answer(p)
-        e.deliveryOutcome(p.id, status)
+        e.deliveryOutcome(p.id, status, p.subscription.endpoint)
         if (status !== null && status >= 200 && status < 300) {
           sent.push(p)
           out.push(p)

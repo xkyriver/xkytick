@@ -1,6 +1,6 @@
 # XkyTick · Plano da versão familiar
 
-**Estado** — Versão 0.1.0 publicada em instalação de teste a 19/12/2026 (versão do Worker 05be43be), com autorização do proprietário. As correções das oito revisões independentes foram publicadas a 20/12/2026, também com autorização do proprietário (versão do Worker de0e11dc, interface `index-DGMulFe9.js`). Falta testar nos telemóveis. Ver [instalação](SETUP.md), [verificação](VERIFICATION.md) e [decisões pendentes](DECISIONS.md).
+**Estado** — Versão 0.1.0 publicada em instalação de teste a 19/12/2026 (versão do Worker 05be43be), com autorização do proprietário. As correções das oito revisões independentes foram publicadas a 20/12/2026, também com autorização do proprietário (versão do Worker de0e11dc, interface `index-DGMulFe9.js`, commit de referência bd3c649). As correções da revisão conjunta review-01 (F1–F4) estão feitas e testadas localmente, mas ainda não publicadas. Falta testar nos telemóveis. Ver [instalação](SETUP.md), [verificação](VERIFICATION.md) e [decisões pendentes](DECISIONS.md).
 
 O pai inicia ou agenda pequenas tarefas. A criança acompanha o tempo e toca em «Já terminei!». O pai verifica, decide e, se quiser, inicia a etapa seguinte. As duas instalações mostram o mesmo saldo e o histórico de cada mudança. A rotina foi pensada para uma criança de 8 anos conseguir voltar à tarefa depois de olhar brevemente para o ecrã.
 

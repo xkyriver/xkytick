@@ -1,6 +1,6 @@
 # XkyTick · Verification and review hand-off
 
-State on 19 December 2026, version 0.1.0. This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
+State on 20 December 2026, version 0.1.0. The test installation runs Worker de0e11dc (published 20/12/2026, interface `index-DGMulFe9.js`; reference commit bd3c649). The review-01 fixes (F1–F4, below) are tested locally and not yet published: until they are, the published version has the known issues listed in that section. This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
 
 ## Kinds of evidence
 
@@ -9,7 +9,7 @@ State on 19 December 2026, version 0.1.0. This file maps every acceptance criter
 | **Automated** | Business rules through the real engine and schema, with in-memory SQLite, a fake clock and a simulated push service | `npm test`: `src/server/acceptance.test.ts`, `src/domain/*.test.ts`, `src/lib/i18n/pt.test.ts` |
 | **Simulation** | The PWA screens and the Worker with a local Durable Object, in two browser profiles (parent desktop en-US, child iPhone X viewport pt-PT), live updates, offline cases | `npm run e2e` (`scripts/e2e.mjs`), screenshots in `e2e-evidence/` |
 | **Local server check** | Worker routes, origin checks, export and restore on the real Durable Object runtime | `wrangler dev` and curl, recorded below |
-| **Physical** | Installation, sound, background push with the screen locked, real networks | Not done yet: no published installation and no access to the phones |
+| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (de0e11dc today); a build number visible in the app is still to be decided |
 
 A browser simulation never proves background reception on a locked phone.
 
@@ -19,13 +19,15 @@ A browser simulation never proves background reception on a locked phone.
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings (PWA, Worker and tests) |
 | Publication of 20/12/2026 (`npm run deploy`, owner's authorisation) | Worker version de0e11dc on xkytick.xkyriver.com. The live page serves `index-DGMulFe9.js`, the same as the local build checked above; home and manifest answer 200; `/auth/dev` answers 404 (`DEV_LOGIN=false`). Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
-| `npm test` | 161 tests passed in 6 files (including `src/server/review.test.ts` and `src/lib/taps.test.ts` from the eight independent reviews). Run together with the reviewer's own files from rounds 2 to 8 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r8`): 214 passed, type check included |
+| `npm test` | 172 tests passed in 7 files (including `src/server/review.test.ts`, `src/lib/taps.test.ts` and `src/lib/store.test.ts` from the independent reviews and review-01). Run together with the reviewer's own files from rounds 2 to 9 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r9`): 249 passed, type check included |
 | `npm run e2e` against a clean `npm run dev:worker` | 17 steps passed. The only console errors are the deliberate 403 (child tries a parent command) and the simulated offline requests |
+| review-01 browser check (temporary script, child phone viewport, requests blocked on purpose) against a clean `wrangler dev` | F1: with `/api/me` failing at start the child sees «Não é possível contactar o servidor agora…», not the pairing screen, and recovers when the network returns, without reloading. F3: with a tap still to send, «Desemparelhar» keeps the device paired and the tap stored; once the network returns the tap is delivered first (task awaiting), a failed sign-out leaves the device paired, and a confirmed one signs out |
+| Ninth reviewer's `escolha-r9.mjs` against a clean `wrangler dev` | Choosing the tap time, the receipt time and the tap time again previews 7, 3 and 7 without moving the balance; confirming records +2 (balance 7) |
 | Eighth reviewer's `pausa-r8.mjs` against a clean `wrangler dev` | Tap, return, second tap held back, then pause and resume: the estimate stays at the tap's active time (about 4 s) and the receipt is about 34 s, so choosing the tap time keeps the on-time proposal |
 | Seventh reviewer's `saldo-r7.mjs` and `reconfirmar-r7.mjs`, each against its own clean `wrangler dev` | The parent sees «5 → 3» and confirms at 57 s; the request, held back 5 s, reaches the server at about 62 s: HTTP 409, balance 5, task still running, new amount shown; only a second explicit confirmation records −4 (balance 1) |
 | Sixth reviewer's `aviso-r6.mjs` against a clean `wrangler dev`, with the child's `/api/ack` blocked | After «Já terminei!» the server shows the task awaiting, received and opened, and the parent's panel no longer shows the "device has not confirmed" notice |
-| Fifth reviewer's `rotas-r5.mjs`, after `browser-r4.mjs`, `perfil-r3.mjs` and `detalhes-r4.mjs`, against a clean `wrangler dev` | Back and Forward keep the chosen child; the direct link opens the task's child with its review; a slow answer for the previous child, released after choosing another, is ignored |
-| Fourth reviewer's `browser-r4.mjs`, `perfil-r3.mjs` and `detalhes-r4.mjs` against a clean `wrangler dev` | After «Details» on Today, choosing another child keeps that child and closes the review; Back returns to Today; a direct link to a task (in the open app or on a fresh load) selects the task's child with the review open; reopen tap, stale adjustment form and profile switch as in earlier rounds |
+| Fifth reviewer's `rotas-r5.mjs`, after `browser-r4.mjs`, `perfil-r3.mjs` and `detalhes-r8.mjs` (updated for `expectedPoints`), against a clean `wrangler dev` | Back and Forward keep the chosen child; the direct link opens the task's child with its review; a slow answer for the previous child, released after choosing another, is ignored |
+| Fourth reviewer's `browser-r4.mjs`, `perfil-r3.mjs` and `detalhes-r8.mjs` (updated for `expectedPoints`) against a clean `wrangler dev` | After «Details» on Today, choosing another child keeps that child and closes the review; Back returns to Today; a direct link to a task (in the open app or on a fresh load) selects the task's child with the review open; reopen tap, stale adjustment form and profile switch as in earlier rounds |
 | Third reviewer's `perfil-r3.mjs` and extra profile checks against a clean `wrangler dev` | An adjustment form opened for one child and saved after switching to another: the form closes and both balances stay unchanged (14 and 7). A draft, an open review panel and a delete confirmation do not follow the switch; a direct link to another child's task selects that child; no balance moves |
 | Second reviewer's browser checks against a clean `wrangler dev` | Reopening an already paired child app and tapping «Já terminei!»: 1 request, task awaiting; with one simulated 503, the retry is identical and the task reaches awaiting. With two children, an open «Cancel task» confirmation closes when the parent switches profile |
 | curl against `wrangler dev`, restore of a large copy | A real export padded to 91 KB (above the old 64 KB request limit) restored into an empty installation over HTTP: 200, balance 7; second restore → 409 `notEmpty`; a 17 MB body → 413 `tooLarge` |
@@ -83,7 +85,7 @@ A browser simulation never proves background reception on a locked phone.
 
 ## Physical matrix (pending)
 
-Nothing below has been observed. It needs a published test installation (owner's authorisation) and the phones.
+No physical results have been recorded yet. The test installation is published (de0e11dc). An exploratory sound test can start now, recorded as such; formal evidence for A01–C11 needs the version visible on the phone and, preferably, the review-01 fixes published (owner's approval).
 
 | Device | Install and access | Foreground sound | Push closed and locked | No network and back | Screen on and resume |
 | --- | --- | --- | --- | --- | --- |
@@ -182,6 +184,19 @@ The fourth review confirmed the five fixes of the third and found five more case
 | 4.3 | After Today's «Details», choosing another child went back to the first | A manual choice of child removes the task reference from the address first; routes update at once; late answers after leaving the screen are dropped | `detalhes-r4.mjs` and the Back/direct-link checks above (simulation) |
 | 4.4 | Switching off a device's alerts kept its queued retry | Switching off drops that device's queued automatic messages, and dispatch checks the device's current choice (the parent's test push is still sent) | `review.test.ts` "Review 4.4", with a second device that keeps its alerts (automated) |
 | 4.5 | Shortening a task below the time used sent no final alert | One time-up alert per role, no separate "duration changed", task open, no debit (owner's decision, now in NOTIFICATIONS.md) | `review.test.ts` "Review 4.5" (automated) |
+
+## review-01: joint review with the independent reviewer, 20 December 2026
+
+An exchange with the reviewer after review 09 agreed that device tests alone were not enough: four client and delivery failures remained in the published version de0e11dc. They are fixed locally (after reference commit bd3c649) and **not yet published**. Until they are, they are known issues of the test installation.
+
+| # | Problem in de0e11dc | Fix | Evidence |
+| --- | --- | --- | --- |
+| F3 | Signing out (or unpairing) with a «Já terminei!» still to send threw the tap away, even when the sign-out itself failed and the session stayed valid | Pending taps are sent first; while one is still waiting the device does not sign out and says why. Nothing is cleared on the device until the server confirms; a failed sign-out says so and can be repeated | `store.test.ts` "F3" (automated); review-01 browser check (simulation) |
+| F1 | When the first read of the session failed (no network yet, a 5xx), the app showed the sign-in or pairing screen and never recovered without a reload | A temporary failure is "unknown", not "no session": the app says it cannot reach the server and tries again when the network returns, on focus, and with a growing delay; on success it starts syncing, sends pending taps and the push subscription | `store.test.ts` "F1" (automated); review-01 browser check (simulation) |
+| F2 | A 404/410 about a device's old push subscription, arriving while the device installed a new one, erased the new one and what was queued for it | The result names the subscription the send went to; the device's subscription is dropped only if it is still that one | `review.test.ts` "review-01 F2", 404 and 410, with a control (automated) |
+| F4 | After an accepted tap, if reading the state failed, the child saw «Já terminei!» and the clock running again | An accepted tap stays shown as sent until the state shows the decision request; a read that stays behind the announced version is repeated with a growing delay, also with the socket open | `store.test.ts` "F4" (automated) |
+
+Also agreed, not done yet: a neutral text for the parent's notice about a tap from an earlier round (the rule stays), a build number visible in the app before formal device tests, model-based tests of the engine and client failure tests, and a restore test of the published data at the first real sign-in.
 
 ## Eighth independent review of 20 December 2026
 

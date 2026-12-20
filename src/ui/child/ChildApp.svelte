@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app, signOut } from '../../lib/store.svelte'
+  import { app, signOut, signOutProblem } from '../../lib/store.svelte'
   import { route, go } from '../../lib/router.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import type { ChildState } from '../../lib/protocol'
@@ -10,6 +10,14 @@
 
   const s = $derived(app.state as ChildState)
   let confirmLeave = $state(false)
+  let leaveProblem = $state<string | null>(null)
+  let leaving = $state(false)
+
+  async function leave() {
+    leaving = true
+    leaveProblem = signOutProblem(await signOut())
+    leaving = false
+  }
 </script>
 
 <main class="page child" style="max-width: 640px">
@@ -27,7 +35,8 @@
     <div class="card">
       {#if confirmLeave}
         <p>{t('Unpair this device? The parent will need to pair it again.')}</p>
-        <div class="row"><button class="danger" onclick={signOut}>{t('Unpair')}</button><button onclick={() => (confirmLeave = false)}>{t('Cancel')}</button></div>
+        {#if leaveProblem}<p class="banner small" role="alert">{leaveProblem}</p>{/if}
+        <div class="row"><button class="danger" disabled={leaving} onclick={leave}>{t('Unpair')}</button><button onclick={() => ((confirmLeave = false), (leaveProblem = null))}>{t('Cancel')}</button></div>
       {:else}
         <button class="link" onclick={() => (confirmLeave = true)}>{t('Unpair this device')}</button>
       {/if}

@@ -10,11 +10,26 @@
   import ChildApp from './ui/child/ChildApp.svelte'
   import ParentApp from './ui/parent/ParentApp.svelte'
 
-  onMount(() => {
-    document.documentElement.lang = i18n.lang
-    startTicking()
-    void (async () => {
-      await loadMe()
+  // Starting needs to know who this device is. If the server cannot be reached
+  // (no network yet, a 5xx), the app says so and tries again: when the network
+  // returns, on focus, and with a growing delay. It never shows the sign-in
+  // screen for a session it could not check (review-01 F1).
+  let booting = false
+  let wait = 2000
+  let timer: ReturnType<typeof setTimeout> | null = null
+  async function boot(): Promise<void> {
+    if (booting || app.booted) return
+    booting = true
+    if (timer) clearTimeout(timer)
+    timer = null
+    try {
+      if ((await loadMe()) === 'unknown') {
+        app.bootRetry = true
+        timer = setTimeout(boot, wait)
+        wait = Math.min(30_000, wait * 2)
+        return
+      }
+      app.bootRetry = false
       if (app.me?.role) {
         await refresh()
         startSync()
@@ -22,8 +37,28 @@
         void syncPush()
       }
       app.booted = true
-    })()
-    return stopSync
+    } finally {
+      booting = false
+    }
+  }
+  const retryNow = () => {
+    if (!app.booted && document.visibilityState === 'visible') void boot()
+  }
+
+  onMount(() => {
+    document.documentElement.lang = i18n.lang
+    startTicking()
+    window.addEventListener('online', retryNow)
+    window.addEventListener('focus', retryNow)
+    document.addEventListener('visibilitychange', retryNow)
+    void boot()
+    return () => {
+      window.removeEventListener('online', retryNow)
+      window.removeEventListener('focus', retryNow)
+      document.removeEventListener('visibilitychange', retryNow)
+      if (timer) clearTimeout(timer)
+      stopSync()
+    }
   })
 
   // After pairing or signing in, start syncing.
@@ -36,7 +71,12 @@
   }
 </script>
 
-{#if !app.booted}
+{#if !app.booted && app.bootRetry}
+  <main class="page">
+    <p role="status">{t('Cannot reach the server right now. Trying again…')}</p>
+    <button onclick={() => boot()}>{t('Try again')}</button>
+  </main>
+{:else if !app.booted}
   <main class="page"><p class="muted">{t('Loading…')}</p></main>
 {:else if !app.me?.role}
   <Start onSignedIn={signedIn} />
