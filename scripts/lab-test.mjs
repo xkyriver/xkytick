@@ -555,8 +555,8 @@ const childPart = (build) =>
       // An anime theme is chosen the same way; every theme has its picture and its name.
       await button('Temas').click()
       await page.getByRole('heading', { name: 'Anime', exact: true }).waitFor()
-      assert.equal(await page.getByRole('radio').count(), 12)
-      assert.equal(await page.locator('[role=radio] svg').count(), 12)
+      assert.equal(await page.getByRole('radio').count(), 11)
+      assert.equal(await page.locator('[role=radio] svg').count(), 11)
       await page.getByRole('radio', { name: 'Eclipse' }).click()
       const dark = await page.locator('.head').evaluate((e) => {
         const light = (c) => {
@@ -586,6 +586,7 @@ const childPart = (build) =>
       assert.deepEqual([await page.locator('.steps li').count(), await page.locator('.steps .past').count()], [4, 1])
       const sizes = await page.locator('.steps li').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height)))
       assert.deepEqual(new Set(sizes).size, 1, `routine steps differ in height: ${sizes}`)
+      assert.ok((await button('Já terminei!').evaluate((e) => e.getBoundingClientRect().bottom)) <= 734, 'the button to finish is below the first screen')
       await shot('task')
       await review('approve', 2, 'Muito bem!')
       await page.getByText('Boa, muito bem!').waitFor()
@@ -596,8 +597,40 @@ const childPart = (build) =>
       assert.ok(bottom <= 812, `the overview needs scrolling on an iPhone X (${Math.round(bottom)} px)`)
       await shot('good')
 
+      // Characters stay in sight: whole, below the notch, with nothing over them.
+      const themes = ['space', 'sea', 'forest', 'dinos', 'ninja', 'sakura', 'mecha', 'portal', 'eclipse', 'storm']
+      for (const [width, height, notch] of [[375, 812, 44], [412, 915, 0], [320, 568, 0]]) {
+        await page.setViewportSize({ width, height })
+        for (const theme of themes) {
+          await page.evaluate((v) => localStorage.setItem('xkytick.theme', v), theme)
+          await page.reload()
+          await page.getByText('Feitas hoje: 2').waitFor()
+          const seen = await page.evaluate((top) => {
+            document.documentElement.style.setProperty('--safe-top', `${top}px`)
+            const stage = document.querySelector('.stage').getBoundingClientRect()
+            const covers = [...document.querySelectorAll('main .card, main button')].map((e) => e.getBoundingClientRect())
+            const who = [...document.querySelectorAll('.stage [data-who]')].map((e) => e.getBoundingClientRect())
+            return {
+              who: who.length,
+              hidden: who.filter((w) => covers.some((c) => c.top < w.bottom && c.bottom > w.top && c.left < w.right && c.right > w.left)).length,
+              // Small fish and the like may float in the sky above the stage.
+              cut: who.filter((w) => w.bottom > stage.top + top && (w.bottom > stage.bottom + 1 || w.top < stage.top + top - 1)).length,
+              wide: document.documentElement.scrollWidth - innerWidth,
+              doors: Math.round(document.querySelector('.doors').getBoundingClientRect().bottom),
+            }
+          }, notch)
+          assert.ok(seen.who > 0 && seen.hidden === 0 && seen.cut === 0 && seen.wide <= 0, `${theme} at ${width} px: ${JSON.stringify(seen)}`)
+          if (width === 375) assert.ok(seen.doors <= 812 - 34, `${theme}: the overview needs scrolling on an iPhone X (${seen.doors} px)`)
+        }
+      }
+      await page.setViewportSize({ width: 375, height: 812 })
+      // A theme that no longer exists (Magic was removed) falls back to the first one.
+      await page.evaluate(() => localStorage.setItem('xkytick.theme', 'magic'))
+      await page.reload()
+      await page.locator('.world[data-theme=space] .stage [data-who]').first().waitFor()
+
       if (process.env.LAB_SHOTS) {
-        for (const theme of ['space', 'forest', 'dinos', 'plain', 'ninja', 'sakura', 'mecha', 'magic', 'portal', 'eclipse', 'storm']) {
+        for (const theme of ['space', 'forest', 'dinos', 'plain', 'ninja', 'sakura', 'mecha', 'portal', 'eclipse', 'storm']) {
           await page.evaluate((v) => localStorage.setItem('xkytick.theme', v), theme)
           await page.reload()
           await page.getByText('Feitas hoje: 2').waitFor()

@@ -3,9 +3,10 @@
 <script lang="ts">
   // Backgrounds of the themes for teenagers, in the same 375 × 812 picture as Scene.
   import Hunter from './Hunter.svelte'
+  import type { Mood } from './Friend.svelte'
   import type { HunterTheme } from '../../../lib/theme.svelte'
 
-  let { theme }: { theme: HunterTheme } = $props()
+  let { theme, mood }: { theme: HunterTheme; mood: Mood } = $props()
   const id = $props.id()
 
   const SKY: Record<HunterTheme, [string, string, string]> = {
@@ -32,7 +33,7 @@
   <path d="M120 640 Q170 560 236 604 M256 690 Q220 772 144 730 M132 700 Q124 620 184 584 M244 640 Q256 710 196 756" fill="none" stroke="#dffaff" stroke-width="3" stroke-linecap="round" opacity="0.8" />
   <path d="M0 520 L42 560 L30 610 L70 660 L56 730 L84 812 H0 Z M375 500 L330 556 L346 612 L304 664 L322 734 L292 812 H375 Z" fill="#060c1a" /><path d="M42 560 L30 610 L70 660 L56 730 M330 556 L346 612 L304 664 L322 734" fill="none" stroke="#1f6f9c" stroke-width="2.5" />
   <path d="M0 780 L90 764 L188 774 L290 762 L375 782 V812 H0 Z" fill="#081022" /><path d="M0 780 L90 764 L188 774 L290 762 L375 782" fill="none" stroke="#37d5ff" stroke-width="2" />
-  <g transform="translate(127 561) scale(0.97)"><Hunter who="portal" /></g>
+  <g data-who transform="translate(127 561) scale(0.97)"><Hunter who="portal" {mood} /></g>
 {:else if theme === 'eclipse'}
   <circle cx="150" cy="612" r="170" fill="url(#{id}-glow)" />
   <circle cx="150" cy="612" r="84" fill="#ffb066" /><circle cx="150" cy="612" r="78" fill="#1a070d" />
@@ -40,7 +41,7 @@
   <path d="M0 720 L40 690 L70 712 L120 676 L176 716 L240 684 L300 718 L375 680 V812 H0 Z" fill="#2a0c16" />
   <path d="M10 640 H46 V780 H10 Z M4 628 H52 V642 H4 Z M66 700 L92 690 V780 H66 Z M322 610 H362 V780 H322 Z M316 598 L368 596 V612 H316 Z" fill="#190710" /><path d="M46 642 V780 M92 690 V780 M322 612 V780" stroke="#a8301f" stroke-width="2.5" /><path d="M20 652 V780 M32 652 V780 M336 622 V780 M348 622 V780" stroke="#2f0f1a" stroke-width="3" />
   <path d="M0 778 L110 762 L230 776 L375 764 V812 H0 Z" fill="#10050a" /><path d="M0 778 L110 762 L230 776 L375 764" fill="none" stroke="#ff7a3d" stroke-width="2" />
-  <g transform="translate(172 561) scale(0.97)"><Hunter who="eclipse" /></g>
+  <g data-who transform="translate(172 561) scale(0.97)"><Hunter who="eclipse" {mood} /></g>
 {:else}
   <path d="M-10 500 Q50 470 110 492 Q170 460 230 488 Q300 458 385 494 V560 Q300 530 230 556 Q150 530 90 560 Q40 540 -10 566 Z" fill="#0d181b" /><path d="M-10 540 Q60 520 130 546 Q220 516 385 552 V590 Q280 560 180 588 Q80 566 -10 596 Z" fill="#1b3034" />
   <circle cx="120" cy="590" r="130" fill="url(#{id}-glow)" opacity="0.6" />
@@ -54,7 +55,7 @@
   <path d="M112 640 L130 645 Q124 653 114 649 Z" fill="#ffd24d" /><path d="M122 642 v8" stroke="#081a17" stroke-width="2.4" /><path d="M160 652 l4 2" stroke="#ffd24d" stroke-width="2" stroke-linecap="round" /><path d="M116 700 l8 4 M112 716 l10 4 M102 732 l12 5 M94 750 l14 5 M88 770 l18 5" stroke="#3fae86" stroke-width="2.4" stroke-linecap="round" />
   <path d="M0 640 H26 V780 H0 Z M336 620 H375 V780 H336 Z M300 668 H336 V780 H300 Z" fill="#0a1214" /><g fill="#ffd24d" opacity="0.8"><rect x="344" y="636" width="7" height="9" /><rect x="360" y="654" width="7" height="9" /><rect x="310" y="684" width="7" height="9" /><rect x="8" y="660" width="7" height="9" /><rect x="346" y="690" width="7" height="9" /></g>
   <path d="M0 772 H375 V812 H0 Z" fill="#0c1518" /><path d="M0 772 H375" stroke="#ffd24d" stroke-width="2" /><path d="M0 786 H375" stroke="#1f3236" stroke-width="4" />
-  <g transform="translate(204 557) scale(0.97)"><Hunter who="storm" /></g>
+  <g data-who transform="translate(204 557) scale(0.97)"><Hunter who="storm" {mood} /></g>
 {/if}
 
 {#each SPARKS as [x, y], i (i)}<path d="M{x} {y - 5} l2.5 5 l-2.5 5 l-2.5 -5 z" fill={GLOW[theme]} opacity={i % 2 ? 0.9 : 0.5} />{/each}

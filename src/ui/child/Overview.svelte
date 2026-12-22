@@ -10,6 +10,8 @@
   import { localDate } from '../../domain/calendar'
   import type { ChildState, ResultView } from '../../lib/protocol'
   import { go } from '../../lib/router.svelte'
+  import { isFresh, moodAfter } from '../../lib/mood'
+  import { look } from '../../lib/theme.svelte'
   import Mascot from './theme/Mascot.svelte'
 
   const s = $derived(app.state as ChildState)
@@ -27,11 +29,10 @@
   const todays = $derived(done.filter((r) => r.decision !== 'void' && localDate(r.completedAt, zone) === today).reverse())
 
   const last = $derived(c.lastResult)
-  /** A result just given comes first, large; later it is one line among the others. */
-  const fresh = $derived(!!last && clock.now - last.evaluatedAt < 10 * 60_000)
+  const fresh = $derived(isFresh(last, clock.now))
   const lateSeconds = $derived(last ? Math.max(0, Math.round((last.activeMs - last.durationMs) / 1000)) : 0)
 
-  const mood = $derived(fresh && last ? (last.decision === 'approve' ? 'happy' : 'calm') : 'hello')
+  const mood = $derived(moodAfter(last, clock.now))
   const says = $derived(
     !fresh || !last ? t('No task right now') : last.decision === 'approve' ? t('Well done!') : last.decision === 'reject' ? t('The next one is a new chance.') : t('All good. Nothing changed.'),
   )
@@ -61,12 +62,12 @@
 {/snippet}
 
 <section class="card hello">
-  <Mascot {mood} size={92} />
+  {#if look.theme === 'plain'}<Mascot {mood} size={64} />{/if}
   <div>
     <h1>{t('Hi, {name}!', { name: c.nickname })} <span aria-hidden="true">{c.avatar}</span></h1>
     <p class="says">{says}</p>
-    <p class="balance">★ <strong class="num">{c.balance}</strong> {t('points')}</p>
   </div>
+  <p class="balance">★ <strong class="num">{c.balance}</strong> <span>{t('points')}</span></p>
 </section>
 
 {#if fresh && last}
@@ -76,7 +77,8 @@
   </section>
 {/if}
 
-<section class="card line">
+<section class="card day">
+<div class="line">
   <span class="pic" aria-hidden="true">{next ? next.icon : c.nextSchedule ? '⏰' : '🌈'}</span>
   <div>
     <h2>{t('Next')}</h2>
@@ -86,16 +88,16 @@
       {:else}{t('Nothing planned. Enjoy!')}{/if}
     </p>
   </div>
-</section>
-
-<section class="card line">
+</div>
+<div class="line">
   <span class="pic" aria-hidden="true">✅</span>
-  <div>
+  <div class="did">
     <h2>{t('Done today')}{#if todays.length}: <span class="num">{todays.length}</span>{/if}</h2>
     {#if todays.length}
       <ul class="today">{#each todays.slice(-7) as r (r.taskId)}<li title={r.name}><span aria-hidden="true">{r.icon}</span><span class="sr-only">{r.name}</span></li>{/each}</ul>
     {:else}<p>{t('Nothing yet.')}</p>{/if}
   </div>
+</div>
 </section>
 
 {#if last && !fresh && last.decision !== 'void'}
@@ -129,7 +131,7 @@
 
 <style>
   .card {
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.5rem;
   }
   h2 {
     font-size: 1.05rem;
@@ -143,21 +145,42 @@
     gap: 0.8rem;
     align-items: center;
   }
+  .hello {
+    padding: 0.6rem 1rem;
+  }
   .hello h1 {
     margin: 0;
+    font-size: 1.35rem;
   }
   .says {
     color: var(--muted);
   }
   .balance {
-    font-size: 1.35rem;
-    margin-top: 0.2rem;
+    margin-left: auto;
+    text-align: center;
+    white-space: nowrap;
+    font-size: 1.2rem;
+    line-height: 1.1;
+  }
+  .balance span {
+    display: block;
+    font-size: 0.86rem;
   }
   .balance strong {
     font-size: 1.7rem;
   }
   .result {
-    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.8rem;
+    padding: 0.4rem 1rem;
+  }
+  .result h2 {
+    flex: 1;
+  }
+  .result p:not(.result-points) {
+    flex-basis: 100%;
   }
   .result.good {
     background: var(--green-bg);
@@ -169,21 +192,32 @@
     }
   }
   .result-points {
-    font-size: 3.4rem;
-    line-height: 1.1;
+    font-size: 2.6rem;
+    line-height: 1.05;
   }
   .party {
     margin-left: 0.4rem;
   }
   .note {
     font-style: italic;
-    margin-top: 0.3rem;
   }
   .line {
     display: flex;
     align-items: center;
     gap: 0.8rem;
-    padding: 0.7rem 1rem;
+    padding: 0.4rem 1rem;
+  }
+  .day {
+    padding: 0.1rem 0;
+  }
+  .day .line + .line {
+    border-top: 1px solid var(--line);
+  }
+  .did {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.6rem;
   }
   .pic {
     font-size: 1.9rem;
@@ -198,9 +232,9 @@
     flex-wrap: wrap;
     gap: 0.35rem;
     list-style: none;
-    margin: 0.2rem 0 0;
+    margin: 0;
     padding: 0;
-    font-size: 1.45rem;
+    font-size: 1.35rem;
     line-height: 1.2;
   }
   .exchange {
@@ -219,7 +253,7 @@
   .doors button {
     flex-direction: column;
     gap: 0.1rem;
-    padding: 0.5rem 0.1rem;
+    padding: 0.35rem 0.1rem;
     font-size: 0.86rem;
     font-weight: 600;
   }

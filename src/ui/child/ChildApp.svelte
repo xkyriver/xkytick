@@ -7,13 +7,19 @@
   import Ledger from '../shared/Ledger.svelte'
   import Progress from '../shared/Progress.svelte'
   import AlertsSetup from '../shared/AlertsSetup.svelte'
-  import Scene from './theme/Scene.svelte'
+  import Stage from './theme/Stage.svelte'
   import Exchange from './Exchange.svelte'
   import Themes from './Themes.svelte'
   import { isHunter, look } from '../../lib/theme.svelte'
+  import { clock } from '../../lib/clock.svelte'
+  import { moodAfter } from '../../lib/mood'
   import { applyUpdate, update } from '../../lib/update.svelte'
 
+  const PAGES = ['/history', '/progress', '/exchange', '/settings']
   const s = $derived(app.state as ChildState)
+  // The characters show on the overview and while choosing a theme. During a task
+  // there is no room for them: one of them sits on the task card (ChildHome).
+  const onStage = $derived(look.theme !== 'plain' && !!s.child && (route.path === '/theme' || (!s.child.active && !PAGES.includes(route.path))))
   let confirmLeave = $state(false)
   let leaveProblem = $state<string | null>(null)
   let leaving = $state(false)
@@ -26,8 +32,9 @@
 </script>
 
 <div class={{ world: true, night: isHunter(look.theme) }} data-theme={look.theme}>
-<div class="behind"><Scene theme={look.theme} /></div>
-<main class="page child" style="max-width: 640px">
+<div class="behind"></div>
+{#if onStage}<Stage theme={look.theme} mood={moodAfter(s.child?.lastResult, clock.now)} />{/if}
+<main class={{ page: true, child: true, below: onStage }} style="max-width: 640px">
   {#if !s.child}
     <p class="card">{t('This device is no longer paired.')}</p>
   {:else if route.path === '/history'}
@@ -76,9 +83,44 @@
   .head h1 {
     margin: 0;
   }
-  /* Room at the end, so the characters on the ground are not always covered. */
-  .child {
-    padding-bottom: 8rem;
+  .below {
+    padding-top: 0;
+  }
+  /* The ground of each scene, going on below the stage. */
+  .world[data-theme='space'] .behind {
+    background: #c9cbe8;
+  }
+  .world[data-theme='sea'] .behind {
+    background: #f6dc9c;
+  }
+  .world[data-theme='forest'] .behind {
+    background: #5aa84d;
+  }
+  .world[data-theme='dinos'] .behind {
+    background: #7fb04c;
+  }
+  .world[data-theme='ninja'] .behind {
+    background: #110d2b;
+  }
+  .world[data-theme='sakura'] .behind {
+    background: #76b06b;
+  }
+  .world[data-theme='mecha'] .behind {
+    background: #0a1833;
+  }
+  .world[data-theme='portal'] .behind {
+    background: #081022;
+  }
+  .world[data-theme='eclipse'] .behind {
+    background: #10050a;
+  }
+  .world[data-theme='storm'] .behind {
+    background: #0c1518;
+  }
+  @media (prefers-color-scheme: dark) {
+    .world:not(.night) .behind {
+      filter: brightness(0.5);
+    }
   }
   .world[data-theme='space'] {
     --brand: #4a3db8;
@@ -97,9 +139,6 @@
   }
   .world[data-theme='mecha'] {
     --brand: #1d4fa8;
-  }
-  .world[data-theme='magic'] {
-    --brand: #5b35b8;
   }
   @media (prefers-color-scheme: dark) {
     .world[data-theme='space'] {
@@ -125,10 +164,6 @@
     .world[data-theme='mecha'] {
       --brand: #8cc4ff;
       --brand-ink: #06203f;
-    }
-    .world[data-theme='magic'] {
-      --brand: #c7b0ff;
-      --brand-ink: #1c0d42;
     }
   }
 

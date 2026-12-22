@@ -10,7 +10,6 @@ export const PT: Record<string, string> = {
   "Ninja": "Ninja",
   "Cherry blossom": "Cerejeiras",
   "Robots": "Robôs",
-  "Magic": "Magia",
   "Little friends": "Bonecos",
   "Anime": "Anime",
   "No drawings": "Sem desenhos",

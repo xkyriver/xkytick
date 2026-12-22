@@ -4,7 +4,7 @@
   import Mascot from './theme/Mascot.svelte'
   import Scene from './theme/Scene.svelte'
 
-  const names = $derived<Record<Theme, string>>({ space: t('Space'), sea: t('Sea'), forest: t('Forest'), dinos: t('Dinosaurs'), plain: t('Plain'), ninja: t('Ninja'), sakura: t('Cherry blossom'), mecha: t('Robots'), magic: t('Magic'), portal: t('Portal'), eclipse: t('Eclipse'), storm: t('Storm') })
+  const names = $derived<Record<Theme, string>>({ space: t('Space'), sea: t('Sea'), forest: t('Forest'), dinos: t('Dinosaurs'), plain: t('Plain'), ninja: t('Ninja'), sakura: t('Cherry blossom'), mecha: t('Robots'), portal: t('Portal'), eclipse: t('Eclipse'), storm: t('Storm') })
   const groups = $derived<[string, Theme[]][]>([
     [t('Little friends'), ['space', 'sea', 'forest', 'dinos']],
     [t('Anime'), [...ANIME]],

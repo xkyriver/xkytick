@@ -2,7 +2,7 @@
 // drawings: times, points and rules look and work the same in every theme.
 
 /** For older children. */
-export const ANIME = ['ninja', 'sakura', 'mecha', 'magic'] as const
+export const ANIME = ['ninja', 'sakura', 'mecha'] as const
 export type AnimeTheme = (typeof ANIME)[number]
 export const isAnime = (t: string): t is AnimeTheme => (ANIME as readonly string[]).includes(t)
 

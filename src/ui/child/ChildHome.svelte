@@ -8,6 +8,7 @@
   import { acceptedFor, flushTaps, forgetAccepted, onTapOutcome, onTapsChange, pendingFor, tap, type PendingTap } from '../../lib/taps'
   import { keepAwake, onSoundChange, playTune, soundReady, stopTune, unlockSound } from '../../lib/device'
   import type { ChildState } from '../../lib/protocol'
+  import Mascot from './theme/Mascot.svelte'
   import Overview from './Overview.svelte'
 
   const s = $derived(app.state as ChildState)
@@ -129,7 +130,10 @@
 {#if staleTap}<p class="banner small" role="status">{t('The task changed in the meantime, so your tap was not used. Ask the parent.')}</p>{/if}
 
 {#if task && v}
-  <p class="points balance">★ <strong class="num">{c.balance}</strong> {t('points')}</p>
+  <div class="top">
+    <Mascot mood={showing === 'awaiting' ? 'happy' : 'hello'} size={76} />
+    <p class="points balance">★ <strong class="num">{c.balance}</strong> {t('points')}</p>
+  </div>
   <section class="task card band-{showing === 'late' ? 'late' : showing === 'running' ? v.band : 'none'}" aria-labelledby="task-name">
     <div class="icon" aria-hidden="true">{task.icon}</div>
     <h1 id="task-name" class="name">{task.name}</h1>
@@ -177,9 +181,15 @@
 {/if}
 
 <style>
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.3rem;
+  }
   .points {
     display: inline-block;
-    margin: 0 0 0.6rem;
+    margin: 0;
     padding: 0.3rem 0.9rem;
     border-radius: 999px;
     background: var(--card);
@@ -224,7 +234,7 @@
   }
   .sound-cta {
     width: 100%;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.5rem;
   }
   .task {
     text-align: center;

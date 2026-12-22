@@ -5,7 +5,7 @@
   // Friend: a 120 × 120 box, the mood changes only the face, and none is sad.
   import type { Mood } from './Friend.svelte'
 
-  export type AnimeKind = 'ninja' | 'sakura' | 'pilot' | 'mage' | 'mecha' | 'kitsune' | 'owl'
+  export type AnimeKind = 'ninja' | 'sakura' | 'pilot' | 'mecha' | 'kitsune'
   let { kind, mood = 'hello' }: { kind: AnimeKind; mood?: Mood } = $props()
 
   const INK = '#1b1a2e'
@@ -13,7 +13,6 @@
     ninja: ['#8a1f2b', '#ff7a5c'],
     sakura: ['#5a2f8f', '#c58bff'],
     pilot: ['#0d5f73', '#53e0e6'],
-    mage: ['#8a5a00', '#ffd24d'],
   }
   const eye = $derived(EYES[kind] ?? [INK, INK])
 </script>
@@ -82,18 +81,6 @@
   <path d="M42 27 L60 17 L56 26 L76 21 L70 29 L84 31 L70 33 L54 31 L40 36 Z" fill="#ffab5e" />
   <path d="M27 50 C24 8 96 8 93 50" fill="none" stroke="#2c3550" stroke-width="4.5" /><rect x="21" y="45" width="13" height="19" rx="5" fill="#2c3550" /><rect x="86" y="45" width="13" height="19" rx="5" fill="#2c3550" /><circle cx="27" cy="54" r="3" fill="#53e0e6" /><circle cx="93" cy="54" r="3" fill="#53e0e6" />
   <path d="M28 63 Q32 74 45 73" fill="none" stroke="#2c3550" stroke-width="2.4" stroke-linecap="round" /><circle cx="46" cy="73" r="2.6" fill="#2c3550" />
-{:else if kind === 'mage'}
-  <path d="M46 78 C28 86 22 102 18 114 H102 C98 102 92 86 74 78 Z" fill="#3b2a80" />
-  {@render legs('#d9d3f5', '#241a55')}
-  <path d="M46 78 H74 L77 103 H43 Z" fill="#efeaff" /><path d="M57 82 H63 V103 H57 Z" fill="#c8b8ff" />
-  <path d="M46 77 C32 84 28 100 26 112 L42 110 L52 82 Z M74 77 C88 84 92 100 94 112 L78 110 L68 82 Z" fill="#6247c7" /><path d="M26 112 L42 110 L43 106 L27 108 Z M94 112 L78 110 L77 106 L93 108 Z" fill="#ffd24d" />
-  <path d="M99 112 L104 62" stroke="#8a5a34" stroke-width="3.4" stroke-linecap="round" /><path d="M105 40 l4 9 l10 1 l-7.5 7 l2 10 l-8.5 -5 l-8.5 5 l2 -10 l-7.5 -7 l10 -1 z" fill="#ffd24d" /><circle cx="100" cy="93" r="4.5" fill="#ffdcc2" />
-  <path d="M28 64 C16 36 30 9 60 9 C90 9 104 36 92 64 L82 60 H38 Z" fill="#9aa3cf" />
-  {@render head('#ffe0cc', '#f0b99c')}
-  {@render face()}
-  <path d="M29 62 C22 32 36 12 56 12 C57 5 66 3 70 8 C66 8 65 10 66 12 C88 14 98 36 91 62 C90 50 86 43 80 38 C80 45 75 49 69 49 C72 44 71 39 68 35 C64 45 54 50 44 48 C48 44 49 40 49 36 C40 41 33 50 29 62 Z" fill="#dfe4fb" />
-  <path d="M38 34 C44 22 56 18 68 20 C60 22 54 26 50 32 C46 31 42 32 38 34 M72 22 C80 25 85 31 87 38 C82 33 77 31 73 31 Z" fill="#fff" />
-  <path d="M46 76 Q60 86 74 76 L77 82 Q60 93 43 82 Z" fill="#6247c7" /><circle cx="60" cy="86" r="4" fill="#ffd24d" /><circle cx="60" cy="86" r="2" fill="#53b8ff" />
 {:else if kind === 'mecha'}
   <path d="M38 78 H54 V108 H34 Z M66 78 H82 L86 108 H66 Z" fill="#3b3560" /><path d="M30 102 Q42 96 55 102 V116 H26 Z M65 102 Q78 96 90 102 L94 116 H65 Z" fill="#23b39b" /><path d="M36 86 H54 V91 H35 Z M66 86 H84 L85 91 H66 Z" fill="#b6f36a" />
   <path d="M14 50 H28 V82 H14 Z M92 50 H106 V82 H92 Z" fill="#3b3560" /><rect x="7" y="76" width="25" height="22" rx="9" fill="#23b39b" /><rect x="88" y="76" width="25" height="22" rx="9" fill="#23b39b" /><path d="M12 86 H27 M93 86 H108" stroke="#0f7a6b" stroke-width="3" stroke-linecap="round" />
@@ -102,7 +89,7 @@
   <circle cx="21" cy="46" r="15" fill="#5bdcc3" /><circle cx="99" cy="46" r="15" fill="#5bdcc3" /><path d="M10 50 Q21 60 32 50 M88 50 Q99 60 110 50" fill="none" stroke="#17937f" stroke-width="3" />
   <path d="M38 18 L34 -4 L52 8 Z M82 18 L86 -4 L68 8 Z" fill="#23b39b" /><path d="M40 13 L38 3 L47 9 Z M80 13 L82 3 L73 9 Z" fill="#b6f36a" />
   <rect x="34" y="6" width="52" height="33" rx="14" fill="#5bdcc3" /><path d="M36 24 Q60 32 84 24 V26 Q82 39 72 39 H48 Q38 39 36 26 Z" fill="#23b39b" /><rect x="39" y="14" width="42" height="15" rx="7.5" fill="#1f1b3a" /><path d="M46 23 q4.5 -6 9 0 M65 23 q4.5 -6 9 0" fill="none" stroke="#b6f36a" stroke-width="3" stroke-linecap="round" />
-{:else if kind === 'kitsune'}
+{:else}
   <path d="M84 100 C120 104 122 62 100 50 C108 70 96 78 82 82 Z" fill="#fff" /><path d="M100 50 C116 58 116 76 108 84 C110 68 106 58 100 50" fill="#f04f78" /><path d="M78 104 C108 114 116 88 104 76 C102 90 90 92 78 90 Z" fill="#ffe9ef" />
   <path d="M40 82 Q34 112 44 114 H82 Q92 104 80 82 Z" fill="#fff" /><path d="M48 104 V114 M64 104 V114" stroke="#e3c9d3" stroke-width="2" />
   <path d="M26 58 L22 20 L48 38 M86 58 L92 20 L66 38" fill="#fff" /><path d="M30 46 L28 30 L41 40 M82 46 L86 30 L73 40" fill="#f04f78" />
@@ -110,10 +97,4 @@
   <path d="M32 60 Q40 52 47 61 M67 61 Q74 52 82 60" fill="none" stroke={INK} stroke-width="3" stroke-linecap="round" /><path d="M30 68 l9 2 M84 68 l-9 2" stroke="#f04f78" stroke-width="2.6" stroke-linecap="round" /><path d="M57 40 l3.5 6 l-3.5 6 l-3.5 -6 z" fill="#f04f78" />
   <ellipse cx="57" cy="74" rx="4" ry="3" fill={INK} /><path d="M50 79 Q54 83 57 79 Q60 83 64 79" fill="none" stroke={INK} stroke-width="2" stroke-linecap="round" />
   <path d="M40 90 Q58 100 76 90 L76 96 Q58 106 40 96 Z" fill="#c4283c" /><circle cx="58" cy="102" r="5" fill="#ffd24d" />
-{:else}
-  <path d="M28 60 Q22 108 60 112 Q98 108 92 60 Z" fill="#7a5fd0" /><path d="M60 62 Q36 66 40 98 Q60 110 80 98 Q84 66 60 62" fill="#d9d0ff" /><path d="M50 80 l5 4 l5 -4 l5 4 l5 -4 M48 90 l6 4 l6 -4 l6 4 l6 -4" fill="none" stroke="#a78fe8" stroke-width="2.4" />
-  <path d="M26 58 Q8 80 26 100 Q36 84 34 64 Z M94 58 Q112 80 94 100 Q84 84 86 64 Z" fill="#5a41ad" />
-  <path d="M24 20 L42 28 Q60 20 78 28 L96 20 Q100 66 60 70 Q20 66 24 20" fill="#7a5fd0" />
-  <circle cx="45" cy="45" r="14" fill="#fff" /><circle cx="75" cy="45" r="14" fill="#fff" /><circle cx="46" cy="46" r="8.5" fill="#e0a100" /><circle cx="74" cy="46" r="8.5" fill="#e0a100" /><circle cx="46" cy="46" r="5" fill={INK} /><circle cx="74" cy="46" r="5" fill={INK} /><circle cx="43.5" cy="43" r="2.5" fill="#fff" /><circle cx="71.5" cy="43" r="2.5" fill="#fff" />
-  <path d="M55 54 H65 L60 64 Z" fill="#ffb03a" /><path d="M46 112 v5 M52 112 v5 M68 112 v5 M74 112 v5" stroke="#ffb03a" stroke-width="3" stroke-linecap="round" />
 {/if}
