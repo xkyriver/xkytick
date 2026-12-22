@@ -1,6 +1,6 @@
 # XkyTick · Verification and review hand-off
 
-State on 22 December 2026, version 0.1.0. The installation runs Worker 557646f9 (published 22/12/2026, interface `index-3aJao1M1.js`, commit 98a683f), which includes the review-01 fixes (F1–F4, below). This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
+State on 22 December 2026, version 0.1.0. The installation runs Worker 64be61d6 (published 22/12/2026, interface `index-Bp_ucelk.js`, commit 4c1beba), which includes the review-01 fixes (F1–F4, below). This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
 
 ## Kinds of evidence
 
@@ -9,7 +9,7 @@ State on 22 December 2026, version 0.1.0. The installation runs Worker 557646f9 
 | **Automated** | Business rules through the real engine and schema, with in-memory SQLite, a fake clock and a simulated push service | `npm test`: `src/server/acceptance.test.ts`, `src/domain/*.test.ts`, `src/lib/i18n/pt.test.ts` |
 | **Simulation** | The PWA screens and the Worker with a local Durable Object, in two browser profiles (parent desktop en-US, child iPhone X viewport pt-PT), live updates, offline cases | `npm run e2e` (`scripts/e2e.mjs`), screenshots in `e2e-evidence/` |
 | **Local server check** | Worker routes, origin checks, export and restore on the real Durable Object runtime | `wrangler dev` and curl, recorded below |
-| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (557646f9 today) and the commit shown in the parent's Settings (98a683f) |
+| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (64be61d6 today) and the commit shown in the parent's Settings (4c1beba) |
 
 A browser simulation never proves background reception on a locked phone.
 
@@ -18,6 +18,7 @@ A browser simulation never proves background reception on a locked phone.
 | Command | Result |
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings (PWA, Worker and tests) |
+| Sixth publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 64be61d6 on xkytick.xkyriver.com. The live page serves `index-Bp_ucelk.js`, the same as the local build of 4c1beba, and `/version.json` names it; home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. The new layout was not seen on a real phone. Same items not observed as below |
 | Fifth publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 557646f9 on xkytick.xkyriver.com. The live page serves `index-3aJao1M1.js`, the same as the local build of 98a683f; home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. `/version.json` still named the previous build in the first read and was right in six reads seconds later. Same items not observed as below |
 | Fourth publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version bae1d3a7 on xkytick.xkyriver.com. The live page serves `index-C21V0Reb.js`, the same as the local build of 88bff65, and `/version.json` names it; home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. Not observed: the upgrade to schema 2 on the family's own data, which runs when the app is next opened (tested with fictional data), and the items not checked on the live site below |
 | Third publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 3b7cc58c on xkytick.xkyriver.com. The live page serves `index-Bc7TG9SI.js`, the same as the local build of ada5c46, and `/version.json` names it; home, manifest and `/api/me` answer 200; `/auth/dev` answers 404; `/auth/login` goes to Google. Same items not checked on the live site as below |
@@ -25,6 +26,7 @@ A browser simulation never proves background reception on a locked phone.
 | Publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 9c900b1d on xkytick.xkyriver.com. The live page serves `index-CIqYS9JN.js`, the same as the local build of 7ee32ed; home, manifest and `/api/me` answer 200; `/auth/dev` answers 404; `/auth/login` goes to Google. Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | Publication of 20/12/2026 (`npm run deploy`, owner's authorisation) | Worker version de0e11dc on xkytick.xkyriver.com. The live page serves `index-DGMulFe9.js`, the same as the local build checked above; home and manifest answer 200; `/auth/dev` answers 404 (`DEV_LOGIN=false`). Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | `npm test` | 172 tests passed in 7 files (including `src/server/review.test.ts`, `src/lib/taps.test.ts` and `src/lib/store.test.ts` from the independent reviews and review-01). Run together with the reviewer's own files from rounds 2 to 9 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r9`): 249 passed, type check included |
+| `npm run verify` (22/12/2026, the tree committed as 4c1beba: characters' own place) | VERIFY OK in 52 s: types, unit tests, end to end and the whole-system tests, including that no card covers a character in any theme on three simulated screen sizes, and that the overview fits an iPhone X with simulated safe areas |
 | `npm run verify` (22/12/2026, the tree committed as 98a683f: anime themes) | VERIFY OK in 52 s: types, 186 unit tests, end to end and the whole-system tests, including choosing an anime theme and the text contrast of a dark one |
 | `npm run verify` (22/12/2026, the tree committed as 88bff65: exchange, starter library, child themes) | VERIFY OK: types, 186 unit tests, end to end and the whole-system tests, including `exchange` (closed day, new rate, lost answer counted once, undo) and `first` (the confirmation of the first profile stays). Rules and upgrade from schema 1: `src/server/exchange.test.ts` |
 | `npm run verify` (22/12/2026, the tree committed as ada5c46) | VERIFY OK in 48 s: types, 172 unit tests, end to end, and the whole-system tests on the real Worker bundle with simulated Google and push service: sign-in with published settings (forged state, unknown address and a second account refused), start, 30 s and time-up alerts on real alarms, receipt from the service worker, balance unchanged until the decision, expired subscription, export and restore into a second installation, session renewal, the screen lock through unrelated changes and a return to the app, the sound button after an interruption, the empty schedule text, the update button, one-tap start and review, the routine preview, the child's overview and themes, and the main screens at 360 px wide without sideways scrolling. The four before the button were seen failing before their fixes. Simulation only: no physical phone, no real Google or push service. |
@@ -93,7 +95,7 @@ A browser simulation never proves background reception on a locked phone.
 
 ## Physical matrix (pending)
 
-No physical results have been recorded yet. The installation is published (557646f9), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
+No physical results have been recorded yet. The installation is published (64be61d6), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
 
 | Device | Install and access | Foreground sound | Push closed and locked | No network and back | Screen on and resume |
 | --- | --- | --- | --- | --- | --- |
