@@ -298,3 +298,24 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* Narrow phones: fields share the row and tables stay inside their card. */
+.field-row > * {
+  min-width: 0;
+}
+@media (max-width: 400px) {
+  .field-row {
+    flex-wrap: wrap;
+  }
+  .field-row:has(input[type='time']) > * {
+    flex: 1 1 100%;
+  }
+  th,
+  td {
+    padding-left: 0.2rem;
+    padding-right: 0.2rem;
+  }
+  table {
+    font-size: 0.93rem;
+  }
+}

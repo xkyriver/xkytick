@@ -1,6 +1,6 @@
 # XkyTick · Verification and review hand-off
 
-State on 20 December 2026, version 0.1.0. The test installation runs Worker de0e11dc (published 20/12/2026, interface `index-DGMulFe9.js`; reference commit bd3c649). The review-01 fixes (F1–F4, below) are tested locally and not yet published: until they are, the published version has the known issues listed in that section. This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
+State on 22 December 2026, version 0.1.0. The installation runs Worker 9c900b1d (published 22/12/2026, interface `index-CIqYS9JN.js`, commit 7ee32ed), which includes the review-01 fixes (F1–F4, below). This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
 
 ## Kinds of evidence
 
@@ -9,7 +9,7 @@ State on 20 December 2026, version 0.1.0. The test installation runs Worker de0e
 | **Automated** | Business rules through the real engine and schema, with in-memory SQLite, a fake clock and a simulated push service | `npm test`: `src/server/acceptance.test.ts`, `src/domain/*.test.ts`, `src/lib/i18n/pt.test.ts` |
 | **Simulation** | The PWA screens and the Worker with a local Durable Object, in two browser profiles (parent desktop en-US, child iPhone X viewport pt-PT), live updates, offline cases | `npm run e2e` (`scripts/e2e.mjs`), screenshots in `e2e-evidence/` |
 | **Local server check** | Worker routes, origin checks, export and restore on the real Durable Object runtime | `wrangler dev` and curl, recorded below |
-| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (de0e11dc today); a build number visible in the app is still to be decided |
+| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (9c900b1d today) and the commit shown in the parent's Settings (7ee32ed) |
 
 A browser simulation never proves background reception on a locked phone.
 
@@ -18,9 +18,10 @@ A browser simulation never proves background reception on a locked phone.
 | Command | Result |
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings (PWA, Worker and tests) |
+| Publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 9c900b1d on xkytick.xkyriver.com. The live page serves `index-CIqYS9JN.js`, the same as the local build of 7ee32ed; home, manifest and `/api/me` answer 200; `/auth/dev` answers 404; `/auth/login` goes to Google. Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | Publication of 20/12/2026 (`npm run deploy`, owner's authorisation) | Worker version de0e11dc on xkytick.xkyriver.com. The live page serves `index-DGMulFe9.js`, the same as the local build checked above; home and manifest answer 200; `/auth/dev` answers 404 (`DEV_LOGIN=false`). Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | `npm test` | 172 tests passed in 7 files (including `src/server/review.test.ts`, `src/lib/taps.test.ts` and `src/lib/store.test.ts` from the independent reviews and review-01). Run together with the reviewer's own files from rounds 2 to 9 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r9`): 249 passed, type check included |
-| `npm run verify` (22/12/2026, local changes, not published) | VERIFY OK in 47 s: types, 172 unit tests, end to end, and the whole-system tests on the real Worker bundle with simulated Google and push service: sign-in with published settings (forged state, unknown address and a second account refused), start, 30 s and time-up alerts on real alarms, receipt from the service worker, balance unchanged until the decision, expired subscription, export and restore into a second installation, session renewal, the screen lock through unrelated changes and a return to the app, the sound button after an interruption, and the empty schedule text. The last four were seen failing before their fixes. Simulation only: no physical phone, no real Google or push service. |
+| `npm run verify` (22/12/2026, the tree committed as 7ee32ed) | VERIFY OK in 47 s: types, 172 unit tests, end to end, and the whole-system tests on the real Worker bundle with simulated Google and push service: sign-in with published settings (forged state, unknown address and a second account refused), start, 30 s and time-up alerts on real alarms, receipt from the service worker, balance unchanged until the decision, expired subscription, export and restore into a second installation, session renewal, the screen lock through unrelated changes and a return to the app, the sound button after an interruption, the empty schedule text, the update button, and every screen at 360 px wide without sideways scrolling. The four before the button were seen failing before their fixes. Simulation only: no physical phone, no real Google or push service. |
 | `npm run e2e` against a clean `npm run dev:worker` | 17 steps passed. The only console errors are the deliberate 403 (child tries a parent command) and the simulated offline requests |
 | review-01 browser check (temporary script, child phone viewport, requests blocked on purpose) against a clean `wrangler dev` | F1: with `/api/me` failing at start the child sees «Não é possível contactar o servidor agora…», not the pairing screen, and recovers when the network returns, without reloading. F3: with a tap still to send, «Desemparelhar» keeps the device paired and the tap stored; once the network returns the tap is delivered first (task awaiting), a failed sign-out leaves the device paired, and a confirmed one signs out |
 | Ninth reviewer's `escolha-r9.mjs` against a clean `wrangler dev` | Choosing the tap time, the receipt time and the tap time again previews 7, 3 and 7 without moving the balance; confirming records +2 (balance 7) |
@@ -86,7 +87,7 @@ A browser simulation never proves background reception on a locked phone.
 
 ## Physical matrix (pending)
 
-No physical results have been recorded yet. The test installation is published (de0e11dc). An exploratory sound test can start now, recorded as such; formal evidence for A01–C11 needs the version visible on the phone and, preferably, the review-01 fixes published (owner's approval).
+No physical results have been recorded yet. The installation is published (9c900b1d), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
 
 | Device | Install and access | Foreground sound | Push closed and locked | No network and back | Screen on and resume |
 | --- | --- | --- | --- | --- | --- |
@@ -188,7 +189,7 @@ The fourth review confirmed the five fixes of the third and found five more case
 
 ## review-01: joint review with the independent reviewer, 20 December 2026
 
-An exchange with the reviewer after review 09 agreed that device tests alone were not enough: four client and delivery failures remained in the published version de0e11dc. They are fixed locally (after reference commit bd3c649) and **not yet published**. Until they are, they are known issues of the test installation.
+An exchange with the reviewer after review 09 agreed that device tests alone were not enough: four client and delivery failures remained in the version published then, de0e11dc. They were fixed in commit daeeb20 and published on 22/12/2026 (Worker 9c900b1d).
 
 | # | Problem in de0e11dc | Fix | Evidence |
 | --- | --- | --- | --- |

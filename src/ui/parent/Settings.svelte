@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { applyUpdate, update } from '../../lib/update.svelte'
   import { app, refresh, signOut, signOutProblem } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { clock } from '../../lib/clock.svelte'
@@ -164,25 +165,25 @@
 
     <section class="card" aria-labelledby="dev-h">
       <h2 id="dev-h">{t('Devices')}</h2>
-      <table>
-        <thead><tr><th>{t('Device')}</th><th>{t('Alerts')}</th><th>{t('Last seen')}</th><th></th></tr></thead>
-        <tbody>
-          {#each s.devices.filter((d) => d.confirmed) as d (d.id)}
-            <tr>
-              <td>
-                {d.label} {#if d.current}<span class="badge ok">{t('this one')}</span>{/if}<br />
-                <span class="small muted">{d.role === 'parent' ? t('Parent') : t('Child: {name}', { name: childName(d.childId) })} · {d.lang}{d.online ? ` · ${t('online')}` : ''}</span>
-              </td>
-              <td class="small">
-                {d.push === 'on' ? t('push on') : d.push === 'gone' ? t('push expired') : t('push off')}{d.soundTestedAt ? ` · ♪ ${t('tested')}` : ''}<br />
-                <label class="opt"><input type="checkbox" checked={d.alerts} onchange={(e) => act({ type: 'setDeviceAlerts', deviceId: d.id, alerts: (e.currentTarget as HTMLInputElement).checked })} /> {t('receives alerts')}</label>
-              </td>
-              <td class="small">{d.lastSeenAt ? dateTime(d.lastSeenAt, s.settings.zone) : '–'}</td>
-              <td><button class="danger" onclick={() => (d.current ? leave() : act({ type: 'revokeDevice', deviceId: d.id }, t('Access removed.')))}>{d.current ? t('Sign out') : t('Remove access')}</button></td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+      <ul class="devices">
+        {#each s.devices.filter((d) => d.confirmed) as d (d.id)}
+          <li class="item">
+            <div class="spread">
+              <strong>{d.label}</strong>
+              {#if d.current}<span class="badge ok">{t('this one')}</span>{/if}
+            </div>
+            <p class="small muted">
+              {d.role === 'parent' ? t('Parent') : t('Child: {name}', { name: childName(d.childId) })} · {d.lang}{d.online ? ` · ${t('online')}` : ''}<br />
+              {d.push === 'on' ? t('push on') : d.push === 'gone' ? t('push expired') : t('push off')}{d.soundTestedAt ? ` · ♪ ${t('tested')}` : ''}<br />
+              {t('Last seen')}: {d.lastSeenAt ? dateTime(d.lastSeenAt, s.settings.zone) : '–'}
+            </p>
+            <div class="spread">
+              <label class="opt"><input type="checkbox" checked={d.alerts} onchange={(e) => act({ type: 'setDeviceAlerts', deviceId: d.id, alerts: (e.currentTarget as HTMLInputElement).checked })} /> {t('receives alerts')}</label>
+              <button class="danger" onclick={() => (d.current ? leave() : act({ type: 'revokeDevice', deviceId: d.id }, t('Access removed.')))}>{d.current ? t('Sign out') : t('Remove access')}</button>
+            </div>
+          </li>
+        {/each}
+      </ul>
     </section>
   </div>
 
@@ -233,6 +234,7 @@
       {/if}
       {#if restoreMsg}<p class="small" role="status">{restoreMsg}</p>{/if}
       <p class="small muted">XkyTick {__APP_VERSION__} ({__APP_BUILD__})</p>
+      {#if update.ready}<button onclick={applyUpdate}>{t('Update')}</button>{/if}
     </section>
   </div>
 </div>
@@ -250,6 +252,11 @@
   .item {
     padding: 0.5rem 0;
     border-bottom: 1px solid var(--line);
+  }
+  .devices {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
   .pair {
     text-align: center;

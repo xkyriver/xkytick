@@ -5,7 +5,9 @@
   import { i18n, t } from './lib/i18n/index.svelte'
   import { flushTaps } from './lib/taps'
   import { syncPush } from './lib/device'
+  import { watchUpdates } from './lib/update.svelte'
   import Start from './ui/Start.svelte'
+  import UpdateBanner from './ui/UpdateBanner.svelte'
   import Pending from './ui/Pending.svelte'
   import ChildApp from './ui/child/ChildApp.svelte'
   import ParentApp from './ui/parent/ParentApp.svelte'
@@ -52,7 +54,9 @@
     window.addEventListener('focus', retryNow)
     document.addEventListener('visibilitychange', retryNow)
     void boot()
+    const unwatch = watchUpdates()
     return () => {
+      unwatch()
       window.removeEventListener('online', retryNow)
       window.removeEventListener('focus', retryNow)
       document.removeEventListener('visibilitychange', retryNow)
@@ -72,6 +76,7 @@
 </script>
 
 {#if __APP_QA__}<p class="banner small" style="margin: 0; border-radius: 0; text-align: center">{t('QA: test environment, fictional data only')}</p>{/if}
+<UpdateBanner />
 {#if !app.booted && app.bootRetry}
   <main class="page">
     <p role="status">{t('Cannot reach the server right now. Trying again…')}</p>

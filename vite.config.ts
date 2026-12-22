@@ -31,8 +31,19 @@ function qaName(): Plugin {
   }
 }
 
+/** Names the main script of this build, so an open app can tell a newer one was published. */
+function versionFile(): Plugin {
+  return {
+    name: 'xkytick-version',
+    generateBundle(_, bundle) {
+      const entry = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry)
+      if (entry) this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ entry: `/${entry.fileName}` }) })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [svelte(), ...(mode === 'qa' ? [qaName()] : [])],
+  plugins: [svelte(), versionFile(), ...(mode === 'qa' ? [qaName()] : [])],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD__: JSON.stringify(build()),

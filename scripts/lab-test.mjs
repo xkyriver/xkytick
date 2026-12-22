@@ -1,7 +1,8 @@
 // Checks that need the whole system: Google sign-in, alerts driven by real
 // alarms, and moving a family to a new installation. Runs in the lab
 // (scripts/lab.mjs) with fictional data; takes under a minute.
-// Run it with `npm run test:lab`, or as part of `npm run verify`.
+// Run it with `npm run test:lab` (add `-- update screen` for only those parts),
+// or as part of `npm run verify`.
 
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
@@ -314,9 +315,134 @@ const screenPart = (build) =>
     }
   })
 
+const updatePart = (build) =>
+  part(build, 1, async (lab) => {
+    step('a newer version offers a button, and a child in a task is not interrupted')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child, childId } = await pairChild(parent, lab.url, 'Noa', 5)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const { entry } = await (await fetch(`${lab.url}/version.json`)).json()
+      assert.ok((await (await fetch(lab.url)).text()).includes(entry), 'version.json does not name the published script')
+      let published = entry
+      const open = async (who) => {
+        const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, serviceWorkers: 'block' })
+        await signedInAs(ctx, lab, who)
+        const page = await ctx.newPage()
+        page.setDefaultTimeout(8000)
+        await page.route('**/version.json', (r) => r.fulfill({ json: { entry: published } }))
+        const checked = page.waitForResponse('**/version.json')
+        await page.goto(lab.url)
+        await checked
+        return page
+      }
+      const [phone, desk] = await Promise.all([open(child), open(parent)])
+      const button = (page) => page.getByRole('button', { name: 'Atualizar' })
+      const back = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await phone.getByText('Sem tarefa agora').waitFor()
+      await desk.getByText('Nenhuma tarefa a decorrer.').waitFor()
+      assert.equal((await button(phone).count()) + (await button(desk).count()), 0, 'the current version offered an update')
+
+      await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 600_000, value: 2 } })
+      await phone.getByRole('heading', { name: 'Brush teeth' }).waitFor()
+      published = '/assets/index-newer.js'
+      const seen = phone.waitForResponse('**/version.json')
+      await Promise.all([back(phone), back(desk)])
+      await seen
+      await button(desk).waitFor()
+      await phone.waitForTimeout(500)
+      assert.equal(await button(phone).count(), 0, 'the update interrupted a task')
+      await desk.getByRole('button', { name: 'Mais tarde' }).click()
+      assert.equal(await button(desk).count(), 0)
+      const { version, id } = (await parent.read('/api/state')).children[0].active
+      await parent.cmd({ type: 'cancel', taskId: id, version })
+      await button(phone).waitFor()
+      if (process.env.LAB_SHOTS) await phone.screenshot({ path: `${process.env.LAB_SHOTS}/update.png` })
+
+      published = entry
+      const reloaded = phone.waitForEvent('load')
+      await button(phone).click()
+      await reloaded
+      await phone.getByText('Sem tarefa agora').waitFor()
+      assert.equal(await button(phone).count(), 0, 'the button stayed after updating')
+    } finally {
+      await browser.close()
+    }
+  })
+
 /** The parts share nothing, so they run together: the alert one waits for real alarms. */
-export async function labTests(build) {
-  const results = await Promise.allSettled([signInPart(build), alertsPart(build), restorePart(build), sessionPart(build), screenPart(build)])
+const layoutPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('no screen is wider than a narrow phone, and messages do not follow the parent around')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child, childId } = await pairChild(parent, lab.url, 'Bartolomeu', 5)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Preparar a mochila da escola', icon: '🎒', durationMs: 600_000, value: 2 } })
+      const { version } = (await parent.read('/api/state')).children[0].active
+      await parent.cmd({ type: 'evaluate', taskId, version, decision: 'approve', note: '', expectedPoints: 2 })
+      const failures = []
+      const open = async (who) => {
+        const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 360, height: 740 } })
+        await signedInAs(ctx, lab, who)
+        const page = await ctx.newPage()
+        page.setDefaultTimeout(8000)
+        await page.goto(lab.url)
+        return page
+      }
+      const [phone, desk] = await Promise.all([open(child), open(parent)])
+      const visit = async (page, who, routes) => {
+        for (const [route, ready] of routes) {
+          await page.evaluate((h) => (location.hash = h), `#${route}`)
+          await page.getByText(ready, { exact: false }).first().waitFor()
+          const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+          if (extra > 0) failures.push(`${who} ${route} is ${extra} px too wide`)
+          const outside = await page.evaluate(() =>
+            [...document.querySelectorAll('.card')].flatMap((card) => {
+              const edge = card.getBoundingClientRect().right
+              return [...card.querySelectorAll('table, input, select, button')].filter((e) => e.getBoundingClientRect().right > edge).map((e) => e.id || e.textContent.trim().slice(0, 20))
+            }),
+          )
+          if (outside.length) failures.push(`${who} ${route} has parts outside their card: ${outside.join(', ')}`)
+          if (process.env.LAB_SHOTS) await page.screenshot({ path: `${process.env.LAB_SHOTS}/${who}-${route.slice(1) || 'home'}.png`, fullPage: true })
+        }
+      }
+
+      const message = desk.getByText('Rotina de exemplo criada', { exact: false })
+      await desk.evaluate(() => (location.hash = '#/library'))
+      await desk.getByRole('button', { name: /rotina de exemplo/ }).click()
+      await message.waitFor()
+      await desk.evaluate(() => (location.hash = '#/agenda'))
+      await desk.getByRole('heading', { name: 'Agendar uma rotina', exact: false }).waitFor()
+      if (await message.count()) failures.push('a message from the Library followed to the Schedule')
+      if ((await desk.getByRole('button', { name: 'Agendar', exact: true }).count()) !== 1) failures.push('the schedule button does not say “Agendar”')
+
+      await Promise.all([
+        visit(phone, 'child', [['/', 'Sem tarefa agora'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/settings', 'Avisos e som']]),
+        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Lab phone']]),
+      ])
+
+      // A confirmation also leaves by itself, on the same screen.
+      await desk.evaluate(() => (location.hash = '#/ledger'))
+      await desk.getByLabel('Pontos', { exact: true }).fill('1')
+      await desk.getByRole('button', { name: /Dar/ }).click()
+      const given = desk.locator('.banner[role=status]')
+      await given.waitFor()
+      await until('confirmation gone', async () => (await given.count()) === 0, 8000).catch((e) => failures.push(e.message))
+      assert.deepEqual(failures, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart }
+
+export async function labTests(build, names = Object.keys(PARTS)) {
+  const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))
   const failed = results.filter((r) => r.status === 'rejected')
   for (const f of failed) console.error(f.reason)
   if (failed.length) throw new Error(`${failed.length} lab part(s) failed`)
@@ -326,7 +452,7 @@ export async function labTests(build) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const build = await buildLab()
   try {
-    await labTests(build)
+    await labTests(build, process.argv.length > 2 ? process.argv.slice(2) : undefined)
   } finally {
     await build.remove()
   }

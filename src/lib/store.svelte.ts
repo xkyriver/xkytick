@@ -7,6 +7,7 @@ import { ApiError, get, post } from './api'
 import { invalidate } from './clock.svelte'
 import type { MeResponse, StateView } from './protocol'
 import { setLang, t } from './i18n/index.svelte'
+import { checkUpdate } from './update.svelte'
 import { flushTaps, isTransient, pendingTaps } from './taps'
 
 export const app = $state<{
@@ -139,6 +140,8 @@ function connect(): void {
   ws.onopen = () => {
     app.live = true
     retry = 0
+    // Publishing a version cuts the live connections: a new one is the moment to look.
+    void checkUpdate()
     ping = setInterval(() => ws.readyState === WebSocket.OPEN && ws.send('ping'), 25_000)
   }
   ws.onmessage = (ev) => {

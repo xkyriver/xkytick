@@ -116,7 +116,7 @@
       {#if when === 'now' && busyChild}<p class="small points-neg">{t('The child already has an open task. Finish or cancel it first.')}</p>{/if}
       <div class="row">
         <button class="primary" onclick={submit} disabled={busy || !name.trim() || !(Number(mins) > 0) || !(Number(value) >= 1) || (when === 'now' && busyChild) || (when === 'later' && (!date || !time || (!!ambiguous && choice === null)))}>
-          {when === 'now' ? t('Start') : t('Schedule')}
+          {when === 'now' ? t('Start') : t('Schedule this')}
         </button>
         <button onclick={() => (open = false)}>{t('Close')}</button>
       </div>

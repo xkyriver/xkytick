@@ -45,11 +45,12 @@ What was decided while building version 0.1.0, where it differs from a literal r
 - A failed first read of the session (no network, 5xx) is not "no session": the app retries and never shows the sign-in or pairing screen for a session it could not check (review-01 F1).
 - A session lasts 180 days and is renewed when the app starts, once it is 30 days old. Only revoking, signing out or 150 days or more without opening the app ends it.
 - The screen lock follows one wish at a time and is taken again when the app returns to the front. The sound button comes back whenever the system stops the audio.
+- A published update never reloads the app by itself. The open app compares its main script with `/version.json` (at start, on return, when the live connection reopens and every 5 minutes) and shows an Update button. "Later" hides it for 4 hours; it stays in Settings. On the child's device it waits until no task is active. The service worker is not used for this because its file rarely changes between versions (owner's request, 22/12/2026).
 - A push service's "gone" answer drops a device's subscription only if it is still the one the send went to (review-01 F2).
 - Start, restart and duration-change messages are not sent after the time is up. A new request or return drops the opposite message still queued (marked replaced, never revived). A valid tap closes that attempt's delivery notices.
 - Restore checks the period chain (one reset line per later period) and decides "after the close" by ledger order, which settles equal times (DATABASE.md).
 - The time-up alert belongs to one deadline. Changing the duration replaces it; pausing and resuming after it passed does not repeat it.
-- Each delivered version should be identifiable. The published version is Worker de0e11dc (20/12/2026, v0.1.0 with the fixes of eight reviews; interface `index-DGMulFe9.js`); the first one was 05be43be. From the next publication, Settings shows the commit the app was built from.
+- Each delivered version should be identifiable. The published version is Worker 9c900b1d (22/12/2026, v0.1.0, commit 7ee32ed, interface `index-CIqYS9JN.js`); before it, de0e11dc (20/12/2026) and 05be43be (19/12/2026). Settings shows the commit the app was built from.
 
 ## Needs the owner
 

@@ -3,6 +3,9 @@
 // a translation with the same placeholders.
 
 export const PT: Record<string, string> = {
+  "A new version is ready. Your data is kept.": "Há uma versão nova pronta. Os teus dados mantêm-se.",
+  "Update": "Atualizar",
+  "Later": "Mais tarde",
   "2 minutes left": "Faltam 2 minutos",
   "30 seconds left": "Faltam 30 segundos",
   "A balance does not match. Keep the export and report it.": "Há um saldo que não bate certo. Guarda a exportação e reporta o problema.",
@@ -13,7 +16,6 @@ export const PT: Record<string, string> = {
   "Access removed.": "Acesso removido.",
   "Add child": "Adicionar filho",
   "Adjustment": "Ajuste",
-  "Alerts": "Avisos",
   "Alerts allowed": "Avisos ativos",
   "Alerts allowed on this device.": "Avisos ativos neste aparelho.",
   "Alerts and sound on this device": "Avisos e som neste aparelho",
@@ -91,7 +93,6 @@ export const PT: Record<string, string> = {
   "Deleted. Points reversed.": "Apagado. Pontos revertidos.",
   "Deleted: {name}": "Apagado: {name}",
   "Details": "Detalhes",
-  "Device": "Aparelho",
   "Device confirmed.": "Aparelho confirmado.",
   "Device “{label}” wants to be paired with {name} ({when}).": "O aparelho «{label}» quer ficar emparelhado com {name} ({when}).",
   "Devices": "Aparelhos",
@@ -277,6 +278,7 @@ export const PT: Record<string, string> = {
   "Scan code": "Ler código",
   "Scan the code on the parent’s screen, or type it.": "Lê o código no ecrã do pai, ou escreve-o.",
   "Schedule": "Agenda",
+  "Schedule this": "Agendar",
   "Schedule a routine for {name}": "Agendar uma rotina para {name}",
   "Schedule conflict at {time} for {name}: the current task stayed. Start, reschedule or cancel the new one.": "Conflito na agenda às {time} para {name}: ficou a tarefa atual. Inicia, reagenda ou cancela a nova.",
   "Scheduled": "Agendadas",

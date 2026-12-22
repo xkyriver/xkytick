@@ -2,7 +2,7 @@
   import { get } from '../../lib/api'
   import { app } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
-  import { clock as fmt, dayLabel } from '../../lib/format'
+  import { clock as fmt, dayLabel, dayShort } from '../../lib/format'
   import { weekComparison } from '../../domain/stats'
   import type { StatsResponse } from '../../lib/protocol'
 
@@ -28,6 +28,8 @@
   const pct = (num: number, den: number) => (den === 0 ? null : Math.round((num / den) * 100))
 </script>
 
+{#snippet none(text: string)}<span aria-hidden="true">–</span><span class="sr-only">{text}</span>{/snippet}
+
 {#if failed}<p class="banner small">{t('Could not load the progress.')}</p>{/if}
 {#if st && week}
   <section class="card">
@@ -50,7 +52,7 @@
             {/if}
           </div>
           <span class="small num">{d.onTime.den === 0 ? '–' : `${d.onTime.num}/${d.onTime.den}`}</span>
-          <span class="small muted">{dayLabel(d.date)}</span>
+          <span class="small muted date">{dayShort(d.date)[0]}<br />{dayShort(d.date)[1]}</span>
         </div>
       {/each}
     </div>
@@ -91,9 +93,9 @@
           {#each [...st.days].reverse() as d (d.date)}
             <tr>
               <td>{dayLabel(d.date)}</td>
-              <td class="n">{d.onTime.den ? `${d.onTime.num}/${d.onTime.den}` : t('No data')}</td>
-              <td class="n">{d.approved.den ? `${d.approved.num}/${d.approved.den}` : t('No data')}</td>
-              <td class="n">{d.balance === null ? t('no movement') : d.balance}</td>
+              <td class="n">{#if d.onTime.den}{d.onTime.num}/{d.onTime.den}{:else}{@render none(t('No data'))}{/if}</td>
+              <td class="n">{#if d.approved.den}{d.approved.num}/{d.approved.den}{:else}{@render none(t('No data'))}{/if}</td>
+              <td class="n">{#if d.balance === null}{@render none(t('no movement'))}{:else}{d.balance}{/if}</td>
             </tr>
           {/each}
         </tbody>
@@ -107,7 +109,7 @@
 <style>
   .bars {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0.4rem;
     align-items: end;
     margin: 0.75rem 0;
@@ -117,6 +119,10 @@
     flex-direction: column;
     align-items: center;
     gap: 0.2rem;
+  }
+  .date {
+    text-align: center;
+    line-height: 1.2;
   }
   .col {
     height: 110px;

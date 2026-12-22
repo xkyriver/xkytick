@@ -43,6 +43,13 @@ export function dayLabel(date: string): string {
   return new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', weekday: 'short', day: 'numeric' }).format(Date.UTC(y, m - 1, d))
 }
 
+/** Weekday (three letters) and day number, for narrow columns. */
+export function dayShort(date: string): [weekday: string, day: number] {
+  const [y, m, d] = date.split('-').map(Number)
+  const name = new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', weekday: 'short' }).format(Date.UTC(y, m - 1, d))
+  return [name.slice(0, 3), d]
+}
+
 export function offsetLabel(instant: number, zone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'shortOffset' }).formatToParts(instant)
   return parts.find((p) => p.type === 'timeZoneName')?.value ?? ''

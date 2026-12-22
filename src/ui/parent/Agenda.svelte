@@ -137,6 +137,6 @@
         <label><input type="radio" style="width:auto;min-height:auto" checked={rChoice === opt} onchange={() => (rChoice = opt)} /> {timeOfDay(opt, s.settings.zone)} ({offsetLabel(opt, s.settings.zone)})</label>
       {/each}
     {/if}
-    <p><button class="primary" disabled={!routineId || !rDate || !rTime} onclick={scheduleRoutine}>{t('Schedule')}</button></p>
+    <p><button class="primary" disabled={!routineId || !rDate || !rTime} onclick={scheduleRoutine}>{t('Schedule this')}</button></p>
   </section>
 {/if}
