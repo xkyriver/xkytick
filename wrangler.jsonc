@@ -32,5 +32,34 @@
     "DEV_LOGIN": "false",
     "PARENT_REBIND": "false"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Everything above is production. QA is a separate Worker (xkytick-qa) with
+  // its own address, family data, secrets and alert keys, so nothing done there
+  // can reach production. Bindings and vars are not inherited: each is stated.
+  "env": {
+    "qa": {
+      "name": "xkytick-qa",
+      "routes": [{ "pattern": "xkytick-qa.xkyriver.com", "custom_domain": true }],
+      "workers_dev": false,
+      "assets": {
+        "directory": "dist-qa",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": ["/api/*", "/auth/*"]
+      },
+      "durable_objects": {
+        "bindings": [{ "name": "FAMILY", "class_name": "FamilyObject" }]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FamilyObject"] }],
+      "vars": {
+        // Filled in when QA is first published (SETUP.md): never production's.
+        "GOOGLE_CLIENT_ID": "",
+        "VAPID_PUBLIC_KEY": "",
+        "PUSH_CONTACT": "https://xkyriver.com",
+        "FAMILY_NAME": "family-qa",
+        "DEV_LOGIN": "false",
+        "PARENT_REBIND": "false"
+      }
+    }
+  }
 }

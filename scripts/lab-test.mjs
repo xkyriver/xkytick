@@ -1,0 +1,333 @@
+// Checks that need the whole system: Google sign-in, alerts driven by real
+// alarms, and moving a family to a new installation. Runs in the lab
+// (scripts/lab.mjs) with fictional data; takes under a minute.
+// Run it with `npm run test:lab`, or as part of `npm run verify`.
+
+import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { chromium } from 'playwright-core'
+import { buildLab, startLab } from './lab.mjs'
+
+const step = (m) => console.log(`• ${m}`)
+
+/** A device: keeps its session cookie and calls the API like the app does. */
+function client(base) {
+  let cookie = ''
+  const call = async (method, path, body) => {
+    const r = await fetch(base + path, {
+      method,
+      redirect: 'manual',
+      headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    for (const c of r.headers.getSetCookie()) {
+      const [pair] = c.split(';')
+      const name = pair.slice(0, pair.indexOf('='))
+      cookie = [...cookie.split('; ').filter((x) => x && !x.startsWith(`${name}=`)), ...(/Max-Age=0/.test(c) ? [] : [pair])].join('; ')
+    }
+    return r
+  }
+  const read = async (path) => (await call('GET', path)).json()
+  return {
+    call,
+    read,
+    cookie: () => cookie,
+    async cmd(cmd) {
+      const r = await (await call('POST', '/api/commands', { key: crypto.randomUUID(), cmd })).json()
+      assert.ok(!r.error, `${cmd.type}: ${JSON.stringify(r.error)}`)
+      return r.ok
+    },
+  }
+}
+
+async function until(what, fn, ms = 10_000) {
+  const end = Date.now() + ms
+  for (;;) {
+    const v = await fn()
+    if (v) return v
+    if (Date.now() > end) throw new Error(`timed out waiting for: ${what}`)
+    await new Promise((r) => setTimeout(r, 200))
+  }
+}
+
+/** The real sign-in flow, with the simulated Google answering the Worker. */
+async function googleSignIn(lab, who, { state } = {}) {
+  const go = new URL((await who.call('GET', '/auth/login')).headers.get('Location'))
+  assert.equal(go.origin, 'https://accounts.google.com')
+  assert.equal(go.searchParams.get('redirect_uri'), `${lab.url}/auth/callback`)
+  lab.google.nonce = go.searchParams.get('nonce')
+  const r = await who.call('GET', `/auth/callback?code=lab&state=${state ?? go.searchParams.get('state')}`)
+  assert.equal(r.status, 302)
+  return new URL(r.headers.get('Location')).hash
+}
+
+/** Gives a browser profile the session of an API client. */
+const signedInAs = (ctx, lab, who) =>
+  ctx.addCookies(who.cookie().split('; ').map((c) => ({ name: c.slice(0, c.indexOf('=')), value: c.slice(c.indexOf('=') + 1), url: lab.url })))
+
+async function pairChild(parent, base, nickname, opening) {
+  const { childId } = await parent.cmd({ type: 'createChild', nickname, avatar: '🦊', opening })
+  const { code } = await parent.cmd({ type: 'createInvite', childId })
+  const child = client(base)
+  assert.equal((await child.call('POST', '/api/pair', { code, lang: 'pt-PT', label: 'Lab phone' })).status, 200)
+  const device = (await parent.read('/api/state')).devices.find((d) => d.childId === childId)
+  await parent.cmd({ type: 'confirmDevice', deviceId: device.id })
+  return { child, childId, deviceId: device.id }
+}
+
+const balance = async (who, id) => (await who.read('/api/state')).children.find((c) => c.id === id).balance
+
+/** Runs one part in installations of its own, and checks nothing left the computer. */
+async function part(build, count, run) {
+  const labs = await Promise.all(Array.from({ length: count }, () => startLab(build))) // published settings: no local sign-in
+  try {
+    await run(...labs)
+    assert.deepEqual(labs.flatMap((l) => l.blocked), [], 'the Worker made a call the lab does not know')
+  } finally {
+    await Promise.all(labs.map((l) => l.stop()))
+  }
+}
+
+const signInPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('Google sign-in with the published settings; the local sign-in does not exist')
+    const parent = client(lab.url)
+    assert.equal((await parent.call('POST', '/auth/dev', {})).status, 404)
+    assert.match(await googleSignIn(lab, parent, { state: 'forged' }), /error=state/)
+    assert.equal((await parent.read('/api/me')).role, null)
+    lab.google.email = 'stranger@example.com'
+    assert.match(await googleSignIn(lab, client(lab.url)), /error=notAllowed/)
+    lab.google.email = 'parent@example.com'
+    assert.equal(await googleSignIn(lab, parent), '')
+    assert.equal((await parent.read('/api/me')).role, 'parent')
+    lab.google.sub = 'another-google-account'
+    assert.match(await googleSignIn(lab, client(lab.url)), /error=notAuthorized/)
+    lab.google.sub = 'lab-google-parent'
+  })
+
+const alertsPart = (build) =>
+  part(build, 1, async (lab) => {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      step('alerts: start, 30 s, time up and tap reach the right device, on real alarms')
+      const { child, childId, deviceId } = await pairChild(parent, lab.url, 'Pip', 5)
+      const phone = lab.pushDevice('child')
+      const desk = lab.pushDevice('parent')
+      assert.equal((await child.call('POST', '/api/push', { subscription: phone.subscription })).status, 200)
+      assert.equal((await parent.call('POST', '/api/push', { subscription: desk.subscription })).status, 200)
+      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 40_000, value: 2 } })
+      const got = (device, kind) => lab.pushes.find((p) => p.device === device && p.message.kind === kind)
+      const start = await until('start alert', () => got('child', 'start'))
+      assert.ok(!JSON.stringify(start.message).includes('Brush teeth'), 'the lock screen must not name the task')
+
+      step('the service worker shows the alert and confirms receipt')
+      const ctx = await browser.newContext({ locale: 'pt-PT' })
+      await ctx.grantPermissions(['notifications'], { origin: lab.url })
+      await signedInAs(ctx, lab, child)
+      const page = await ctx.newPage()
+      const cdp = await ctx.newCDPSession(page)
+      let registrationId = ''
+      cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => {
+        for (const r of e.registrations) if (r.scopeURL.startsWith(lab.url)) registrationId = r.registrationId
+      })
+      await cdp.send('ServiceWorker.enable')
+      await page.goto(lab.url)
+      await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+      await until('service worker registration', () => registrationId)
+      // A headless browser does not list notifications, so note what the worker asks the system to show.
+      const worker = ctx.serviceWorkers()[0]
+      await worker.evaluate(() => {
+        globalThis.labShown = []
+        const show = self.registration.showNotification.bind(self.registration)
+        self.registration.showNotification = (title, options) => {
+          globalThis.labShown.push(options.body)
+          return show(title, options)
+        }
+      })
+      const acked = page.context().waitForEvent('request', { predicate: (r) => r.url().endsWith('/api/ack') && (r.postData() ?? '').includes(start.message.deliveryId), timeout: 10_000 })
+      await cdp.send('ServiceWorker.deliverPushMessage', { origin: lab.url, registrationId, data: JSON.stringify(start.message) })
+      assert.equal((await (await acked).response()).status(), 200)
+      const shown = await worker.evaluate(() => globalThis.labShown)
+      assert.deepEqual(shown, [start.message.body])
+
+      const warn = await until('30 s alert', () => got('child', 'warn30'), 45_000)
+      const up = await until('time-up alert', () => got('child', 'timeUpChild'), 45_000)
+      await until('time-up alert for the parent', () => got('parent', 'checkTaskParent'))
+      const early = up.at - warn.at
+      assert.ok(early > 25_000 && early < 35_000, `the 30 s alert came ${early} ms before the end`)
+      assert.ok(!got('parent', 'warn30') && !got('child', 'checkTaskParent'), 'alerts reached the wrong person')
+
+      step('time up never touches the balance; only the parent’s decision does')
+      assert.equal(await balance(parent, childId), 5)
+      await page.getByRole('button', { name: 'Já terminei!' }).click()
+      await until('tap alert for the parent', () => got('parent', 'declared'))
+      assert.equal(await balance(parent, childId), 5)
+      assert.equal(lab.pushes.length, new Set(lab.pushes.map((p) => p.message.deliveryId)).size, 'an alert was sent twice')
+
+      step('an expired subscription is dropped and the parent can see it')
+      lab.push.status = 410
+      await parent.cmd({ type: 'cancel', taskId, version: (await parent.read('/api/state')).children[0].active.version })
+      await until('expired subscription', async () => (await parent.read('/api/state')).devices.find((d) => d.id === deviceId)?.push !== 'on')
+      lab.push.status = 201
+    } finally {
+      await browser.close()
+    }
+  })
+
+const restorePart = (build) =>
+  part(build, 2, async (lab, other) => {
+    const parent = client(lab.url)
+    await googleSignIn(lab, parent)
+    const { childId } = await pairChild(parent, lab.url, 'Juno', 5)
+    step('export and restore into a new installation keep the balance and the history')
+    await parent.cmd({ type: 'startTask', childId, task: { name: 'Get dressed', icon: '👕', durationMs: 300_000, value: 2 } })
+    const copy = await parent.read('/api/export')
+    const newParent = client(other.url)
+    assert.equal(await googleSignIn(other, newParent), '')
+    assert.equal((await newParent.call('POST', '/api/import', copy)).status, 200)
+    assert.equal(await balance(newParent, childId), 5)
+    const ledger = (who) => who.read(`/api/ledger?child=${childId}`)
+    assert.deepEqual((await ledger(newParent)).rows, (await ledger(parent)).rows)
+    assert.equal((await newParent.read('/api/state')).children[0].active.name, 'Get dressed')
+    assert.notEqual((await newParent.call('POST', '/api/import', copy)).status, 200, 'a restore over a live family must be refused')
+  })
+
+const sessionPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('a session in use is renewed, so the child’s phone is never signed out by time')
+    const parent = client(lab.url)
+    await googleSignIn(lab, parent)
+    const { deviceId } = await pairChild(parent, lab.url, 'Mara', 0)
+    const me = (cookie) => fetch(`${lab.url}/api/me`, { headers: { Cookie: cookie } })
+    const renewed = (r) => r.headers.getSetCookie().find((c) => /^xkt_session=[^;]/.test(c))
+    const fresh = await me(lab.sessionEnding(deviceId, 179))
+    assert.equal((await fresh.json()).role, 'child')
+    assert.equal(renewed(fresh), undefined, 'a recent session needs no new cookie')
+    const cookie = renewed(await me(lab.sessionEnding(deviceId, 5)))
+    assert.ok(cookie, 'a session near its end was not renewed')
+    assert.match(cookie, /Max-Age=15552000;.*HttpOnly/)
+    assert.equal((await (await me(cookie.split(';')[0])).json()).role, 'child')
+    assert.equal((await (await me(lab.sessionEnding(deviceId, -1))).json()).role, null, 'an ended session must stay ended')
+    await parent.cmd({ type: 'revokeDevice', deviceId })
+    const revoked = await me(lab.sessionEnding(deviceId, 5))
+    assert.equal((await revoked.json()).role, null)
+    assert.equal(renewed(revoked), undefined, 'a revoked device must not be renewed')
+  })
+
+const screenPart = (build) =>
+  part(build, 1, async (lab) => {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child, childId } = await pairChild(parent, lab.url, 'Lia', 5)
+      const open = async (who, path) => {
+        const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 } })
+        await signedInAs(ctx, lab, who)
+        const page = await ctx.newPage()
+        page.setDefaultTimeout(8000)
+        // A screen lock like the system's (asynchronous), and a handle on the app's audio.
+        await page.addInitScript(() => {
+          window.labLocks = new Set()
+          window.labAudio = []
+          const pause = () => new Promise((r) => setTimeout(r, 5))
+          const request = async () => {
+            await pause()
+            const l = new EventTarget()
+            l.release = async () => {
+              await pause()
+              window.labLocks.delete(l)
+              l.dispatchEvent(new Event('release'))
+            }
+            window.labLocks.add(l)
+            return l
+          }
+          Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+          const Audio = window.AudioContext
+          window.AudioContext = class extends Audio {
+            constructor() {
+              super()
+              window.labAudio.push(this)
+            }
+          }
+        })
+        await page.goto(lab.url + path)
+        return page
+      }
+      const [phone, desk] = await Promise.all([open(child, '/'), open(parent, '/#/agenda')])
+      const failures = []
+      const expect = async (what, fn) => {
+        await until(what, fn, 3000).catch((e) => failures.push(e.message))
+      }
+
+      step('the screen stays on through the whole task, whatever else changes')
+      const locks = () => phone.evaluate(() => window.labLocks.size)
+      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 600_000, value: 2 } })
+      await phone.getByRole('heading', { name: 'Brush teeth' }).waitFor()
+      await expect('screen lock at the start', async () => (await locks()) === 1)
+      const held = []
+      for (let i = 0; i < 4; i++) {
+        await parent.cmd({ type: 'setLang', lang: 'pt-PT' }) // a change that has nothing to do with the task
+        await new Promise((r) => setTimeout(r, 300))
+        held.push(await locks())
+      }
+      if (held.some((n) => n !== 1)) failures.push(`screen locks held after each unrelated change: ${held}`)
+      // The system drops the lock when the app is hidden; coming back must take it again.
+      await phone.evaluate(async () => {
+        const visibility = (v) => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, value: v })
+          document.dispatchEvent(new Event('visibilitychange'))
+        }
+        visibility('hidden')
+        for (const l of [...window.labLocks]) await l.release()
+        visibility('visible')
+      })
+      await expect('screen lock after coming back to the app', async () => (await locks()) === 1)
+
+      step('the sound button returns when something interrupts the audio')
+      const button = phone.locator('.sound-cta')
+      await button.click()
+      await expect('sound on, button gone', async () => (await button.count()) === 0)
+      await phone.evaluate(() => Promise.all(window.labAudio.map((a) => a.suspend())))
+      await expect('sound button after the interruption', async () => (await button.count()) === 1)
+      if (await button.count()) {
+        await button.click()
+        await expect('sound on again', async () => (await button.count()) === 0)
+      }
+      await phone.evaluate(() => Promise.all(window.labAudio.map((a) => a.suspend())))
+      await phone.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await expect('sound back by itself on return', async () => phone.evaluate(() => window.labAudio.every((a) => a.state === 'running')))
+
+      const version = (await parent.read('/api/state')).children[0].active.version
+      await parent.cmd({ type: 'cancel', taskId, version })
+      await expect('screen lock released after the task', async () => (await locks()) === 0)
+
+      step('the empty schedule points to a routine form only when there is one')
+      await desk.getByRole('heading', { name: 'Agenda' }).waitFor()
+      if (await desk.getByText('agenda uma rotina abaixo').count()) failures.push('the schedule mentions a routine form that is not there')
+      await desk.getByText('Nada agendado.', { exact: false }).waitFor()
+      assert.deepEqual(failures, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
+/** The parts share nothing, so they run together: the alert one waits for real alarms. */
+export async function labTests(build) {
+  const results = await Promise.allSettled([signInPart(build), alertsPart(build), restorePart(build), sessionPart(build), screenPart(build)])
+  const failed = results.filter((r) => r.status === 'rejected')
+  for (const f of failed) console.error(f.reason)
+  if (failed.length) throw new Error(`${failed.length} lab part(s) failed`)
+  console.log('LAB OK')
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const build = await buildLab()
+  try {
+    await labTests(build)
+  } finally {
+    await build.remove()
+  }
+}

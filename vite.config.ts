@@ -1,10 +1,44 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
-import { defineConfig } from 'vitest/config'
+import { defineConfig, type Plugin } from 'vitest/config'
 import pkg from './package.json' with { type: 'json' }
 
-export default defineConfig({
-  plugins: [svelte()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+/** The commit this was built from, so a published version can be recognised. */
+function build(): string {
+  try {
+    return execFileSync('git', ['describe', '--always', '--dirty'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return 'unknown'
+  }
+}
+
+/** Installed next to production on the same phone, QA must have another name. */
+function qaName(): Plugin {
+  let out = ''
+  return {
+    name: 'xkytick-qa-name',
+    configResolved: (c) => {
+      out = join(c.root, c.build.outDir)
+    },
+    transformIndexHtml: (html) => html.replace('<title>XkyTick<', '<title>XkyTick QA<').replace('title" content="XkyTick"', 'title" content="XkyTick QA"'),
+    closeBundle: () => {
+      const file = join(out, 'manifest.webmanifest')
+      const manifest = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
+      writeFileSync(file, JSON.stringify({ ...manifest, name: 'XkyTick QA', short_name: 'XkyTick QA' }, null, 2))
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [svelte(), ...(mode === 'qa' ? [qaName()] : [])],
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD__: JSON.stringify(build()),
+    __APP_QA__: JSON.stringify(mode === 'qa'),
+  },
+  build: { outDir: mode === 'qa' ? 'dist-qa' : 'dist' },
   server: { port: 5176, strictPort: true },
   test: { include: ['src/**/*.test.ts', 'worker/**/*.test.ts'] },
-})
+}))

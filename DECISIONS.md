@@ -21,6 +21,7 @@ What was decided while building version 0.1.0, where it differs from a literal r
 | The first parent sign-in binds the Google account; recovery is a server-side `PARENT_REBIND` switch that only the owner can set | "Only the parent decides" even if the allowlist has more addresses | Old parent sessions end on rebind | C07 (rebind test) |
 | Restore is allowed only into an installation without profiles, from the parent's own export | No accidental overwrite of a live family | Export excludes devices and subscriptions | B07 |
 | Interface strings are written in English in the code and looked up in a pt-PT dictionary; a test fails if any string lacks a translation | No half-translated screen | None | `pt.test.ts` |
+| Three environments: lab, QA, production (owner's request, 22/12/2026). The lab replaces the network around the real bundle; the Worker has no test hooks | Tests can never reach the family's data, and everything but the physical phones can be checked without the owner | Free plan: QA is one more Worker. No shared data, secrets or keys | `npm run verify` |
 | A local-only parent sign-in (`DEV_LOGIN`) exists for tests | Run the full app and the E2E without a Google account | Off by default; must stay off when published | E2E |
 
 ## Differences from the specification
@@ -42,11 +43,13 @@ What was decided while building version 0.1.0, where it differs from a literal r
 - A message is sent at most once per event and device once accepted. One dropped only because it no longer applied (pause, moved deadline) is sent when the same event applies again.
 - Signing out never throws away a pending «Já terminei!»: it is sent first, and while one is still waiting the device stays signed in. A sign-out takes effect on the device only once the server confirms it (review-01 F3).
 - A failed first read of the session (no network, 5xx) is not "no session": the app retries and never shows the sign-in or pairing screen for a session it could not check (review-01 F1).
+- A session lasts 180 days and is renewed when the app starts, once it is 30 days old. Only revoking, signing out or 150 days or more without opening the app ends it.
+- The screen lock follows one wish at a time and is taken again when the app returns to the front. The sound button comes back whenever the system stops the audio.
 - A push service's "gone" answer drops a device's subscription only if it is still the one the send went to (review-01 F2).
 - Start, restart and duration-change messages are not sent after the time is up. A new request or return drops the opposite message still queued (marked replaced, never revived). A valid tap closes that attempt's delivery notices.
 - Restore checks the period chain (one reset line per later period) and decides "after the close" by ledger order, which settles equal times (DATABASE.md).
 - The time-up alert belongs to one deadline. Changing the duration replaces it; pausing and resuming after it passed does not repeat it.
-- Each delivered version should be identifiable. The published version is Worker de0e11dc (20/12/2026, v0.1.0 with the fixes of eight reviews; interface `index-DGMulFe9.js`); the first one was 05be43be. A visible build number in the app is still to be decided.
+- Each delivered version should be identifiable. The published version is Worker de0e11dc (20/12/2026, v0.1.0 with the fixes of eight reviews; interface `index-DGMulFe9.js`); the first one was 05be43be. From the next publication, Settings shows the commit the app was built from.
 
 ## Needs the owner
 
@@ -55,4 +58,5 @@ What was decided while building version 0.1.0, where it differs from a literal r
 3. **Production keys.** Done: VAPID key pair generated; the private key is a Worker secret.
 4. **Physical tests** on the child's iPhone X, the parent's iPhone 16e and an Android phone, following the matrix in VERIFICATION.md.
 5. **Product tuning during the pilot:** reminder thresholds (now 2 min and 30 s), the tune, how progress is shown to the child, the policy for days without tasks, and the starting reset mode (now "keep accumulating").
-6. **Repository.** The project is a local git repository with no commits yet. The owner decides when to commit and where to host it.
+6. **Repository.** Done: private repository `xkyriver/xkytick`. Commits and pushes wait for the owner.
+7. **QA.** Configured, not published: it needs a go-ahead and a separate Google OAuth client.

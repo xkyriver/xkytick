@@ -71,6 +71,7 @@
   }
 </script>
 
+{#if __APP_QA__}<p class="banner small" style="margin: 0; border-radius: 0; text-align: center">{t('QA: test environment, fictional data only')}</p>{/if}
 {#if !app.booted && app.bootRetry}
   <main class="page">
     <p role="status">{t('Cannot reach the server right now. Trying again…')}</p>

@@ -78,7 +78,9 @@
 <Feedback />
 <section class="card">
   {#if s.schedules.length === 0}
-    <p class="muted">{t('Nothing scheduled. Use “Start or schedule a task” on Today, or schedule a routine below.')}</p>
+    <p class="muted">{s.routines.length && selection.childId
+        ? t('Nothing scheduled. Use “Start or schedule a task” on Today, or schedule a routine below.')
+        : t('Nothing scheduled. Use “Start or schedule a task” on Today. To schedule a routine, create one in the Library first.')}</p>
   {:else}
     <table>
       <thead><tr><th>{t('When')}</th><th>{t('What')}</th><th>{t('Child')}</th><th>{t('State')}</th><th></th></tr></thead>

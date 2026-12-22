@@ -59,11 +59,21 @@ export async function syncPush(): Promise<void> {
 let ctx: AudioContext | null = null
 let loop: ReturnType<typeof setInterval> | null = null
 let stopAt = 0
+const soundListeners = new Set<() => void>()
+
+/** Tells when sound starts or stops being available (a phone call can stop it). */
+export function onSoundChange(f: () => void): () => void {
+  soundListeners.add(f)
+  return () => soundListeners.delete(f)
+}
 
 /** Call from a tap: browsers only allow audio after a user gesture. */
 export async function unlockSound(): Promise<boolean> {
   try {
-    ctx = ctx ?? new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    if (!ctx) {
+      ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+      ctx.addEventListener('statechange', () => soundListeners.forEach((f) => f()))
+    }
     if (ctx.state !== 'running') await ctx.resume()
     const b = ctx.createBuffer(1, 1, 22050)
     const s = ctx.createBufferSource()
@@ -124,19 +134,49 @@ export const tunePlaying = () => loop !== null
 // ── Screen Wake Lock, only in the foreground while a task runs ────────────────
 
 let lock: WakeLockSentinel | null = null
+let wanted = false
+let settling = false
 
-export async function keepAwake(on: boolean): Promise<'on' | 'off' | 'unsupported'> {
-  if (!('wakeLock' in navigator)) return 'unsupported'
+/** Asks for the screen to stay on, or lets it go. Safe to call at any time. */
+export function keepAwake(on: boolean): void {
+  wanted = on
+  void settle()
+}
+
+/**
+ * Brings the lock in line with the last wish. Taking and releasing it are
+ * asynchronous, so one pass at a time: two overlapping calls could otherwise
+ * end with the screen free to turn off in the middle of a task.
+ */
+async function settle(): Promise<void> {
+  if (settling || !('wakeLock' in navigator)) return
+  settling = true
   try {
-    if (on && !lock && document.visibilityState === 'visible') {
-      lock = await navigator.wakeLock.request('screen')
-      lock.addEventListener('release', () => (lock = null))
-    } else if (!on && lock) {
-      await lock.release()
-      lock = null
+    for (;;) {
+      const need = wanted && document.visibilityState === 'visible'
+      if (need === !!lock) return
+      if (lock) {
+        await lock.release()
+        lock = null
+      } else {
+        const l = await navigator.wakeLock.request('screen')
+        lock = l
+        l.addEventListener('release', () => {
+          if (lock === l) lock = null
+        })
+      }
     }
-    return lock ? 'on' : 'off'
   } catch {
-    return 'unsupported'
+    // Refused (low battery, for example): tried again when the app comes back.
+  } finally {
+    settling = false
   }
+}
+
+// The system drops the lock and may stop the audio while the app is hidden.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    void settle()
+    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined)
+  })
 }

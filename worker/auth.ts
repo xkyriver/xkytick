@@ -14,6 +14,8 @@ const SESSION_COOKIE = 'xkt_session'
 const STATE_COOKIE = 'xkt_oauth'
 /** Long-lived: the child's installation must not be logged out; revocation is server-side. */
 const SESSION_DAYS = 180
+/** A session in use is renewed once it is this old, so time alone never signs a device out. */
+const RENEW_AFTER_DAYS = 30
 
 const enc = new TextEncoder()
 
@@ -76,6 +78,8 @@ export async function sessionCookie(req: Request, deviceId: string, env: Env): P
   const s: Session = { d: deviceId, exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400 }
   return setCookie(SESSION_COOKIE, await sign(s, env.SESSION_SECRET), SESSION_DAYS * 86400, '/', isSecure(req))
 }
+
+export const needsRenewal = (s: Session): boolean => s.exp - Date.now() / 1000 < (SESSION_DAYS - RENEW_AFTER_DAYS) * 86400
 
 export const clearSession = (req: Request): string => setCookie(SESSION_COOKIE, '', 0, '/', isSecure(req))
 

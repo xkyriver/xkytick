@@ -232,7 +232,7 @@
         <input id="restore" type="file" accept="application/json,.json" onchange={restore} />
       {/if}
       {#if restoreMsg}<p class="small" role="status">{restoreMsg}</p>{/if}
-      <p class="small muted">XkyTick {__APP_VERSION__}</p>
+      <p class="small muted">XkyTick {__APP_VERSION__} ({__APP_BUILD__})</p>
     </section>
   </div>
 </div>

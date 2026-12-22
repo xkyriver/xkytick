@@ -6,7 +6,7 @@
   import { clock as fmt, clockUp, signed, timeOfDay } from '../../lib/format'
   import { view } from '../../lib/task'
   import { acceptedFor, flushTaps, forgetAccepted, onTapOutcome, onTapsChange, pendingFor, tap, type PendingTap } from '../../lib/taps'
-  import { keepAwake, playTune, soundReady, stopTune, unlockSound } from '../../lib/device'
+  import { keepAwake, onSoundChange, playTune, soundReady, stopTune, unlockSound } from '../../lib/device'
   import type { ChildState } from '../../lib/protocol'
   import { go } from '../../lib/router.svelte'
 
@@ -45,7 +45,9 @@
       if (o === 'applied' || o === 'duplicate') void refresh()
       readTap()
     })
+    const offSound = onSoundChange(() => (soundOn = soundReady()))
     return () => {
+      offSound()
       offChange()
       offOutcome()
     }
@@ -60,10 +62,10 @@
   })
 
   // Keep the screen on only while a task runs here, in the foreground.
+  const awake = $derived(!!task && task.state === 'running' && !localTap)
   $effect(() => {
-    const on = !!task && task.state === 'running' && !localTap
-    void keepAwake(on)
-    return () => void keepAwake(false)
+    keepAwake(awake)
+    return () => keepAwake(false)
   })
 
   // Tune at the start and at the end, only while visible and after a tap enabled sound.

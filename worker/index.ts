@@ -5,7 +5,7 @@
 // from the request body.
 
 import type { CommandRequest, Lang, MeResponse } from '../src/lib/protocol'
-import { clearOAuthState, clearSession, googleCallback, googleStart, readSession, sessionCookie } from './auth'
+import { clearOAuthState, clearSession, googleCallback, googleStart, needsRenewal, readSession, sessionCookie } from './auth'
 import { FamilyObject, type Reply } from './family'
 
 export { FamilyObject }
@@ -170,8 +170,10 @@ async function api(req: Request, env: Env, path: string): Promise<Response> {
       dev: dev(env) || undefined,
       vapidPublicKey: env.VAPID_PUBLIC_KEY || undefined,
     }
-    // A cookie for a revoked device is dropped.
-    return json(me, 200, session && !who ? [['Set-Cookie', clearSession(req)]] : [])
+    // Every start of the app passes here: a cookie for a revoked device is
+    // dropped, and one in use is renewed long before it runs out.
+    if (session && !who) return json(me, 200, [['Set-Cookie', clearSession(req)]])
+    return json(me, 200, session && needsRenewal(session) ? [['Set-Cookie', await sessionCookie(req, session.d, env)]] : [])
   }
 
   if (!session || !who) return fail('signedOut', 401)

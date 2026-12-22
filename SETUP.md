@@ -14,6 +14,28 @@ This file covers running XkyTick locally, configuring it without exposing secret
 
 The engine never uses the device clock. Every deadline, alert and posting is computed on the server and driven by a single Durable Object alarm.
 
+## Environments
+
+| Environment | What it is for | Address and data | Sign-in and alerts |
+| --- | --- | --- | --- |
+| Lab | Automatic checks and trying things alone. Starts empty, deletes its data when it ends | This computer only | Simulated Google and push service; no account, key or `.dev.vars` needed |
+| QA | Trying a version on real phones before the family gets it. Fictional data only | `https://xkytick-qa.xkyriver.com`, Worker `xkytick-qa`, its own Durable Object (**not published yet**) | Real Google and real alerts, with keys of its own |
+| Production | The family | `https://xkytick.xkyriver.com`, Worker `xkytick` | Real |
+
+The usual path of a change is lab, then QA, then production. Each publication needs the owner's explicit go-ahead.
+
+```bash
+npm run verify
+```
+
+`npm run verify` needs no preparation. It runs the types, the unit tests, the end-to-end run and the whole-system tests in the lab, in under a minute. The lab runs the bundle `wrangler deploy` would publish and answers every outbound call itself; a call it does not know fails the check. It cannot show how a real iPhone behaves (sound, locked screen, Safari): that is what QA is for.
+
+```bash
+npm run lab
+```
+
+`npm run lab` keeps an empty lab open at http://127.0.0.1:8797 with the local parent sign-in, until Ctrl+C.
+
 ## Requirements
 
 - Node.js 22 or later (the tests use `node:sqlite`).
@@ -116,15 +138,28 @@ CHROMIUM=/usr/bin/chromium npm run e2e
 
 All test data is fictional ("Pip", "Juno", fake push endpoints). No test sends a real push.
 
-## Publishing a test installation
+## Publishing QA
 
-Publishing requires the owner's explicit authorisation, including the domain. `wrangler.jsonc` deliberately has `workers_dev: false` and no route, so `wrangler deploy` publishes nothing reachable until a route is added.
+QA shares no data, secret or key with production. The QA build shows a banner on every screen and installs as "XkyTick QA". First time only, once authorised:
 
-When authorised:
+1. In Google Cloud Console, create a separate OAuth client with the redirect URI `https://xkytick-qa.xkyriver.com/auth/callback`. Put its id in `env.qa.vars.GOOGLE_CLIENT_ID` of `wrangler.jsonc`.
+2. Generate a new pair with `npm run vapid`. Put the public key in `env.qa.vars.VAPID_PUBLIC_KEY`.
+3. Set the four secrets with `npx wrangler secret put <NAME> --env qa`, using new values, not production's.
+4. Publish:
 
-1. Add the route for the agreed host to `wrangler.jsonc`, for example `"routes": [{ "pattern": "<host>", "custom_domain": true }]`.
+```bash
+npm run deploy:qa
+```
+
+Always pass `--env qa` to any other Wrangler command meant for QA; without it the command acts on production.
+
+## Publishing production
+
+Publishing requires the owner's explicit authorisation. The route is the custom domain in `wrangler.jsonc`; `workers_dev` is `false`, so there is no other address. For another installation:
+
+1. Set the route for the agreed host in `wrangler.jsonc`, for example `"routes": [{ "pattern": "<host>", "custom_domain": true }]`.
 2. Set the four secrets and the public vars listed above.
-3. Run `npm run check && npm test`.
+3. Run `npm run verify`.
 4. Run `npm run deploy`.
 5. Open `https://<host>/`, sign in with an allowed Google account, create the child's profile and pair the child's phone.
 

@@ -12,7 +12,12 @@
     "types": "wrangler types --strict-vars=false worker/worker-configuration.d.ts",
     "vapid": "node scripts/vapid.mjs",
     "e2e": "node scripts/e2e.mjs",
-    "deploy": "vite build && wrangler deploy"
+    "lab": "node scripts/lab.mjs",
+    "test:lab": "node scripts/lab-test.mjs",
+    "verify": "node scripts/verify.mjs",
+    "build:qa": "vite build --mode qa",
+    "deploy:qa": "vite build --mode qa && wrangler deploy --env qa",
+    "deploy": "vite build && wrangler deploy --env=\"\""
   },
   "dependencies": {
     "@pushforge/builder": "^2.0.5",
