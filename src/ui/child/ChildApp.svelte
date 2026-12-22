@@ -10,7 +10,7 @@
   import Scene from './theme/Scene.svelte'
   import Exchange from './Exchange.svelte'
   import Themes from './Themes.svelte'
-  import { look } from '../../lib/theme.svelte'
+  import { isHunter, look } from '../../lib/theme.svelte'
   import { applyUpdate, update } from '../../lib/update.svelte'
 
   const s = $derived(app.state as ChildState)
@@ -25,7 +25,7 @@
   }
 </script>
 
-<div class="world" data-theme={look.theme}>
+<div class={{ world: true, night: isHunter(look.theme) }} data-theme={look.theme}>
 <div class="behind"><Scene theme={look.theme} /></div>
 <main class="page child" style="max-width: 640px">
   {#if !s.child}
@@ -89,6 +89,18 @@
   .world[data-theme='dinos'] {
     --brand: #8f3f00;
   }
+  .world[data-theme='ninja'] {
+    --brand: #a81f3a;
+  }
+  .world[data-theme='sakura'] {
+    --brand: #a82457;
+  }
+  .world[data-theme='mecha'] {
+    --brand: #1d4fa8;
+  }
+  .world[data-theme='magic'] {
+    --brand: #5b35b8;
+  }
   @media (prefers-color-scheme: dark) {
     .world[data-theme='space'] {
       --brand: #b3a8ff;
@@ -102,5 +114,60 @@
       --brand: #ffb680;
       --brand-ink: #2c1300;
     }
+    .world[data-theme='ninja'] {
+      --brand: #ff9aa8;
+      --brand-ink: #33060f;
+    }
+    .world[data-theme='sakura'] {
+      --brand: #ffa8c5;
+      --brand-ink: #380a1c;
+    }
+    .world[data-theme='mecha'] {
+      --brand: #8cc4ff;
+      --brand-ink: #06203f;
+    }
+    .world[data-theme='magic'] {
+      --brand: #c7b0ff;
+      --brand-ink: #1c0d42;
+    }
+  }
+
+  /* Themes for teenagers: the dark palette of app.css, tinted, in light mode too. */
+  .night {
+    --card: #111827;
+    --ink: #eef2f7;
+    --muted: #a9b4c4;
+    --line: #2f3b50;
+    --green: #6fd38e;
+    --green-bg: #10301f;
+    --yellow: #f2c14e;
+    --yellow-bg: #3a2d08;
+    --red: #ff8a80;
+    --red-bg: #3d1512;
+    --late: #f29ad6;
+    --late-bg: #3a1530;
+    --focus: #8ab4ff;
+    color: var(--ink);
+    color-scheme: dark;
+  }
+  .night[data-theme='portal'] {
+    --bg: #081226;
+    --line: #1f5876;
+    --brand: #37d5ff;
+    --brand-ink: #04202b;
+  }
+  .night[data-theme='eclipse'] {
+    --bg: #1a080e;
+    --card: #1f1119;
+    --line: #6b2a26;
+    --brand: #ff9a63;
+    --brand-ink: #2e0f02;
+  }
+  .night[data-theme='storm'] {
+    --bg: #0a1416;
+    --card: #121d20;
+    --line: #5a5430;
+    --brand: #ffd24d;
+    --brand-ink: #2a2000;
   }
 </style>

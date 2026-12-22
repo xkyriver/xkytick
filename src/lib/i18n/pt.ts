@@ -3,6 +3,17 @@
 // a translation with the same placeholders.
 
 export const PT: Record<string, string> = {
+  "Portal": "Portal",
+  "Eclipse": "Eclipse",
+  "Storm": "Tempestade",
+  "Dark anime": "Anime sombrio",
+  "Ninja": "Ninja",
+  "Cherry blossom": "Cerejeiras",
+  "Robots": "Robôs",
+  "Magic": "Magia",
+  "Little friends": "Bonecos",
+  "Anime": "Anime",
+  "No drawings": "Sem desenhos",
   "Exchange points for time": "Trocar pontos por tempo",
   "Exchange more": "Trocar mais",
   "Exchange points": "Trocar pontos",

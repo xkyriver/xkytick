@@ -2,7 +2,9 @@
   // The still picture behind the child's screens. Nothing moves, so it does not
   // compete with the task. Text always sits on solid cards above it.
   import Friend, { type Kind } from './Friend.svelte'
-  import type { Theme } from '../../../lib/theme.svelte'
+  import AnimeScene from './AnimeScene.svelte'
+  import HunterScene from './HunterScene.svelte'
+  import { isAnime, isHunter, type Theme } from '../../../lib/theme.svelte'
 
   let { theme }: { theme: Theme } = $props()
 </script>
@@ -12,8 +14,12 @@
 {/snippet}
 
 {#if theme !== 'plain'}
-  <svg class="scene" viewBox="0 0 375 812" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    {#if theme === 'space'}
+  <svg class={{ scene: true, night: isHunter(theme) }} viewBox="0 0 375 812" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    {#if isHunter(theme)}
+      <HunterScene {theme} />
+    {:else if isAnime(theme)}
+      <AnimeScene {theme} />
+    {:else if theme === 'space'}
       <rect width="375" height="812" fill="#262a63" /><rect y="380" width="375" height="432" fill="#353a80" /><rect y="600" width="375" height="212" fill="#474c9c" />
       {#each [[20, 30], [70, 90], [130, 24], [210, 60], [250, 18], [16, 170], [360, 210], [12, 330], [364, 370], [8, 480], [366, 520], [40, 640], [110, 610], [200, 650], [270, 615], [345, 640]] as [x, y], i (i)}
         <circle cx={x} cy={y} r={i % 3 === 0 ? 2.6 : 1.6} fill={i % 4 === 0 ? '#ffe28a' : '#fff'} />
@@ -63,7 +69,7 @@
     height: 100%;
   }
   @media (prefers-color-scheme: dark) {
-    .scene {
+    .scene:not(.night) {
       filter: brightness(0.5);
     }
   }

@@ -552,6 +552,28 @@ const childPart = (build) =>
       await page.reload()
       await page.locator('.world[data-theme=sea]').waitFor()
 
+      // An anime theme is chosen the same way; every theme has its picture and its name.
+      await button('Temas').click()
+      await page.getByRole('heading', { name: 'Anime', exact: true }).waitFor()
+      assert.equal(await page.getByRole('radio').count(), 12)
+      assert.equal(await page.locator('[role=radio] svg').count(), 12)
+      await page.getByRole('radio', { name: 'Eclipse' }).click()
+      const dark = await page.locator('.head').evaluate((e) => {
+        const light = (c) => {
+          const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        const [ink, card] = [light(getComputedStyle(e.querySelector('h1')).color), light(getComputedStyle(e).backgroundColor)]
+        return { card, contrast: (ink + 0.05) / (card + 0.05) }
+      })
+      assert.ok(dark.card < 0.05 && dark.contrast > 7, `the dark theme is not readable: ${JSON.stringify(dark)}`)
+      await page.getByRole('radio', { name: 'Ninja' }).click()
+      await page.locator('.world[data-theme=ninja]').waitFor()
+      if (process.env.LAB_SHOTS) await page.getByRole('radio', { name: 'Portal' }).click()
+      if (process.env.LAB_SHOTS) await page.screenshot({ path: `${process.env.LAB_SHOTS}/c-picker.png`, fullPage: true })
+      await page.getByRole('radio', { name: 'Mar' }).click()
+      await button('Voltar').click()
+
       const review = async (decision, points, note = '', next = false) => {
         const { active } = (await parent.read('/api/state')).children[0]
         await parent.cmd({ type: 'evaluate', taskId: active.id, version: active.version, decision, note, expectedPoints: points, next })
@@ -575,14 +597,16 @@ const childPart = (build) =>
       await shot('good')
 
       if (process.env.LAB_SHOTS) {
-        for (const theme of ['space', 'forest', 'dinos', 'plain']) {
+        for (const theme of ['space', 'forest', 'dinos', 'plain', 'ninja', 'sakura', 'mecha', 'magic', 'portal', 'eclipse', 'storm']) {
           await page.evaluate((v) => localStorage.setItem('xkytick.theme', v), theme)
           await page.reload()
           await page.getByText('Feitas hoje: 2').waitFor()
           await shot(theme)
+          await page.evaluate(() => (document.querySelector('main').style.visibility = 'hidden'))
+          await shot(`scene-${theme}`)
         }
         await page.emulateMedia({ colorScheme: 'dark' })
-        await page.evaluate(() => localStorage.setItem('xkytick.theme', 'space'))
+        await page.evaluate(() => localStorage.setItem('xkytick.theme', 'sakura'))
         await page.reload()
         await page.getByText('Feitas hoje: 2').waitFor()
         await shot('dark')
