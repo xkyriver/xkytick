@@ -7,7 +7,7 @@
   import { localDate } from '../../domain/calendar'
   import { clock } from '../../lib/clock.svelte'
   import type { ParentState, StepParams, TemplateView } from '../../lib/protocol'
-  import { errorText, feedback } from './act.svelte'
+  import { act, errorText, feedback } from './act.svelte'
 
   let { childId, busyChild }: { childId: string; busyChild: boolean } = $props()
 
@@ -45,6 +45,15 @@
   const params = $derived<StepParams>({ name, icon, durationMs: Math.round(Number(mins) * 60_000), value: Number(value), templateId: picked?.id ?? null })
   const changed = $derived(!!picked && (picked.name !== name || picked.icon !== icon || picked.durationMs !== params.durationMs || picked.value !== params.value))
 
+  /** Starts a saved task or a routine as it is, with one tap. */
+  async function startNow(cmd: Parameters<typeof act>[0], message: string) {
+    if (busy) return
+    busy = true
+    if (await act(cmd, message)) open = false
+    busy = false
+  }
+  const asSaved = (tpl: TemplateView): StepParams => ({ name: tpl.name, icon: tpl.icon, durationMs: tpl.durationMs, value: tpl.value, templateId: tpl.id })
+
   async function submit() {
     busy = true
     feedback.message = null
@@ -73,10 +82,28 @@
 
 <section class="card" aria-labelledby="start-h">
   <h2 id="start-h">{t('Start or schedule a task')}</h2>
+  {#if s.templates.length || s.routines.length}
+    <ul class="starts">
+      {#each s.routines as r (r.id)}
+        <li>
+          <button class="start" disabled={busyChild || busy} onclick={() => startNow({ type: 'startRoutine', childId, routineId: r.id }, t('Routine started.'))}>
+            <span>▶ {r.name}</span> <span class="muted small">{t('{n} steps', { n: r.steps.length })}</span>
+          </button>
+        </li>
+      {/each}
+      {#each s.templates as tpl (tpl.id)}
+        <li>
+          <button class="start" disabled={busyChild || busy} onclick={() => startNow({ type: 'startTask', childId, task: asSaved(tpl) }, t('Task started.'))}>
+            <span>▶ {tpl.icon} {tpl.name}</span> <span class="muted small">{tpl.durationMs / 60000} min · ±{tpl.value}</span>
+          </button>
+          <button aria-label={t('Change or schedule {name}', { name: tpl.name })} onclick={() => pick(tpl)}>✎</button>
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p class="small muted">{t('Save a task or a routine to start it here with one tap.')}</p>
+  {/if}
   <div class="row">
-    {#each s.templates as tpl (tpl.id)}
-      <button class={{ primary: picked?.id === tpl.id && open }} onclick={() => pick(tpl)}>{tpl.icon} {tpl.name} <span class="muted small">{tpl.durationMs / 60000} min · ±{tpl.value}</span></button>
-    {/each}
     <button class={{ primary: !picked && open }} onclick={() => pick(null)}>＋ {t('New task')}</button>
   </div>
 
@@ -125,6 +152,27 @@
 </section>
 
 <style>
+  .starts {
+    list-style: none;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .starts li {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .start {
+    flex: 1;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    text-align: left;
+  }
   .form {
     margin-top: 0.75rem;
   }

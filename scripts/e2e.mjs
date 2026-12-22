@@ -89,10 +89,10 @@ try {
 
   step('parent reviews and approves')
   await parent.getByText('Waiting for your review').waitFor({ timeout: 10000 })
-  await parent.getByRole('button', { name: 'Review now' }).click()
+  await parent.waitForTimeout(800) // the buttons ignore presses just after they appear
   await shot(parent, '06-parent-review')
-  await parent.getByRole('button', { name: 'Confirm decision' }).click()
-  await parent.getByText('No task running.').waitFor()
+  await parent.getByRole('button', { name: /Approve/ }).click()
+  await parent.getByText('Brush teeth approved: +2.').waitFor()
 
   step('child sees the result and the new balance')
   await child.getByText('+2', { exact: true }).waitFor({ timeout: 10000 })

@@ -42,7 +42,6 @@
     seenVersion = task.version
     evaluating = true
     decision = null
-    note = ''
     basis = null
   }
 
@@ -53,6 +52,31 @@
     busy = false
     if (r) evaluating = false
     else seenVersion = task.version // the refusal refreshed the screen: decide on what is shown now
+  }
+
+  // One-tap review: only once the child has told, with a time that needs no
+  // choice. The buttons take the place of others when the tap arrives, so they
+  // ignore presses for a moment: a finger on its way to Pause decides nothing.
+  const quick = $derived(task.state === 'awaiting' && !!task.declaration && !uncertain)
+  const SETTLE_MS = 700
+  let settled = $state(false)
+  let startNext = $state(true)
+  $effect(() => {
+    settled = false
+    if (!quick) return
+    const timer = setTimeout(() => (settled = true), SETTLE_MS)
+    return () => clearTimeout(timer)
+  })
+
+  async function decide(d: Decision) {
+    if (!settled || busy) return
+    busy = true
+    const p = pointsFor(d, v.T, task.durationMs, task.value)
+    await act(
+      { type: 'evaluate', taskId: task.id, version: task.version, decision: d, expectedPoints: p, note, next: !!task.run && !isLast && startNext },
+      d === 'approve' ? t('{name} approved: {p}.', { name: task.name, p: signed(p) }) : t('{name} rejected: {p}.', { name: task.name, p: signed(p) }),
+    )
+    busy = false
   }
 
   // Preview of a duration change before confirming (A08).
@@ -122,9 +146,26 @@
     </div>
   {/if}
 
+  {#if quick && !evaluating}
+    <div class="quick">
+      {#each [['approve', '✓', t('Approve')], ['reject', '✕', t('Reject')]] as [d, mark, label] (d)}
+        <button class={{ primary: d === proposedDecision(v.T, task.durationMs) }} disabled={busy} onclick={() => decide(d as Decision)}>
+          {mark} {label} <strong class="num">{signed(pointsFor(d as Decision, v.T, task.durationMs, task.value))}</strong>
+        </button>
+      {/each}
+    </div>
+    {#if task.run && !isLast}
+      <label class="opt"><input type="checkbox" bind:checked={startNext} /> {t('Start the next step right away')}</label>
+    {/if}
+    <details class="note">
+      <summary class="small">{t('Add a note for the child')}</summary>
+      <textarea aria-label={t('Note for the child (optional)')} bind:value={note} maxlength="500"></textarea>
+    </details>
+  {/if}
+
   {#if !evaluating}
     <div class="row">
-      <button class="primary" onclick={openEvaluate} disabled={busy}>{task.state === 'awaiting' ? t('Review now') : t('Review')}</button>
+      <button class={{ primary: !quick }} onclick={openEvaluate} disabled={busy}>{quick ? t('Review in detail') : task.state === 'awaiting' ? t('Review now') : t('Review')}</button>
       {#if task.state === 'running'}<button onclick={() => run({ type: 'pause', taskId: task.id, version: task.version })} disabled={busy}>⏸ {t('Pause')}</button>{/if}
       {#if task.state === 'paused'}<button onclick={() => run({ type: 'resume', taskId: task.id, version: task.version })} disabled={busy}>▶ {t('Resume')}</button>{/if}
       {#if task.state === 'awaiting'}<button onclick={() => run({ type: 'returnTask', taskId: task.id, version: task.version })} disabled={busy}>↩ {t('Send back to continue')}</button>{/if}
@@ -210,6 +251,25 @@
 </section>
 
 <style>
+  .quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .quick button {
+    min-height: 60px;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .note {
+    margin-bottom: 0.75rem;
+  }
+  .note summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

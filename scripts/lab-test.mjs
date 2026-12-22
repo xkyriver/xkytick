@@ -342,7 +342,7 @@ const updatePart = (build) =>
       const button = (page) => page.getByRole('button', { name: 'Atualizar' })
       const back = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
       await phone.getByText('Sem tarefa agora').waitFor()
-      await desk.getByText('Nenhuma tarefa a decorrer.').waitFor()
+      await desk.getByRole('heading', { name: 'Iniciar ou agendar tarefa' }).waitFor()
       assert.equal((await button(phone).count()) + (await button(desk).count()), 0, 'the current version offered an update')
 
       await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 600_000, value: 2 } })
@@ -439,7 +439,80 @@ const layoutPart = (build) =>
     }
   })
 
-const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart }
+const oneTapPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('the parent starts a saved task and reviews it with one tap each')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child, childId } = await pairChild(parent, lab.url, 'Ivo', 5)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const teeth = { name: 'Lavar os dentes', icon: '🪥', durationMs: 180_000, value: 1 }
+      const dress = { name: 'Vestir', icon: '👕', durationMs: 300_000, value: 2 }
+      await parent.cmd({ type: 'saveTemplate', ...dress })
+      await parent.cmd({ type: 'saveRoutine', name: 'Manhã', steps: [teeth, dress] })
+      const now = async () => (await parent.read('/api/state')).children[0]
+      const tapDone = async (delay = 0) => {
+        const { active } = await now()
+        await child.cmd({ type: 'declare', taskId: active.id, attempt: active.attempt, declarationId: crypto.randomUUID(), tapAt: Date.now() - delay, delayMs: 0, round: active.round })
+      }
+      const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 360, height: 740 } })
+      await signedInAs(ctx, lab, parent)
+      const page = await ctx.newPage()
+      page.setDefaultTimeout(8000)
+      await page.goto(lab.url)
+      const button = (name) => page.getByRole('button', { name })
+      const shot = (n) => (process.env.LAB_SHOTS ? page.screenshot({ path: `${process.env.LAB_SHOTS}/tap-${n}.png`, fullPage: true }) : null)
+      const fits = async (what) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what} is wider than the phone`)
+
+      await button(/▶ 👕 Vestir/).waitFor()
+      await shot('idle')
+      await fits('the start list')
+      await button(/▶ 👕 Vestir/).click()
+      await until('the saved task running', async () => (await now()).active?.state === 'running')
+      const started = (await now()).active
+      assert.deepEqual([started.name, started.durationMs, started.value], [dress.name, dress.durationMs, dress.value])
+      assert.ok(await button(/▶ 👕 Vestir/).isDisabled(), 'a second task could be started over the first')
+      assert.equal(await button(/Aprovar/).count(), 0, 'one-tap review before the child told')
+
+      // The tap arrives while the parent is about to press something else there.
+      await tapDone()
+      await button(/Aprovar/).waitFor()
+      await button(/Aprovar/).click()
+      assert.equal((await now()).balance, 5, 'a press at the moment the buttons appeared decided the task')
+      await page.waitForTimeout(800)
+      await shot('review')
+      await fits('the one-tap review')
+      await page.getByText('Juntar uma nota').click()
+      await page.getByLabel('Nota para o filho', { exact: false }).fill('Boa!')
+      await button(/Aprovar/).click()
+      await page.getByText('Vestir: aprovada, +2.').waitFor()
+      const after = await now()
+      assert.deepEqual([after.balance, after.active, after.lastResult.note], [7, null, 'Boa!'])
+
+      step('in a routine one tap also starts the next step; rejecting works the same')
+      await button(/▶ Manhã/).click()
+      await until('first step', async () => (await now()).active?.name === teeth.name)
+      await tapDone()
+      await button(/Rejeitar/).waitFor()
+      await page.waitForTimeout(800)
+      await button(/Rejeitar/).click()
+      await until('next step running', async () => (await now()).active?.name === dress.name)
+      assert.equal((await now()).balance, 6)
+
+      step('an uncertain time still needs the full review')
+      await until('some time on the clock', async () => Date.now() - (await now()).active.startedAt > 7000)
+      await tapDone(6500)
+      await button('Avaliar agora').waitFor()
+      assert.equal((await now()).active.declaration.confidence, 'uncertain')
+      assert.equal(await button(/Aprovar/).count(), 0)
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

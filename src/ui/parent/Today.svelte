@@ -22,14 +22,15 @@
   </div>
   <Feedback />
 
-  <div class="layout">
+  <!-- With nothing to follow, starting something comes first. -->
+  <div class={{ layout: true, idle: !child.active && !child.ready.length }}>
     <div>
       {#if child.active}
         <!-- A new card (and no open dialog) for another child, task or attempt. -->
         {#key `${child.id}:${child.active.id}:${child.active.attempt}`}
           <TaskCard task={child.active} {child} zone={s.settings.zone} />
         {/key}
-      {:else}
+      {:else if child.ready.length}
         <div class="card"><p class="muted">{t('No task running.')}</p></div>
       {/if}
 
@@ -53,16 +54,6 @@
     </div>
     <div>
       <StartTask childId={child.id} busyChild={!!child.active} />
-      {#if s.routines.length}
-        <section class="card">
-          <h2>{t('Routines')}</h2>
-          <div class="row">
-            {#each s.routines as r (r.id)}
-              <button disabled={!!child.active} onclick={() => act({ type: 'startRoutine', childId: child.id, routineId: r.id }, t('Routine started.'))}>▶ {r.name} <span class="muted small">({r.steps.length})</span></button>
-            {/each}
-          </div>
-        </section>
-      {/if}
       {#if schedules.length}
         <section class="card">
           <h2>{t('Scheduled')}</h2>
@@ -85,6 +76,9 @@
   .layout {
     display: grid;
     gap: 1rem;
+  }
+  .idle > :last-child {
+    order: -1;
   }
   @media (min-width: 900px) {
     .layout {

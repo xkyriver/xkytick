@@ -3,6 +3,14 @@
 // a translation with the same placeholders.
 
 export const PT: Record<string, string> = {
+  "{name} approved: {p}.": "{name}: aprovada, {p}.",
+  "{name} rejected: {p}.": "{name}: rejeitada, {p}.",
+  "Start the next step right away": "Começar logo o passo seguinte",
+  "Add a note for the child": "Juntar uma nota para o filho",
+  "Review in detail": "Avaliar com detalhe",
+  "{n} steps": "{n} passos",
+  "Change or schedule {name}": "Alterar ou agendar {name}",
+  "Save a task or a routine to start it here with one tap.": "Guarda uma tarefa ou uma rotina para a iniciares aqui com um toque.",
   "A new version is ready. Your data is kept.": "Há uma versão nova pronta. Os teus dados mantêm-se.",
   "Update": "Atualizar",
   "Later": "Mais tarde",
