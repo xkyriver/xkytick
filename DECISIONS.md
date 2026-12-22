@@ -50,7 +50,7 @@ What was decided while building version 0.1.0, where it differs from a literal r
 - Start, restart and duration-change messages are not sent after the time is up. A new request or return drops the opposite message still queued (marked replaced, never revived). A valid tap closes that attempt's delivery notices.
 - Restore checks the period chain (one reset line per later period) and decides "after the close" by ledger order, which settles equal times (DATABASE.md).
 - The time-up alert belongs to one deadline. Changing the duration replaces it; pausing and resuming after it passed does not repeat it.
-- Each delivered version should be identifiable. The published version is Worker 9c900b1d (22/12/2026, v0.1.0, commit 7ee32ed, interface `index-CIqYS9JN.js`); before it, de0e11dc (20/12/2026) and 05be43be (19/12/2026). Settings shows the commit the app was built from.
+- Each delivered version should be identifiable. The published version is Worker d423ec7d (22/12/2026, v0.1.0, commit 8d3cd93, interface `index-DFFb815f.js`); before it, 9c900b1d (22/12/2026, commit 7ee32ed), de0e11dc (20/12/2026) and 05be43be (19/12/2026). Settings shows the commit the app was built from.
 
 ## Needs the owner
 
