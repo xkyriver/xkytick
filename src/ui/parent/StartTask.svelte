@@ -6,7 +6,7 @@
   import { offsetLabel, signed, timeOfDay } from '../../lib/format'
   import { localDate } from '../../domain/calendar'
   import { clock } from '../../lib/clock.svelte'
-  import type { ParentState, StepParams, TemplateView } from '../../lib/protocol'
+  import type { ParentState, RoutineView, StepParams, TemplateView } from '../../lib/protocol'
   import { act, errorText, feedback } from './act.svelte'
 
   let { childId, busyChild }: { childId: string; busyChild: boolean } = $props()
@@ -49,9 +49,15 @@
   async function startNow(cmd: Parameters<typeof act>[0], message: string) {
     if (busy) return
     busy = true
-    if (await act(cmd, message)) open = false
+    if (await act(cmd, message)) {
+      open = false
+      shown = null
+    }
     busy = false
   }
+  /** The routine whose steps are open: tapping one shows it before starting. */
+  let shown = $state<string | null>(null)
+  const total = (r: RoutineView) => r.steps.reduce((sum, x) => sum + x.durationMs, 0) / 60_000
   const asSaved = (tpl: TemplateView): StepParams => ({ name: tpl.name, icon: tpl.icon, durationMs: tpl.durationMs, value: tpl.value, templateId: tpl.id })
 
   async function submit() {
@@ -85,10 +91,21 @@
   {#if s.templates.length || s.routines.length}
     <ul class="starts">
       {#each s.routines as r (r.id)}
-        <li>
-          <button class="start" disabled={busyChild || busy} onclick={() => startNow({ type: 'startRoutine', childId, routineId: r.id }, t('Routine started.'))}>
-            <span>▶ {r.name}</span> <span class="muted small">{t('{n} steps', { n: r.steps.length })}</span>
+        <li class="routine">
+          <button class="start" aria-expanded={shown === r.id} onclick={() => (shown = shown === r.id ? null : r.id)}>
+            <span>{shown === r.id ? '▾' : '▸'} {r.name}</span> <span class="muted small">{t('{n} steps', { n: r.steps.length })} · {total(r)} min</span>
           </button>
+          {#if shown === r.id}
+            <div class="preview">
+              <ol>
+                {#each r.steps as step, i (i)}
+                  <li><span>{step.icon} {step.name}</span> <span class="muted small">{step.durationMs / 60000} min · ±{step.value}</span></li>
+                {/each}
+              </ol>
+              <p class="small muted">{t('Only the first step starts now.')}</p>
+              <button class="primary" disabled={busyChild || busy} onclick={() => startNow({ type: 'startRoutine', childId, routineId: r.id }, t('Routine started.'))}>▶ {t('Start routine')}</button>
+            </div>
+          {/if}
         </li>
       {/each}
       {#each s.templates as tpl (tpl.id)}
@@ -159,9 +176,22 @@
     display: grid;
     gap: 0.5rem;
   }
-  .starts li {
+  .starts > li {
     display: flex;
     gap: 0.5rem;
+  }
+  .starts > .routine {
+    flex-direction: column;
+  }
+  .preview {
+    padding: 0 0.75rem 0.5rem;
+  }
+  .preview ol {
+    margin: 0 0 0.4rem;
+    padding-left: 1.3rem;
+  }
+  .preview li {
+    padding: 0.3rem 0;
   }
   .start {
     flex: 1;
@@ -172,6 +202,9 @@
     align-items: center;
     gap: 0.5rem;
     text-align: left;
+  }
+  .start .muted {
+    white-space: nowrap;
   }
   .form {
     margin-top: 0.75rem;

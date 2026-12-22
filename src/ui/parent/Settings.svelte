@@ -3,12 +3,13 @@
   import { app, refresh, signOut, signOutProblem } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { clock } from '../../lib/clock.svelte'
-  import { clock as fmt, dateTime } from '../../lib/format'
+  import { clock as fmt, dateTime, weekday } from '../../lib/format'
   import { ApiError, get, post } from '../../lib/api'
   import { qrSvg } from '../../lib/qr'
   import type { ParentState, ResetMode } from '../../lib/protocol'
   import { act, feedback } from './act.svelte'
   import Feedback from './Feedback.svelte'
+  import ExchangeSettings from './ExchangeSettings.svelte'
   import AlertsSetup from '../shared/AlertsSetup.svelte'
 
   // Signing out this device: a refusal (a tap still to send, no connection) is shown, nothing changes.
@@ -202,12 +203,14 @@
       {#if mode === 'weekly'}
         <label for="pol-ws">{t('Week starts on')}</label>
         <select id="pol-ws" bind:value={weekStart}>
-          {#each [1, 2, 3, 4, 5, 6, 7] as d (d)}<option value={d}>{new Intl.DateTimeFormat(undefined, { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 20 + d))}</option>{/each}
+          {#each [1, 2, 3, 4, 5, 6, 7] as d (d)}<option value={d}>{weekday(d)}</option>{/each}
         </select>
       {/if}
       <p class="small muted">{t('A reset never deletes the past. It only affects future boundaries.')}</p>
       <button class="primary" onclick={() => act({ type: 'setPolicy', mode, base: Math.round(Number(base)), weekStart: Number(weekStart) }, t('Saved.'))}>{t('Save')}</button>
     </section>
+
+    <ExchangeSettings />
 
     <section class="card" aria-labelledby="rem-h">
       <h2 id="rem-h">{t('Reminders for the child')}</h2>

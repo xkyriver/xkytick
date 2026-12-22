@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../../lib/store.svelte'
-  import { t } from '../../lib/i18n/index.svelte'
+  import { i18n, t } from '../../lib/i18n/index.svelte'
+  import { missingStarters } from '../../lib/starters'
   import type { ParentState, RoutineView, StepParams, TemplateView } from '../../lib/protocol'
   import { act } from './act.svelte'
   import Feedback from './Feedback.svelte'
@@ -43,25 +44,21 @@
     if (r) rt = null
   }
 
-  async function example() {
-    await act(
-      {
-        type: 'saveRoutine',
-        name: t('Morning'),
-        steps: [
-          { name: t('Breakfast'), icon: '🥣', durationMs: 10 * 60000, value: 2 },
-          { name: t('Brush teeth'), icon: '🪥', durationMs: 3 * 60000, value: 1 },
-          { name: t('Get dressed'), icon: '👕', durationMs: 5 * 60000, value: 2 },
-          { name: t('Pack the school bag'), icon: '🎒', durationMs: 5 * 60000, value: 1 },
-        ],
-      },
-      t('Example routine created. Edit it as you like.'),
-    )
-  }
+  // Ready-made entries still missing, compared by name in this device's language.
+  const missing = $derived.by(() => {
+    const m = missingStarters(i18n.lang, s)
+    return m.tasks.length + m.routines.length
+  })
 </script>
 
 <h1>{t('Library')}</h1>
 <Feedback />
+{#if missing > 0}
+  <div class="card spread">
+    <span class="small">{t('Ready-made tasks and routines you can change as you like.')}</span>
+    <button onclick={() => act({ type: 'addStarters' }, t('Suggestions added. Edit them as you like.'))}>＋ {t('Add suggestions ({n})', { n: missing })}</button>
+  </div>
+{/if}
 
 <section class="card">
   <div class="spread"><h2>{t('Saved tasks')}</h2><button onclick={() => editTpl()}>＋ {t('New')}</button></div>
@@ -92,7 +89,7 @@
 </section>
 
 <section class="card">
-  <div class="spread"><h2>{t('Routines')}</h2><span class="row"><button onclick={() => editRoutine()}>＋ {t('New')}</button>{#if s.routines.length === 0}<button onclick={example}>{t('Create the example routine')}</button>{/if}</span></div>
+  <div class="spread"><h2>{t('Routines')}</h2><span class="row"><button onclick={() => editRoutine()}>＋ {t('New')}</button></span></div>
   <ul class="list">
     {#each s.routines as r (r.id)}
       <li class="spread">

@@ -67,7 +67,8 @@ export interface TaskView {
   /** The child has at least one device with Web Push on. */
   pushAvailable: boolean
   pushSentAt: number | null
-  run: { id: string; name: string; step: number; steps: number } | null
+  /** `icons`: one per step, so the child can see the whole routine. */
+  run: { id: string; name: string; step: number; steps: number; icons: string[] } | null
 }
 
 export interface ResultView {
@@ -109,6 +110,8 @@ export interface ChildSummary {
   ready: TaskView[]
   lastResult: ResultView | null
   nextSchedule: ScheduleView | null
+  /** Exchanges of the last two days still in force; the screen picks today's. */
+  exchanges: ExchangeView[]
 }
 
 export interface TemplateView {
@@ -159,11 +162,27 @@ export interface Policy {
   weekStart: number
 }
 
+/** Exchanging points for time: who decides is the child, within the parent's rules. */
+export interface ExchangeRules {
+  enabled: boolean
+  minutesPerPoint: number
+  /** Days of the week on which the child may exchange, 1 = Monday … 7 = Sunday. */
+  days: number[]
+}
+
+export interface ExchangeView {
+  id: string
+  points: number
+  minutes: number
+  at: number
+}
+
 export interface Settings {
   zone: string
   warn120: boolean
   warn30: boolean
   policy: Policy
+  exchange: ExchangeRules
 }
 
 export interface InviteView {
@@ -193,7 +212,7 @@ export interface ChildState {
   serverNow: number
   deviceId: string
   pending: boolean
-  settings: Pick<Settings, 'zone' | 'warn120' | 'warn30'>
+  settings: Pick<Settings, 'zone' | 'warn120' | 'warn30' | 'exchange'>
   child: ChildSummary | null
   device: DeviceView | null
 }
@@ -203,7 +222,7 @@ export type StateView = ParentState | ChildState
 export interface LedgerRow {
   seq: number
   at: number
-  kind: 'opening' | 'manual' | 'task' | 'correction' | 'void' | 'reset' | 'compensation'
+  kind: 'opening' | 'manual' | 'task' | 'correction' | 'void' | 'reset' | 'compensation' | 'exchange'
   origin: string
   label: string
   delta: number
@@ -217,6 +236,8 @@ export interface LedgerRow {
   currentValue: number | null
   /** For adjustments: the revision a correction must state (see `entryChanged`). */
   currentRevision: number | null
+  /** For exchanges: the time the points were worth. */
+  minutes: number | null
 }
 
 export interface LedgerPage {
@@ -248,11 +269,13 @@ export type Command =
   | { type: 'setSettings'; zone?: string; warn120?: boolean; warn30?: boolean }
   | { type: 'setPolicy'; mode: ResetMode; base: number; weekStart?: number }
   | { type: 'resetNow'; childId: string }
+  | ({ type: 'setExchange' } & ExchangeRules)
   // Library
   | { type: 'saveTemplate'; id?: string; name: string; icon: string; durationMs: number; value: number }
   | { type: 'archiveTemplate'; id: string }
   | { type: 'saveRoutine'; id?: string; name: string; steps: StepParams[] }
   | { type: 'archiveRoutine'; id: string }
+  | { type: 'addStarters' }
   // Starting
   | { type: 'startTask'; childId: string; task: StepParams; saveTemplate?: boolean; updateTemplate?: boolean }
   | { type: 'startRoutine'; childId: string; routineId: string }
@@ -281,6 +304,7 @@ export type Command =
   | { type: 'adjust'; childId: string; delta: number; note: string }
   | { type: 'editAdjustment'; childId: string; adjustmentId: string; revision: number; delta: number; note: string }
   | { type: 'voidAdjustment'; childId: string; adjustmentId: string; revision: number }
+  | { type: 'voidExchange'; childId: string; exchangeId: string }
   // Devices
   | { type: 'createInvite'; childId: string }
   | { type: 'cancelInvite'; inviteId: string }
@@ -294,6 +318,8 @@ export type Command =
   | { type: 'soundTested' }
   // Child
   // `round` is the task's round on the child's screen at the tap (absent in taps stored by older apps).
+  // `minutesPerPoint` is the rate on the child's screen: a condition (another one refuses with `exchangeChanged`).
+  | { type: 'exchange'; points: number; minutesPerPoint: number }
   | { type: 'declare'; taskId: string; attempt: number; declarationId: string; tapAt: number; delayMs: number | null; round?: number }
 
 export interface CommandRequest {

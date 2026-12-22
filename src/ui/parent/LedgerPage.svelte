@@ -2,7 +2,7 @@
   import { app } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { get } from '../../lib/api'
-  import { clock as fmt, dateTime, signed } from '../../lib/format'
+  import { clock as fmt, dateTime, duration, signed } from '../../lib/format'
   import { route } from '../../lib/router.svelte'
   import type { LedgerRow, ParentState, TaskDetail } from '../../lib/protocol'
   import type { Decision } from '../../domain/scoring'
@@ -19,6 +19,7 @@
 
   let detail = $state<TaskDetail | null>(null)
   let adj = $state<{ id: string; childId: string; value: number; note: string; revision: number } | null>(null)
+  let exchange = $state<LedgerRow | null>(null)
   let newDecision = $state<Decision>('approve')
   let newNote = $state('')
   let reason = $state('')
@@ -35,6 +36,7 @@
 
   async function openTask(id: string) {
     adj = null
+    exchange = null
     const ticket = ++opening
     const d = await get<TaskDetail>(`/api/task?id=${encodeURIComponent(id)}`)
     if (ticket !== opening || !alive) return
@@ -52,7 +54,14 @@
   }
 
   async function openRow(r: LedgerRow) {
+    exchange = null
     if (r.origin.startsWith('task:')) await openTask(r.origin.slice(5))
+    else if (r.kind === 'exchange') {
+      detail = null
+      adj = null
+      opening++
+      exchange = r
+    }
     else if (r.origin.startsWith('adj:')) {
       detail = null
       confirmVoid = false
@@ -177,6 +186,13 @@
             </div>
             <p class="small muted">{t('A correction moves only the difference. Correcting a closed period keeps today’s balance.')}</p>
           {/if}
+        </section>
+      {:else if exchange}
+        <section class="card">
+          <div class="spread"><h2>🎁 {t('Exchange for {time}', { time: duration(exchange.minutes ?? 0) })}</h2><button class="link" onclick={() => (exchange = null)}>{t('Close')}</button></div>
+          <p>{dateTime(exchange.at, s.settings.zone)} · {signed(exchange.delta)}</p>
+          <p class="small muted">{t('Undoing gives the points back to the child. The history keeps both lines.')}</p>
+          <button class="danger" onclick={async () => { await act({ type: 'voidExchange', childId: child.id, exchangeId: exchange!.origin.slice('exchange:'.length) }, t('Exchange undone. The points are back.')); exchange = null }}>{t('Undo the exchange')}</button>
         </section>
       {:else if adj}
         <section class="card">

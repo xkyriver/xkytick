@@ -41,6 +41,10 @@ export function errorText(e: unknown): string {
       return t('Invalid number of points.')
     case 'nameInvalid':
       return t('Write a name (up to 60 characters).')
+    case 'minutesInvalid':
+      return t('Each point must be worth 1 to 240 minutes.')
+    case 'daysRequired':
+      return t('Choose at least one day.')
     case 'noChange':
       return t('Nothing changed.')
     case 'alreadyVoided':

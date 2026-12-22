@@ -29,7 +29,8 @@ Uma ação principal, algarismos grandes e estáveis, ilustração original simp
 
 | Situação | O que muda |
 | --- | --- |
-| Livre | Saldo, próxima tarefa se agendada, histórico e progresso |
+| Livre | Visão geral: saudação com o boneco do tema, saldo, próxima tarefa, feitas hoje, último resultado e acesso a histórico, progresso, temas e avisos. Se o pai o permitir, também a troca de pontos por tempo |
+| Troca | Escolher quantos pontos, ver o tempo que valem e o saldo que fica, confirmar. Fora dos dias permitidos, mostra quais são |
 | Em curso | Verde acima de 50%, amarelo entre 20% e 50% inclusive, vermelho abaixo de 20%. Combinar com texto e forma |
 | Em pausa | Mostrar «Em pausa» e o tempo congelado. Só o pai retoma |
 | Atrasada | Mostrar «Passaram mais 02:35», tempo total, efeito previsto e botão de conclusão. O saldo ainda é o anterior |
@@ -47,7 +48,7 @@ Uma barra representa a fração restante, limitada a zero em atraso. Usar ícone
 - **Avaliar** com duração prevista, tempo efetivo, hora do toque, eventual incerteza de rede, cálculo discriminado, nota visível ao filho, decisão e saldo resultante. Nunca aplicar uma decisão ao abrir a notificação. Se outra sessão já avaliou, mostrar a decisão atual.
 - **Extrato** com data, tarefa ou motivo, resultado, movimento e saldo após o movimento. Abrir para ver detalhes e correções. Só o pai edita, apaga ou faz ajustes. Apresentar o impacto antes de confirmar.
 - **Progresso** com filtros de período e tarefa. Disponibilizar explicações e alternativa textual aos gráficos.
-- **Definições** com saldo, reinicializações, fuso, idioma, avisos, teste de som, aparelhos, revogação e emparelhamento. No computador, aproveitar a largura para apresentar agenda e painel lado a lado.
+- **Definições** com saldo, reinicializações, troca de pontos por tempo (ligada ou não, minutos por ponto, dias), fuso, idioma, avisos, teste de som, aparelhos, revogação e emparelhamento. No computador, aproveitar a largura para apresentar agenda e painel lado a lado.
 
 ## Aprender com o histórico
 

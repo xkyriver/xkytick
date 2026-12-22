@@ -19,6 +19,7 @@ export type PushKind =
   | 'deliveryImpossible'
   | 'scheduleConflict'
   | 'scheduleMissed'
+  | 'exchanged'
   | 'test'
 
 const TEXT: Record<PushKind, Record<Lang, string>> = {
@@ -37,6 +38,7 @@ const TEXT: Record<PushKind, Record<Lang, string>> = {
   deliveryImpossible: { 'pt-PT': 'Não é possível avisar o aparelho da criança', 'en-US': "The child's device cannot be alerted" },
   scheduleConflict: { 'pt-PT': 'Há um conflito na agenda', 'en-US': 'There is a schedule conflict' },
   scheduleMissed: { 'pt-PT': 'Um início agendado não aconteceu', 'en-US': 'A scheduled start did not happen' },
+  exchanged: { 'pt-PT': 'Houve uma troca de pontos por tempo', 'en-US': 'Points were exchanged for time' },
   test: { 'pt-PT': 'Aviso de teste do XkyTick', 'en-US': 'XkyTick test alert' },
 }
 

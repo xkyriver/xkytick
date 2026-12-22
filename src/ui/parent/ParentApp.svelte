@@ -3,7 +3,7 @@
   import { route, go, replace } from '../../lib/router.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { command } from '../../lib/api'
-  import { timeOfDay } from '../../lib/format'
+  import { duration, timeOfDay } from '../../lib/format'
   import type { NoticeView, ParentState } from '../../lib/protocol'
   import { selection } from './selection.svelte'
 
@@ -50,6 +50,8 @@
         return t('Schedule conflict at {time} for {name}: the current task stayed. Start, reschedule or cancel the new one.', { time: String(n.params.time ?? ''), name: childName(n.childId) })
       case 'scheduleMissed':
         return t('The start at {time} for {name} did not happen (server unavailable). Start it again if you want.', { time: String(n.params.time ?? ''), name: childName(n.childId) })
+      case 'exchanged':
+        return t('{name} exchanged {n} points for {time}.', { name: childName(n.childId), n: Number(n.params.points), time: duration(Number(n.params.minutes)) })
       case 'staleDeclaration':
         if (n.params.reason === 'returned')
           return t('{name} tapped “I’m done!” before you said to keep going. That tap was not used.', { name: childName(n.childId) })
@@ -91,6 +93,7 @@
       <span class="row">
         {#if n.kind === 'devicePending'}<button onclick={() => go('/settings')}>{t('Open')}</button>{/if}
         {#if n.kind === 'scheduleConflict' || n.kind === 'scheduleMissed'}<button onclick={() => go('/agenda')}>{t('Open')}</button>{/if}
+        {#if n.kind === 'exchanged'}<button onclick={() => { if (n.childId) chooseChild(n.childId); go('/ledger') }}>{t('Open')}</button>{/if}
         <button class="link" onclick={() => dismiss(n.id)}>{t('Dismiss')}</button>
       </span>
     </div>
@@ -105,8 +108,10 @@
   {/if}
 
   <!-- Every child-dependent screen starts afresh for the selected child: no
-       open editor, confirmation or draft carries over to another profile. -->
-  {#key selection.childId}
+       open editor, confirmation or draft carries over to another profile.
+       Settings and Library belong to the family: they stay as they are, so creating
+       the first profile (which selects it) does not wipe its own confirmation. -->
+  {#key route.path === '/settings' || route.path === '/library' ? null : selection.childId}
   {#if s.children.length === 0 && route.path !== '/settings'}
     <div class="card stack">
       <h1>{t('Welcome')}</h1>

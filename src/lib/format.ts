@@ -54,3 +54,19 @@ export function offsetLabel(instant: number, zone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'shortOffset' }).formatToParts(instant)
   return parts.find((p) => p.type === 'timeZoneName')?.value ?? ''
 }
+
+/** Name of a day of the week, 1 = Monday … 7 = Sunday (21 December 2026 is a Monday). */
+export function weekday(d: number): string {
+  return new Intl.DateTimeFormat(locale(), { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 20 + d))
+}
+
+/** «sábado e domingo» */
+export function weekdays(days: number[]): string {
+  return new Intl.ListFormat(locale(), { type: 'conjunction' }).format(days.map(weekday))
+}
+
+/** Whole minutes as people say them: «45 min», «1 h», «1 h 15 min». */
+export function duration(mins: number): string {
+  const [h, m] = [Math.floor(mins / 60), mins % 60]
+  return [h ? `${h}\u00a0h` : '', m || !h ? `${m}\u00a0min` : ''].filter(Boolean).join('\u00a0')
+}

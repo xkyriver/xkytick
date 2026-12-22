@@ -9,7 +9,7 @@ PWA obrigatória em iPhone X, iPhone 16e e Android, com gestão pelo browser no 
 ## R02 · Preparação
 
 - Criar tarefa avulsa ou reutilizar modelo com nome, duração e **um único valor V**. Mostram-se +V e −V. Alterar o envio sem alterar o modelo, salvo escolha explícita.
-- Exemplo de rotina editável com parâmetros ilustrativos.
+- Tarefas e rotinas prontas a usar para uma família nova, todas editáveis.
 
 | Ordem | Nome | Duração | Valor | Aprovação | Reprovação base |
 | ---: | --- | ---: | ---: | ---: | ---: |
@@ -81,6 +81,8 @@ Proposta para falhas de rede. O pai só recebe confirmação de início ou avali
 O pai define o saldo inicial, atribui ou retira pontos manualmente e pode editar e apagar registos. Os pontos compensam-se integralmente. Um saldo de −3 com um crédito de +5 passa a +2. Ambos consultam o extrato com tarefa, resultado, instante, movimento, saldo naquele momento e observação. O saldo pode ficar negativo sem criar outros objetos ou ações.
 
 Disponibilizar nas definições acumulação permanente, reinício manual, diário, semanal e mensal. Propor permanente por omissão, semana à segunda-feira, início de dia à meia-noite e primeiro dia do mês na zona da família, inicialmente Europe/Lisbon. [Exemplos e decisões de fecho de período](DATABASE.md). Não apagar o passado num reinício.
+
+Troca de pontos por tempo (pedido do proprietário, 22/12/2026). A criança pode trocar pontos do seu saldo por tempo. O pai define se a troca está disponível, quantos minutos vale cada ponto e em que dias pode ser feita. Por omissão está disponível, com 5 minutos por ponto, ao sábado e ao domingo.
 
 ## R08 · Estatísticas da primeira versão
 

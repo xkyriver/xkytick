@@ -64,7 +64,7 @@ try {
   step('parent confirms the device')
   await parent.getByRole('button', { name: 'Confirm', exact: true }).click()
   await parent.getByText('Device confirmed.').waitFor()
-  await child.getByText('Sem tarefa agora').waitFor({ timeout: 15000 })
+  await child.getByRole('heading', { name: /^Olá/ }).waitFor({ timeout: 15000 })
 
   step('parent starts a 1-minute task worth 2 points')
   await parent.getByRole('link', { name: 'Today' }).click()
@@ -137,10 +137,10 @@ try {
 
   step('parent runs the example routine: review and start the next step')
   await parent.getByRole('link', { name: 'Library' }).click()
-  await parent.getByRole('button', { name: 'Create the example routine' }).click()
-  await parent.getByText('Example routine created.', { exact: false }).waitFor()
+  await parent.getByText('Bedtime').waitFor() // a new family starts with ready-made routines
   await parent.getByRole('link', { name: 'Today' }).click()
   await parent.getByRole('button', { name: /Morning/ }).click()
+  await parent.getByRole('button', { name: /Start routine/ }).click()
   await child.getByRole('heading', { name: 'Breakfast' }).waitFor({ timeout: 10000 })
   await child.getByText('Passo 1 de 4').waitFor()
   await parent.getByRole('button', { name: 'Review', exact: true }).click()
@@ -149,7 +149,7 @@ try {
   await shot(child, '13-child-routine-step-2')
   await parent.getByRole('button', { name: 'Cancel task' }).click()
   await parent.getByRole('button', { name: 'Yes' }).click()
-  await child.getByText('Sem tarefa agora').waitFor({ timeout: 10000 })
+  await child.getByRole('heading', { name: /^Olá/ }).waitFor({ timeout: 10000 })
 
   step('C10 · parent offline: a change is refused, never a false success')
   await parent.getByRole('link', { name: 'Points' }).click()

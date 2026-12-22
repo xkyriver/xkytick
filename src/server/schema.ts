@@ -279,7 +279,21 @@ CREATE TABLE notices (
 );
 `
 
-export const MIGRATIONS: string[] = [V1]
+// Points the child exchanged for time. Only adds a table: the ledger keeps its
+// shape, and an exchange is there as a 'manual' line of origin `exchange:<id>`.
+const V2 = `
+CREATE TABLE exchanges (
+  id TEXT PRIMARY KEY,
+  child_id TEXT NOT NULL REFERENCES children(id),
+  points INTEGER NOT NULL CHECK (points > 0),
+  minutes INTEGER NOT NULL CHECK (minutes > 0),
+  at INTEGER NOT NULL,
+  voided_at INTEGER
+);
+CREATE INDEX exchanges_child ON exchanges (child_id, at);
+`
+
+export const MIGRATIONS: string[] = [V1, V2]
 
 export function schemaVersion(db: Db): number {
   const t = db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'")

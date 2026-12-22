@@ -2,7 +2,7 @@
   import { get } from '../../lib/api'
   import { app } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
-  import { dateTime, signed } from '../../lib/format'
+  import { dateTime, duration, signed } from '../../lib/format'
   import type { LedgerPage, LedgerRow } from '../../lib/protocol'
 
   let { childId, zone, editable, onOpen }: { childId: string; zone: string; editable: boolean; onOpen?: (row: LedgerRow) => void } = $props()
@@ -33,20 +33,26 @@
     void load(true)
   })
 
+  /** What a correction, deletion or compensation refers to. */
+  const entry = (r: LedgerRow) =>
+    r.minutes !== null ? t('Exchange for {time}', { time: duration(r.minutes) }) : r.label === 'manual' ? t('Manual adjustment') : r.label === 'opening' ? t('Opening balance') : r.label
+
   const label = (r: LedgerRow) => {
     switch (r.kind) {
       case 'opening':
         return t('Opening balance')
       case 'manual':
         return t('Manual adjustment')
+      case 'exchange':
+        return entry(r)
       case 'reset':
         return t('Period reset')
       case 'compensation':
-        return t('Closing compensation ({name})', { name: r.label === 'manual' ? t('Manual adjustment') : r.label === 'opening' ? t('Opening balance') : r.label })
+        return t('Closing compensation ({name})', { name: entry(r) })
       case 'correction':
-        return t('Correction: {name}', { name: r.label === 'manual' ? t('Manual adjustment') : r.label === 'opening' ? t('Opening balance') : r.label })
+        return t('Correction: {name}', { name: entry(r) })
       case 'void':
-        return t('Deleted: {name}', { name: r.label === 'manual' ? t('Manual adjustment') : r.label === 'opening' ? t('Opening balance') : r.label })
+        return t('Deleted: {name}', { name: entry(r) })
       default:
         return r.label
     }
@@ -64,7 +70,7 @@
         <tr class={{ voided: r.voided }}>
           <td class="small num">{dateTime(r.at, zone)}</td>
           <td>
-            {#if editable && onOpen && (r.origin.startsWith('task:') || r.origin.startsWith('adj:'))}
+            {#if editable && onOpen && (r.origin.startsWith('task:') || r.origin.startsWith('adj:') || (r.kind === 'exchange' && !r.voided))}
               <button class="link" onclick={() => onOpen(r)}>{label(r)}</button>
             {:else}
               {label(r)}

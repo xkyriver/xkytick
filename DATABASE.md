@@ -17,6 +17,7 @@ Modelo lógico proposto para SQLite dentro do objeto de cada família. Os nomes 
 | Avaliação e revisões | Tarefa, tentativa, tempo fixado, parâmetros usados, versão da regra, proposta, decisão, nota, autor, instante, motivo de correção | Uma decisão em vigor. Revisões ligadas à original. Nota partilhada |
 | Política e período | Modo de reinício, base, zona, início, fim e identificador do período | Abrir cada período uma única vez |
 | Movimento | Criança, sequência, período, instante, tipo, origem, revisão, variação, saldo após, ligação ao lançamento corrigido | Sequência única por criança e unicidade da origem do movimento por revisão |
+| Troca | Criança, pontos, minutos, instante, anulação | Um movimento por troca, nunca abaixo de zero. Anular devolve os pontos uma única vez |
 | Comando | Identidade, chave de repetição, resumo do pedido, versão esperada, resultado | Uma repetição válida devolve a mesma resposta. Impedir reutilização da chave com outro conteúdo |
 | Trabalho e entregas | Vencimento, tentativa, revisão do prazo, tipo, destinatário, estado, tentativas de envio, confirmação e abertura | Índice por vencimento, evento único por destino e versão. Sem duplicar a ação de negócio |
 

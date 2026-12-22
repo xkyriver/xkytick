@@ -306,7 +306,9 @@ const screenPart = (build) =>
       await expect('screen lock released after the task', async () => (await locks()) === 0)
 
       step('the empty schedule points to a routine form only when there is one')
-      await desk.getByRole('heading', { name: 'Agenda' }).waitFor()
+      await desk.getByRole('heading', { name: 'Agenda', exact: true }).waitFor()
+      for (const r of (await parent.read('/api/state')).routines) await parent.cmd({ type: 'archiveRoutine', id: r.id })
+      await until('the routine form gone', async () => (await desk.getByRole('heading', { name: 'Agendar uma rotina' }).count()) === 0)
       if (await desk.getByText('agenda uma rotina abaixo').count()) failures.push('the schedule mentions a routine form that is not there')
       await desk.getByText('Nada agendado.', { exact: false }).waitFor()
       assert.deepEqual(failures, [])
@@ -341,7 +343,7 @@ const updatePart = (build) =>
       const [phone, desk] = await Promise.all([open(child), open(parent)])
       const button = (page) => page.getByRole('button', { name: 'Atualizar' })
       const back = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-      await phone.getByText('Sem tarefa agora').waitFor()
+      await phone.getByRole('heading', { name: /^Olá/ }).waitFor()
       await desk.getByRole('heading', { name: 'Iniciar ou agendar tarefa' }).waitFor()
       assert.equal((await button(phone).count()) + (await button(desk).count()), 0, 'the current version offered an update')
 
@@ -365,7 +367,7 @@ const updatePart = (build) =>
       const reloaded = phone.waitForEvent('load')
       await button(phone).click()
       await reloaded
-      await phone.getByText('Sem tarefa agora').waitFor()
+      await phone.getByRole('heading', { name: /^Olá/ }).waitFor()
       assert.equal(await button(phone).count(), 0, 'the button stayed after updating')
     } finally {
       await browser.close()
@@ -412,9 +414,10 @@ const layoutPart = (build) =>
         }
       }
 
-      const message = desk.getByText('Rotina de exemplo criada', { exact: false })
+      const message = desk.getByText('Sugestões acrescentadas', { exact: false })
+      await parent.cmd({ type: 'archiveTemplate', id: (await parent.read('/api/state')).templates[0].id })
       await desk.evaluate(() => (location.hash = '#/library'))
-      await desk.getByRole('button', { name: /rotina de exemplo/ }).click()
+      await desk.getByRole('button', { name: /Juntar sugestões/ }).click()
       await message.waitFor()
       await desk.evaluate(() => (location.hash = '#/agenda'))
       await desk.getByRole('heading', { name: 'Agendar uma rotina', exact: false }).waitFor()
@@ -422,7 +425,7 @@ const layoutPart = (build) =>
       if ((await desk.getByRole('button', { name: 'Agendar', exact: true }).count()) !== 1) failures.push('the schedule button does not say “Agendar”')
 
       await Promise.all([
-        visit(phone, 'child', [['/', 'Sem tarefa agora'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/settings', 'Avisos e som']]),
+        visit(phone, 'child', [['/', 'Olá,'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/theme', 'Dinossauros'], ['/exchange', 'Cada ponto vale'], ['/settings', 'XkyTick 0.']]),
         visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Lab phone']]),
       ])
 
@@ -492,7 +495,13 @@ const oneTapPart = (build) =>
       assert.deepEqual([after.balance, after.active, after.lastResult.note], [7, null, 'Boa!'])
 
       step('in a routine one tap also starts the next step; rejecting works the same')
-      await button(/▶ Manhã/).click()
+      await button(/Manhã/).click()
+      await page.getByText('Lavar os dentes', { exact: false }).waitFor()
+      assert.equal(await page.locator('.preview li').count(), 2)
+      assert.equal((await now()).active, null, 'opening the preview started the routine')
+      await shot('routine')
+      await fits('the routine preview')
+      await button(/Iniciar rotina/).click()
       await until('first step', async () => (await now()).active?.name === teeth.name)
       await tapDone()
       await button(/Rejeitar/).waitFor()
@@ -512,7 +521,216 @@ const oneTapPart = (build) =>
     }
   })
 
-const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart }
+const childPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('the child opens on an overview, a task takes the screen alone, and the theme stays')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child, childId } = await pairChild(parent, lab.url, 'Rita', 5)
+      const steps = [['Pequeno-almoço', '🥣'], ['Lavar os dentes', '🪥'], ['Vestir', '👕'], ['Preparar a mochila', '🎒']].map(([name, icon]) => ({ name, icon, durationMs: 300_000, value: 2 }))
+      const { routineId } = await parent.cmd({ type: 'saveRoutine', name: 'Manhã', steps })
+      const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 } })
+      await signedInAs(ctx, lab, child)
+      const page = await ctx.newPage()
+      page.setDefaultTimeout(8000)
+      const wrong = []
+      page.on('pageerror', (e) => wrong.push(e.message))
+      await page.goto(lab.url)
+      const button = (name) => page.getByRole('button', { name })
+      const shot = async (n) => (process.env.LAB_SHOTS ? page.screenshot({ path: `${process.env.LAB_SHOTS}/c-${n}.png` }) : null)
+
+      await page.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await page.getByText('Nada marcado. Aproveita!').waitFor()
+      await shot('empty')
+
+      await button('Temas').click()
+      await page.getByRole('radio', { name: 'Mar' }).click()
+      await shot('themes')
+      await page.goto(lab.url)
+      await page.reload()
+      await page.locator('.world[data-theme=sea]').waitFor()
+
+      const review = async (decision, points, note = '', next = false) => {
+        const { active } = (await parent.read('/api/state')).children[0]
+        await parent.cmd({ type: 'evaluate', taskId: active.id, version: active.version, decision, note, expectedPoints: points, next })
+      }
+      await parent.cmd({ type: 'startRoutine', childId, routineId })
+      await page.getByRole('heading', { name: 'Pequeno-almoço' }).waitFor()
+      for (const name of ['Histórico', 'Progresso', 'Temas', 'Avisos']) assert.equal(await button(name).count(), 0, `${name} is on screen during a task`)
+      await review('approve', 2, '', true)
+      await page.getByRole('heading', { name: 'Lavar os dentes' }).waitFor()
+      assert.deepEqual([await page.locator('.steps li').count(), await page.locator('.steps .past').count()], [4, 1])
+      const sizes = await page.locator('.steps li').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().height)))
+      assert.deepEqual(new Set(sizes).size, 1, `routine steps differ in height: ${sizes}`)
+      await shot('task')
+      await review('approve', 2, 'Muito bem!')
+      await page.getByText('Boa, muito bem!').waitFor()
+      await page.getByText('+2', { exact: true }).waitFor()
+      await page.getByText('Feitas hoje: 2').waitFor()
+      await page.getByText('Vestir. O pai vai iniciá-la.').waitFor()
+      const bottom = await page.locator('.doors').evaluate((e) => e.getBoundingClientRect().bottom)
+      assert.ok(bottom <= 812, `the overview needs scrolling on an iPhone X (${Math.round(bottom)} px)`)
+      await shot('good')
+
+      if (process.env.LAB_SHOTS) {
+        for (const theme of ['space', 'forest', 'dinos', 'plain']) {
+          await page.evaluate((v) => localStorage.setItem('xkytick.theme', v), theme)
+          await page.reload()
+          await page.getByText('Feitas hoje: 2').waitFor()
+          await shot(theme)
+        }
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await page.evaluate(() => localStorage.setItem('xkytick.theme', 'space'))
+        await page.reload()
+        await page.getByText('Feitas hoje: 2').waitFor()
+        await shot('dark')
+      }
+      await button('Avisos').click()
+      await page.getByText(/XkyTick \d+\.\d+\.\d+ \(.+\)/).waitFor()
+      assert.deepEqual(wrong, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
+const exchangePart = (build) =>
+  part(build, 1, async (lab) => {
+    step('the parent sets the exchange, the child exchanges points for time, the parent undoes it')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const { child, childId } = await pairChild(parent, lab.url, 'Rita', 9)
+      const open = async (who, height) => {
+        const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height } })
+        await signedInAs(ctx, lab, who)
+        const page = await ctx.newPage()
+        page.setDefaultTimeout(8000)
+        await page.goto(lab.url)
+        return page
+      }
+      const [phone, desk] = await Promise.all([open(child, 812), open(parent, 740)])
+      const shot = (page, n) => (process.env.LAB_SHOTS ? page.screenshot({ path: `${process.env.LAB_SHOTS}/x-${n}.png`, fullPage: page === desk }) : null)
+      const names = ['segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
+      const today = (new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Lisbon' })).getDay() + 6) % 7
+      const other = (today + 3) % 7
+
+      await desk.getByText('Hora de dormir').waitFor() // ready-made library on Today
+      await shot(desk, 'today')
+
+      // Not an exchange day: the child sees which days are.
+      await parent.cmd({ type: 'setExchange', enabled: true, minutesPerPoint: 5, days: [other + 1] })
+      await phone.getByText(`Dias: ${names[other]}`).waitFor()
+      await phone.getByRole('button', { name: /Trocar pontos por tempo/ }).click()
+      await phone.getByText(`Podes trocar nestes dias: ${names[other]}.`).waitFor()
+      assert.equal(await phone.getByRole('button', { name: /Trocar$/ }).count(), 0)
+      await shot(phone, 'closed')
+
+      // The parent opens today and changes the rate, on the settings screen.
+      await desk.evaluate(() => (location.hash = '#/settings'))
+      const box = desk.locator('section', { has: desk.getByRole('heading', { name: 'Trocar pontos por tempo' }) })
+      await box.getByLabel(names[today]).check()
+      await box.getByLabel('Minutos por cada ponto').fill('10')
+      await box.getByRole('button', { name: 'Guardar' }).click()
+      await desk.getByText('Guardado.').waitFor()
+      await box.scrollIntoViewIfNeeded()
+      if (process.env.LAB_SHOTS) await box.screenshot({ path: `${process.env.LAB_SHOTS}/x-settings.png` })
+
+      await phone.getByText('Cada ponto vale 10 min.').waitFor()
+      const more = phone.getByRole('button', { name: 'Mais um' })
+      await more.click()
+      await more.click()
+      await phone.getByText('= 30 min').waitFor()
+      await phone.getByText('Ficas com 6 pontos.').waitFor()
+      await shot(phone, 'choose')
+      await phone.getByRole('button', { name: /Trocar$/ }).click()
+      await phone.getByText('Trocar 3 pontos por 30 min?').waitFor()
+      assert.equal(await balance(parent, childId), 9, 'choosing already spent points')
+      await shot(phone, 'confirm')
+
+      // The answer is lost on the way: the child tries again and it counts once.
+      let lost = 0
+      await phone.route('**/api/commands', async (route) => {
+        if (++lost > 3) return route.continue() // the app itself tries three times
+        await route.fetch()
+        await route.abort()
+      })
+      await phone.getByRole('button', { name: 'Sim, trocar' }).click()
+      await phone.getByText('Não conseguimos confirmar a troca.', { exact: false }).waitFor()
+      await phone.getByRole('button', { name: 'Sim, trocar' }).click()
+      await phone.getByText('Ganhaste 30 min!').waitFor()
+      assert.equal(await balance(parent, childId), 6)
+      await phone.getByText('Trocado hoje: 30 min').waitFor()
+      assert.equal(await phone.getByRole('button', { name: 'Mais um' }).count(), 0, 'the form is still under the good news')
+      await shot(phone, 'done')
+      await phone.evaluate(() => (location.hash = '#/'))
+      await phone.getByText('Podes ganhar até 1 h').waitFor()
+      const bottom = await phone.locator('.doors').evaluate((e) => e.getBoundingClientRect().bottom)
+      assert.ok(bottom <= 812, `the overview needs scrolling on an iPhone X (${Math.round(bottom)} px)`)
+      await shot(phone, 'home')
+
+      await desk.getByText('Rita trocou 3 pontos por 30 min.').waitFor()
+      await desk.locator('.banner', { hasText: 'Rita trocou' }).getByRole('button', { name: 'Abrir' }).click()
+      await desk.getByRole('button', { name: 'Troca por 30 min' }).click()
+      await shot(desk, 'undo')
+      await desk.getByRole('button', { name: 'Desfazer a troca' }).click()
+      await desk.getByText('Troca desfeita. Os pontos voltaram.').waitFor()
+      assert.equal(await balance(parent, childId), 9)
+      await until('the undone exchange closed to changes', async () => (await desk.getByRole('button', { name: 'Troca por 30 min' }).count()) === 0)
+
+      await parent.cmd({ type: 'setExchange', enabled: false, minutesPerPoint: 10, days: [6, 7] })
+      await until('the exchange gone from the child', async () => (await phone.getByText('Trocar pontos por tempo').count()) === 0)
+
+      const verify = await parent.read('/api/verify')
+      assert.ok(verify.every((x) => x.ok))
+    } finally {
+      await browser.close()
+    }
+  })
+
+const firstPart = (build) =>
+  part(build, 6, async (...labs) => {
+    step('creating the first profile always says so (the live update may arrive before the answer)')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      await Promise.all(
+        labs.map(async (lab, i) => {
+          const parent = client(lab.url)
+          await googleSignIn(lab, parent)
+          await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+          const ctx = await browser.newContext({ locale: 'pt-PT' })
+          await signedInAs(ctx, lab, parent)
+          const page = await ctx.newPage()
+          page.setDefaultTimeout(8000)
+          // Half of them get the answer late, after the live update has redrawn the screen; the others as it comes.
+          if (i % 2) await page.route('**/api/commands', async (route) => {
+            const response = await route.fetch()
+            await new Promise((r) => setTimeout(r, 50 * i))
+            await route.fulfill({ response })
+          })
+          // The other half get their state late, after the answer: the order that used to lose the message.
+          if (i % 2 === 0) await page.route('**/api/state', async (route) => {
+            await new Promise((r) => setTimeout(r, 60 * i))
+            await route.continue()
+          })
+          await page.goto(`${lab.url}/#/settings`)
+          await page.getByRole('button', { name: /Adicionar/ }).click()
+          await page.getByLabel('Alcunha').fill('Pip')
+          await page.getByRole('button', { name: 'Criar', exact: true }).click()
+          await page.getByText('Perfil criado.').waitFor()
+          await page.waitForTimeout(600)
+          assert.equal(await page.getByText('Perfil criado.').count(), 1, 'the confirmation vanished')
+        }),
+      )
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

@@ -8,7 +8,7 @@
   import { acceptedFor, flushTaps, forgetAccepted, onTapOutcome, onTapsChange, pendingFor, tap, type PendingTap } from '../../lib/taps'
   import { keepAwake, onSoundChange, playTune, soundReady, stopTune, unlockSound } from '../../lib/device'
   import type { ChildState } from '../../lib/protocol'
-  import { go } from '../../lib/router.svelte'
+  import Overview from './Overview.svelte'
 
   const s = $derived(app.state as ChildState)
   const c = $derived(s.child!)
@@ -113,18 +113,9 @@
     playing = false
   }
 
-  const recent = $derived(c.lastResult && clock.now - c.lastResult.evaluatedAt < 3 * 3600_000 ? c.lastResult : null)
 </script>
 
 <div class="sr-only" aria-live="polite">{announce}</div>
-
-<div class="spread top">
-  <span class="balance" aria-label={t('Balance: {n} points', { n: c.balance })}>★ <strong class="num">{c.balance}</strong> {t('points')}</span>
-  <span class="row">
-    <button onclick={() => go('/history')}>{t('History')}</button>
-    <button onclick={() => go('/progress')}>{t('Progress')}</button>
-  </span>
-</div>
 
 {#if !soundOn}
   <button class="sound-cta" onclick={enableSound}>🔔 {t('Tap to turn on sound')}</button>
@@ -138,10 +129,18 @@
 {#if staleTap}<p class="banner small" role="status">{t('The task changed in the meantime, so your tap was not used. Ask the parent.')}</p>{/if}
 
 {#if task && v}
+  <p class="points balance">★ <strong class="num">{c.balance}</strong> {t('points')}</p>
   <section class="task card band-{showing === 'late' ? 'late' : showing === 'running' ? v.band : 'none'}" aria-labelledby="task-name">
     <div class="icon" aria-hidden="true">{task.icon}</div>
     <h1 id="task-name" class="name">{task.name}</h1>
-    {#if task.run}<p class="muted small">{t('Step {a} of {b}', { a: task.run.step, b: task.run.steps })}</p>{/if}
+    {#if task.run}
+      <p class="sr-only">{t('Step {a} of {b}', { a: task.run.step, b: task.run.steps })}</p>
+      <ol class="steps" aria-hidden="true">
+        {#each task.run.icons as icon, i (i)}
+          <li class={{ past: i + 1 < task.run.step, now: i + 1 === task.run.step }}>{icon}{#if i + 1 < task.run.step}<span class="tick">✓</span>{/if}</li>
+        {/each}
+      </ol>
+    {/if}
 
     {#if showing === 'running'}
       <p class="big num">{clockUp(v.left)}</p>
@@ -149,9 +148,7 @@
       <div class="bar" role="img" aria-label={t('{p}% of the time left', { p: Math.round(v.fraction * 100) })}>
         <span style="width: {v.fraction * 100}%"></span>
       </div>
-      <p class="num">{t('{a} of {b} gone', { a: fmt(v.T), b: fmt(v.D) })}</p>
       <p class="num"><span class="points-pos">{t('On time {p}', { p: signed(task.value) })}</span> · <span class="points-neg">{t('If late {p}', { p: signed(-task.value) })}</span></p>
-      <p class="shape" aria-hidden="true">{v.band === 'green' ? '●●●' : v.band === 'yellow' ? '●●○' : '●○○'}</p>
     {:else if showing === 'late'}
       <p class="big num">+{fmt(v.late)}</p>
       <p class="label">{t('Time is up. {a} more have passed.', { a: fmt(v.late) })}</p>
@@ -176,38 +173,54 @@
     {/if}
   </section>
 {:else}
-  <section class="card free" aria-labelledby="free-h">
-    <h1 id="free-h">{t('No task right now')}</h1>
-    {#if c.ready.length}
-      <p>{t('Next: {name}. The parent will start it.', { name: c.ready[0].name })}</p>
-    {:else if c.nextSchedule}
-      <p>{t('Next task at {time}: {name}', { time: c.nextSchedule.localTime, name: c.nextSchedule.name })}</p>
-    {/if}
-    {#if recent}
-      <div class="result card">
-        <p class="icon" aria-hidden="true">{recent.icon}</p>
-        <h2>{recent.name}</h2>
-        {#if recent.decision === 'void'}
-          <p>{t('The task was cancelled. Your points stayed the same.')}</p>
-        {:else if recent.decision === 'neutral'}
-          <p>{t('No points this time. Your points stayed the same.')}</p>
-        {:else}
-          <p class="result-points {recent.points > 0 ? 'points-pos' : 'points-neg'}">{signed(recent.points)}</p>
-          {#if recent.decision === 'approve'}<p aria-hidden="true">🎉</p>{/if}
-        {/if}
-        {#if recent.note}<p class="note">“{recent.note}”</p>{/if}
-        <p class="muted small">{t('Points now: {n}', { n: c.balance })}</p>
-      </div>
-    {/if}
-  </section>
+  <Overview />
 {/if}
 
 <style>
-  .top {
-    margin-bottom: 0.75rem;
+  .points {
+    display: inline-block;
+    margin: 0 0 0.6rem;
+    padding: 0.3rem 0.9rem;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    font-size: 1.15rem;
   }
-  .balance {
-    font-size: 1.25rem;
+  .steps {
+    display: flex;
+    justify-content: center;
+    gap: 0.45rem;
+    list-style: none;
+    margin: 0.2rem 0 0.4rem;
+    padding: 0;
+  }
+  .steps li {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 1.4rem;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid var(--line);
+  }
+  .steps .now {
+    border: 3px solid currentColor;
+  }
+  .steps .tick {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 19px;
+    height: 19px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #1d7a3a;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
   }
   .sound-cta {
     width: 100%;
@@ -253,10 +266,6 @@
     height: 100%;
     background: currentColor;
   }
-  .shape {
-    letter-spacing: 0.3em;
-    font-size: 1.1rem;
-  }
   .done {
     margin-top: 1rem;
     font-size: 1.5rem;
@@ -267,18 +276,5 @@
     background: var(--brand);
     color: var(--brand-ink);
     border: none;
-  }
-  .free {
-    text-align: center;
-  }
-  .result .icon {
-    font-size: 2.4rem;
-  }
-  .result-points {
-    font-size: 2.6rem;
-    margin: 0;
-  }
-  .note {
-    font-style: italic;
   }
 </style>

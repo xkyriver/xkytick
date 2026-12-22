@@ -1,17 +1,20 @@
 <script lang="ts">
   import { app } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
-  import { dateTime } from '../../lib/format'
+  import { dateTime, duration } from '../../lib/format'
   import type { ParentState } from '../../lib/protocol'
   import { selection } from './selection.svelte'
   import { act } from './act.svelte'
   import TaskCard from './TaskCard.svelte'
   import StartTask from './StartTask.svelte'
   import Feedback from './Feedback.svelte'
+  import { clock } from '../../lib/clock.svelte'
+  import { exchangeToday } from '../../lib/exchange'
   import { go } from '../../lib/router.svelte'
 
   const s = $derived(app.state as ParentState)
   const child = $derived(s.children.find((c) => c.id === selection.childId) ?? s.children[0])
+  const exchanged = $derived(child ? exchangeToday({ settings: s.settings, child }, clock.now).minutes : 0)
   const schedules = $derived(s.schedules.filter((x) => x.childId === child?.id))
 </script>
 
@@ -44,6 +47,7 @@
         </div>
       {/each}
 
+      {#if exchanged > 0}<div class="card small">🎁 {t('Exchanged today: {time}', { time: duration(exchanged) })}</div>{/if}
       {#if child.lastResult && child.lastResult.revision > 0}
         <div class="card small">
           {t('Last review: {name}, {p} points', { name: child.lastResult.name, p: child.lastResult.points })}
