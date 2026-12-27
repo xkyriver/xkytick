@@ -56,6 +56,7 @@ What was decided while building version 0.1.0, where it differs from a literal r
 - Start, restart and duration-change messages are not sent after the time is up. A new request or return drops the opposite message still queued (marked replaced, never revived). A valid tap closes that attempt's delivery notices.
 - Restore checks the period chain (one reset line per later period) and decides "after the close" by ledger order, which settles equal times (DATABASE.md).
 - The time-up alert belongs to one deadline. Changing the duration replaces it; pausing and resuming after it passed does not repeat it.
+- Every publication has its own version number, changelog entry, news in the parent's Settings and git tag; `npm run deploy` refuses otherwise (owner's request, 27/12/2026). Everything before 0.2.0 was published as 0.1.0, so its changelog is by date.
 - Each delivered version should be identifiable. The published version is Worker 2e179d05 (27/12/2026, v0.1.0, commit cb4c64c, interface `index-BONGl38i.js`); before it, 64be61d6 (22/12/2026, commit 4c1beba), 557646f9 (22/12/2026, commit 98a683f), bae1d3a7 (22/12/2026, commit 88bff65), 3b7cc58c (22/12/2026, commit ada5c46), d423ec7d (22/12/2026, commit 8d3cd93), 9c900b1d (22/12/2026, commit 7ee32ed), de0e11dc (20/12/2026) and 05be43be (19/12/2026). Settings shows the commit the app was built from.
 
 ## Needs the owner

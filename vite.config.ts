@@ -8,7 +8,7 @@ import pkg from './package.json' with { type: 'json' }
 /** The commit this was built from, so a published version can be recognised. */
 function build(): string {
   try {
-    return execFileSync('git', ['describe', '--always', '--dirty'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   } catch {
     return 'unknown'
   }
@@ -51,5 +51,5 @@ export default defineConfig(({ mode }) => ({
   },
   build: { outDir: mode === 'qa' ? 'dist-qa' : 'dist' },
   server: { port: 5176, strictPort: true },
-  test: { include: ['src/**/*.test.ts', 'worker/**/*.test.ts'] },
+  test: { include: ['src/**/*.test.ts', 'worker/**/*.test.ts', 'scripts/**/*.test.mjs'] },
 }))

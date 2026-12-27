@@ -5,6 +5,7 @@
 // or as part of `npm run verify`.
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { buildLab, startLab } from './lab.mjs'
@@ -830,6 +831,15 @@ const firstPart = (build) =>
           await page.getByText('Perfil criado.').waitFor()
           await page.waitForTimeout(600)
           assert.equal(await page.getByText('Perfil criado.').count(), 1, 'the confirmation vanished')
+          if (i) return
+          // The version on screen is the one in package.json, with its news in the parent's language.
+          const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+          await page.setViewportSize({ width: 390, height: 844 })
+          await page.getByText(`XkyTick ${version}`).waitFor()
+          await page.locator('summary', { hasText: 'Novidades' }).click()
+          await page.getByRole('heading', { name: new RegExp(`^${version.replaceAll('.', '\\.')} · \\d+`) }).waitFor()
+          await page.getByText('Esta lista de novidades, nas Definições.').waitFor()
+          if (process.env.LAB_SHOTS) await page.locator('section', { hasText: 'Novidades' }).last().screenshot({ path: `${process.env.LAB_SHOTS}/news.png` })
         }),
       )
     } finally {

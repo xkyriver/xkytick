@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { applyUpdate, update } from '../../lib/update.svelte'
   import { app, refresh, signOut, signOutProblem } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { clock } from '../../lib/clock.svelte'
@@ -10,6 +9,7 @@
   import { act, feedback } from './act.svelte'
   import Feedback from './Feedback.svelte'
   import ExchangeSettings from './ExchangeSettings.svelte'
+  import Version from './Version.svelte'
   import AlertsSetup from '../shared/AlertsSetup.svelte'
 
   // Signing out this device: a refusal (a tap still to send, no connection) is shown, nothing changes.
@@ -236,9 +236,9 @@
         <input id="restore" type="file" accept="application/json,.json" onchange={restore} />
       {/if}
       {#if restoreMsg}<p class="small" role="status">{restoreMsg}</p>{/if}
-      <p class="small muted">XkyTick {__APP_VERSION__} ({__APP_BUILD__})</p>
-      {#if update.ready}<button onclick={applyUpdate}>{t('Update')}</button>{/if}
     </section>
+
+    <Version />
   </div>
 </div>
 

@@ -38,6 +38,12 @@ export function dateTime(instant: number, zone: string): string {
   return new Intl.DateTimeFormat(locale(), { timeZone: zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(instant)
 }
 
+/** Day, month and year of a YYYY-MM-DD date. */
+export function fullDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', dateStyle: 'medium' }).format(Date.UTC(y, m - 1, d))
+}
+
 export function dayLabel(date: string): string {
   const [y, m, d] = date.split('-').map(Number)
   return new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', weekday: 'short', day: 'numeric' }).format(Date.UTC(y, m - 1, d))

@@ -1,0 +1,47 @@
+# Changelog
+
+Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
+
+## 0.2.0 – 2026-12-27
+
+### Added
+- Version numbers that change with every publication, with a git tag for each.
+- «What's new» in the parent's Settings.
+- `npm run deploy` refuses to publish without a new version, its changelog entry and its news.
+
+## 0.1.0 – 2026-12-19 to 2026-12-27
+
+Published several times under the same number, before versioning started. The tag `v0.1.0` marks the last of them.
+
+### 2026-12-27 (cb4c64c)
+- Added: the child can leave a finished task and return to it from the start screen.
+- Added: a notice when a phone is on its side.
+- Changed: no pinch or double-tap zoom.
+- Fixed: a new or returned task did not take the screen when the child was on another page.
+
+### 2026-12-22 (4c1beba)
+- Changed: characters have their own place, never behind cards; the overview fits an iPhone X.
+- Removed: the Magic theme.
+
+### 2026-12-22 (98a683f)
+- Added: anime themes for older children and dark ones for teenagers.
+
+### 2026-12-22 (88bff65)
+- Added: start screen, themes and characters for the child; exchange of points for time; ready-made tasks and routines; preview of a routine before starting it.
+
+### 2026-12-22 (ada5c46)
+- Changed: the parent starts and reviews tasks with one tap.
+
+### 2026-12-22 (8d3cd93)
+- Added: update button.
+- Fixed: screens wider than the phone.
+
+### 2026-12-22 (7ee32ed)
+- Added: lab and QA environments.
+- Fixed: screen lock, sound, session renewal and schedule.
+
+### 2026-12-20 (bd3c649)
+- Fixed: findings of eight independent reviews.
+
+### 2026-12-19
+- First publication: timed tasks and routines, the parent's review, points, history, pairing and alerts.

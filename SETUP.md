@@ -160,8 +160,19 @@ Publishing requires the owner's explicit authorisation. The route is the custom 
 1. Set the route for the agreed host in `wrangler.jsonc`, for example `"routes": [{ "pattern": "<host>", "custom_domain": true }]`.
 2. Set the four secrets and the public vars listed above.
 3. Run `npm run verify`.
-4. Run `npm run deploy`.
-5. Open `https://<host>/`, sign in with an allowed Google account, create the child's profile and pair the child's phone.
+4. Give the version a new number, below, then commit and push to `main`.
+5. Run `npm run deploy`.
+6. Send the new tag to GitHub: `git push origin v<version>`.
+7. Open `https://<host>/`, sign in with an allowed Google account, create the child's profile and pair the child's phone.
+
+### Version numbers
+
+Every publication has its own number, MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
+
+1. Run `npm version patch --no-git-tag-version` or `npm version minor --no-git-tag-version`.
+2. Add the version to `CHANGELOG.md` and, in plain words and both languages, to the top of `src/lib/news.ts`.
+
+`npm run deploy` stops before building if the number is not newer than the last tag, if either entry is missing, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
 
 Everything stays inside the Workers Free plan: Durable Objects with SQLite storage, static assets and Web Push are free at this family's usage. Do not enable paid plans. Check usage in the Cloudflare dashboard after the first week.
 

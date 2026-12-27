@@ -1,0 +1,46 @@
+// What changed in each version, in plain words, for the parent's Settings.
+// Newest first. CHANGELOG.md has the full list; publishing is refused when
+// either lacks the current version (scripts/release.mjs).
+import type { Lang } from './protocol'
+
+export interface Release {
+  version: string
+  /** Day it was published, YYYY-MM-DD. */
+  date: string
+  news: Record<Lang, string[]>
+}
+
+export const NEWS: Release[] = [
+  {
+    version: '0.2.0',
+    date: '2026-12-27',
+    news: {
+      'pt-PT': ['Cada publicação passa a ter um número de versão próprio.', 'Esta lista de novidades, nas Definições.'],
+      'en-US': ['Each release now has its own version number.', 'This list of what is new, in Settings.'],
+    },
+  },
+  {
+    version: '0.1.0',
+    date: '2026-12-27',
+    news: {
+      'pt-PT': [
+        'Tarefas e rotinas com tempo, avaliação do pai e pontos.',
+        'Avisos no telemóvel e botão para atualizar a app.',
+        'Troca de pontos por tempo, com as regras do pai.',
+        'Tarefas e rotinas prontas a usar, para começar.',
+        'Ecrã inicial da criança com temas e personagens.',
+        'A criança pode voltar ao início depois de terminar uma tarefa.',
+        'Sem zoom, e um aviso quando o telemóvel está de lado.',
+      ],
+      'en-US': [
+        'Timed tasks and routines, reviewed by the parent, with points.',
+        'Alerts on the phone and a button to update the app.',
+        'Exchange of points for time, with the parent’s rules.',
+        'Ready-made tasks and routines to start with.',
+        'A start screen for the child, with themes and characters.',
+        'The child can go back to the start screen after finishing a task.',
+        'No zoom, and a notice when the phone is on its side.',
+      ],
+    },
+  },
+]
