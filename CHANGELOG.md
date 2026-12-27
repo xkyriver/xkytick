@@ -2,6 +2,16 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.5.0 – 2026-12-27
+
+### Changed
+- The parent's Settings are a short list in four groups. Each line says how it is set and opens its own screen; language and time zone change in the list itself.
+- A device waiting for confirmation is asked about once, on every settings screen.
+- The pairing code leaves the screen once a device has used it.
+
+### Fixed
+- A choice not saved yet in «Points over time» was undone when anything else in the family changed.
+
 ## 0.4.0 – 2026-12-27
 
 ### Added

@@ -190,9 +190,9 @@ The schema version is stored in the `meta` table and applied by `migrate()` in `
 
 | Situation | What to do |
 | --- | --- |
-| A balance looks wrong | Settings → Check balances. It recomputes every balance from the movements. If it reports a difference, export the data before anything else and report it. |
-| Routine backup | Settings → Export the family data (JSON). It has the profiles, tasks, decisions, ledger, schedules and pending jobs. It has no sessions, devices, invitations or push subscriptions. |
-| Restore into a new installation | Sign in as parent on an installation with no profiles, Settings → Restore a copy into this empty installation, pick the JSON file. Balances, states and the next scheduled events come back. Devices must be paired again and alerts turned on again. Restoring into an installation that already has profiles is refused. |
+| A balance looks wrong | Settings → Data → Check balances. It recomputes every balance from the movements. If it reports a difference, export the data before anything else and report it. |
+| Routine backup | Settings → Data → Export the family data (JSON). It has the profiles, tasks, decisions, ledger, schedules and pending jobs. It has no sessions, devices, invitations or push subscriptions. |
+| Restore into a new installation | Sign in as parent on an installation with no profiles, Settings → Data → Restore a copy into this empty installation, pick the JSON file. Balances, states and the next scheduled events come back. Devices must be paired again and alerts turned on again. Restoring into an installation that already has profiles is refused. |
 | A phone is lost | Settings → Devices → Remove access. Its session stops at once and it receives no more alerts. |
 | The child's phone stopped getting alerts | Settings → Devices shows "push expired" when the push service dropped the subscription. Open the child's app and turn alerts on again. |
 | The parent's Google account is lost | Put the new address in `ALLOWED_PARENT_EMAILS`, set `PARENT_REBIND` to `"true"` in `wrangler.jsonc`, deploy, sign in once with the new account, then set it back to `"false"` and deploy again. The new account becomes the parent and every old parent session ends. Data is kept. |

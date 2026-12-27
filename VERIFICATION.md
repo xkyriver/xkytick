@@ -18,7 +18,7 @@ A browser simulation never proves background reception on a locked phone.
 | Command | Result |
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings (PWA, Worker and tests) |
-| Publication of 0.4.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 092e3d3e on xkytick.xkyriver.com, tag `v0.4.0`. The live main script (`index-BAqRRlJ9.js`), style sheet and service worker are the same as the local build of 75c1527; the script and style sheet differed in one read seconds after the deploy and matched in the three reads that followed. Home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. Organising was not tried on a real phone or on the live site. Same items not observed as below |
+| Publication of 0.4.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 092e3d3e on xkytick.xkyriver.com, tag `v0.4.0`. The live main script (`index-BAqRRlJ9.js`), style sheet and service worker are the same as the local build of 75c1527; the script and style sheet differed in one read seconds after the deploy and matched in the three reads that followed. Home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. Owner's report of the same day: tried on the iPhone, everything worked as expected (no measurements). Same items not observed as below |
 | Publication of 0.3.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 1b6cd23b on xkytick.xkyriver.com, tag `v0.3.0`. The live main script (`index-BFZgHG8u.js`), service worker and five icon files are the same as the local build of 1672c69; home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. The new icon was not seen on a real phone. Same items not observed as below |
 | Publication of 0.2.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version e58502ff on xkytick.xkyriver.com, tag `v0.2.0`. The live page serves `index-De3URaFV.js`, the same as the local build of 761473e, and `/version.json` names it (one read of the page seconds after the deploy still had the previous build); home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. Same items not observed as below |
 | Publication of 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 2e179d05 on xkytick.xkyriver.com. The live page serves `index-BONGl38i.js`, the same as the local build of cb4c64c, and `/version.json` names it; home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. The owner then tested it on the child's iPhone (27/12/2026) and reported that everything worked as expected; the steps given were the update button, the version shown, turning sound on, no zoom, the rotation notice and the way back after a task. Reported by the owner, iOS version not recorded. Same items not observed as below |
@@ -30,7 +30,8 @@ A browser simulation never proves background reception on a locked phone.
 | Publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 9c900b1d on xkytick.xkyriver.com. The live page serves `index-CIqYS9JN.js`, the same as the local build of 7ee32ed; home, manifest and `/api/me` answer 200; `/auth/dev` answers 404; `/auth/login` goes to Google. Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | Publication of 20/12/2026 (`npm run deploy`, owner's authorisation) | Worker version de0e11dc on xkytick.xkyriver.com. The live page serves `index-DGMulFe9.js`, the same as the local build checked above; home and manifest answer 200; `/auth/dev` answers 404 (`DEV_LOGIN=false`). Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | `npm test` | 172 tests passed in 7 files (including `src/server/review.test.ts`, `src/lib/taps.test.ts` and `src/lib/store.test.ts` from the independent reviews and review-01). Run together with the reviewer's own files from rounds 2 to 9 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r9`): 249 passed, type check included |
-| `npm run verify` (27/12/2026, the tree committed as 75c1527: order and groups) | VERIFY OK in 50 s: types, 202 unit tests, end to end and the whole-system tests, including `organise`: dragging with a simulated finger (with the page scrolling along) and with a mouse, an interrupted drag, groups by buttons, open groups remembered, and a change from another device not overwritten. Dragging on a real iPhone is still to be checked |
+| `npm run verify` (27/12/2026, 0.5.0, not published yet: tidier settings) | VERIFY OK: types, 202 unit tests, end to end and the whole-system tests, including `settings`: the list on a simulated phone, each screen and Back, a choice kept while the family changes, pairing from code to confirmation, language and time zone. Not seen on a real phone |
+| `npm run verify` (27/12/2026, the tree committed as 75c1527: order and groups) | VERIFY OK in 50 s: types, 202 unit tests, end to end and the whole-system tests, including `organise`: dragging with a simulated finger (with the page scrolling along) and with a mouse, an interrupted drag, groups by buttons, open groups remembered, and a change from another device not overwritten. Dragging on a real iPhone: see the owner's report above |
 | `npm run verify` (27/12/2026, the tree committed as 1672c69: new logo) | VERIFY OK in 51 s: types, unit tests, end to end and the whole-system tests |
 | `npm run verify` (27/12/2026, the tree committed as 761473e: version 0.2.0) | VERIFY OK in 51 s: types, 194 unit tests, end to end and the whole-system tests, including the version and news in the parent's Settings. The publication guard was also rehearsed in a copy of the repository: it refused uncommitted changes, an unpushed commit and a repeated number |
 | `npm run verify` (27/12/2026, the tree committed as cb4c64c: way back, no zoom) | VERIFY OK in 50 s: types, unit tests, end to end and the whole-system tests, including leaving a finished task and returning to it, a task given back while on another page, a two-finger pinch on a simulated phone (the same test fails without the fix) and the notice for a phone on its side |
@@ -103,7 +104,7 @@ A browser simulation never proves background reception on a locked phone.
 
 ## Physical matrix (pending)
 
-The only physical result so far is the owner's report of 27/12/2026 on the child's iPhone (publication row above); the matrix below is still to be filled in. The installation is published (0.4.0, 092e3d3e), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
+The only physical results so far are the owner's two reports of 27/12/2026, on the iPhone (publication rows above); the matrix below is still to be filled in. The installation is published (0.4.0, 092e3d3e), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
 
 | Device | Install and access | Foreground sound | Push closed and locked | No network and back | Screen on and resume |
 | --- | --- | --- | --- | --- | --- |
@@ -121,12 +122,12 @@ Known platform limits, not defects: iPhone does not let a web app stop the scree
 1. `npm install`, create `.dev.vars` as in SETUP.md with `DEV_LOGIN=true`.
 2. `rm -rf .wrangler/state && npm run dev:worker`.
 3. Open http://127.0.0.1:8796 in one browser profile, «Local test: sign in as parent».
-4. Settings → Add child → «Pair a device».
+4. Settings → Children → Add child → «Pair a device».
 5. Open the same address in a second profile (or a private window), «Pair this device», type the code; confirm it in the parent's Settings.
 6. Today → «Morning» (ready-made) → «Start routine».
 7. In the child's window tap «Já terminei!». In the parent's window review with «Review and start the next».
-8. Points: open an entry, correct it, delete it; Settings → «Check balances» audits the ledger.
-9. Settings → «Export the family data» to keep a copy.
+8. Points: open an entry, correct it, delete it; Settings → Data → «Check balances» audits the ledger.
+9. Settings → Data → «Export the family data» to keep a copy.
 
 `npm run e2e` performs steps 3 to 8 automatically and saves screenshots.
 

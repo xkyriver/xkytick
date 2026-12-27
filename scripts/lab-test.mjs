@@ -427,7 +427,7 @@ const layoutPart = (build) =>
 
       await Promise.all([
         visit(phone, 'child', [['/', 'Olá,'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/theme', 'Dinossauros'], ['/exchange', 'Cada ponto vale'], ['/settings', 'XkyTick 0.']]),
-        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Lab phone']]),
+        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Lab phone'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
       ])
 
       // A confirmation also leaves by itself, on the same screen.
@@ -738,7 +738,7 @@ const exchangePart = (build) =>
       await shot(phone, 'closed')
 
       // The parent opens today and changes the rate, on the settings screen.
-      await desk.evaluate(() => (location.hash = '#/settings'))
+      await desk.evaluate(() => (location.hash = '#/settings/exchange'))
       const box = desk.locator('section', { has: desk.getByRole('heading', { name: 'Trocar pontos por tempo' }) })
       await box.getByLabel(names[today]).check()
       await box.getByLabel('Minutos por cada ponto').fill('10')
@@ -824,7 +824,7 @@ const firstPart = (build) =>
             await new Promise((r) => setTimeout(r, 60 * i))
             await route.continue()
           })
-          await page.goto(`${lab.url}/#/settings`)
+          await page.goto(`${lab.url}/#/settings/children`)
           await page.getByRole('button', { name: /Adicionar/ }).click()
           await page.getByLabel('Alcunha').fill('Pip')
           await page.getByRole('button', { name: 'Criar', exact: true }).click()
@@ -835,6 +835,7 @@ const firstPart = (build) =>
           // The version on screen is the one in package.json, with its news in the parent's language.
           const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
           await page.setViewportSize({ width: 390, height: 844 })
+          await page.evaluate(() => (location.hash = '#/settings/version'))
           await page.getByText(`XkyTick ${version}`).waitFor()
           await page.locator('summary', { hasText: 'Novidades' }).click()
           await page.getByRole('heading', { name: new RegExp(`^${version.replaceAll('.', '\\.')} · \\d+`) }).waitFor()
@@ -987,7 +988,88 @@ const organisePart = (build) =>
     }
   })
 
-const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, child: childPart, exchange: exchangePart, first: firstPart }
+const settingsPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('settings: a short list that says how each thing is, one screen for each')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { childId } = await pairChild(parent, lab.url, 'Ivo', 5)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+      await signedInAs(ctx, lab, parent)
+      const page = await ctx.newPage()
+      page.setDefaultTimeout(8000)
+      const errors = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      const shot = (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/set-${n}.png`, fullPage: true }) : null)
+      const line = (name) => page.getByRole('link', { name })
+      const back = page.getByRole('link', { name: '‹ Definições' })
+      await page.goto(`${lab.url}/#/settings`)
+      await line(/Aparelhos/).waitFor()
+      await shot('list')
+      const height = await page.evaluate(() => document.documentElement.scrollHeight)
+      assert.ok(height <= 812 * 1.35, `the list is ${height} px tall`)
+      assert.equal(await page.getByRole('radio').count() + (await page.getByRole('checkbox').count()), 0, 'forms are still in the list')
+      for (const [name, value] of [[/Filhos/, 'Ivo'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
+        assert.ok((await line(name).textContent()).includes(value), `${name} does not say ${value}`)
+
+      step('a change shows in the list; the phone’s Back leaves one screen at a time')
+      await line(/Pontos ao longo/).tap()
+      await page.getByLabel('Reiniciar todas as semanas').tap()
+      await parent.cmd({ type: 'adjust', childId, delta: 1, note: '' }) // the family changes while the form is open
+      await page.waitForTimeout(700)
+      assert.ok(await page.getByLabel('Reiniciar todas as semanas').isChecked(), 'an update of the family undid the choice')
+      await page.getByRole('button', { name: 'Guardar', exact: true }).tap()
+      await page.getByText('Guardado.').waitFor()
+      await shot('points')
+      await page.goBack()
+      await page.getByText('Reiniciar todas as semanas').waitFor()
+      assert.equal(await page.getByText('Guardado.').count(), 0, 'the confirmation followed to the list')
+      await line(/Lembretes/).tap()
+      await back.tap()
+      await page.waitForFunction(() => document.activeElement?.id === 'set-reminders')
+
+      step('pairing: the code leaves once used, and the confirmation is in sight on every screen')
+      await line(/Filhos/).tap()
+      await page.getByRole('button', { name: 'Emparelhar aparelho' }).tap()
+      const code = (await page.locator('.code').textContent()).replace(/\s/g, '')
+      await shot('pair')
+      const tablet = client(lab.url)
+      assert.equal((await tablet.call('POST', '/api/pair', { code, label: 'Lab tablet', lang: 'pt-PT' })).status, 200)
+      await page.getByText('Lab tablet', { exact: false }).first().waitFor()
+      await page.locator('.code').waitFor({ state: 'detached' })
+      await back.tap()
+      await line(/À espera da tua confirmação/).waitFor()
+      assert.equal(await page.getByText('Lab tablet').count(), 1, 'the confirmation is asked twice')
+      await shot('pending')
+      await page.locator('.settings').getByRole('button', { name: 'Confirmar', exact: true }).tap()
+      await line(/3 aparelhos/).waitFor()
+
+      step('language and time zone change in the list')
+      await page.getByLabel('Fuso horário', { exact: true }).selectOption('Atlantic/Azores')
+      await until('the zone kept', async () => (await parent.read('/api/state')).settings.zone === 'Atlantic/Azores')
+      await page.getByLabel('Idioma', { exact: true }).selectOption('en-US')
+      await page.getByRole('link', { name: /Devices/ }).waitFor()
+      await page.getByLabel('Language', { exact: true }).selectOption('pt-PT')
+      await line(/Aparelhos/).tap()
+      await page.getByText('Lab tablet').waitFor()
+      await shot('devices')
+
+      const wide = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
+      await signedInAs(wide, lab, parent)
+      const desk = await wide.newPage()
+      await desk.goto(`${lab.url}/#/settings`)
+      await desk.getByRole('link', { name: /Aparelhos/ }).waitFor()
+      await shot('desk', desk)
+      assert.deepEqual(errors, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

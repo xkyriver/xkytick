@@ -41,7 +41,7 @@ try {
   await parent.getByRole('heading', { name: 'Welcome' }).waitFor()
 
   step('parent creates the profile "Pip"')
-  await parent.getByRole('button', { name: 'Go to settings' }).click()
+  await parent.getByRole('button', { name: 'Create profile' }).click()
   await parent.getByRole('button', { name: /Add child/ }).click()
   await parent.getByLabel('Nickname').fill('Pip')
   await parent.getByLabel('Starting points').fill('5')

@@ -2,10 +2,11 @@
   import { onMount } from 'svelte'
   import { command } from '../../lib/api'
   import { app, refresh } from '../../lib/store.svelte'
-  import { t, i18n, setLang } from '../../lib/i18n/index.svelte'
-  import { LANGS, type Lang } from '../../lib/protocol'
+  import { t } from '../../lib/i18n/index.svelte'
   import { currentSubscription, disablePush, enablePush, permission, playTune, pushSupport, stopTune, unlockSound } from '../../lib/device'
+  import Language from './Language.svelte'
 
+  /** `compact` is the child's screen, where the language has no place of its own. */
   let { compact = false }: { compact?: boolean } = $props()
 
   let support = $state(pushSupport())
@@ -74,12 +75,6 @@
     await command({ type: 'soundTested' }).catch(() => undefined)
     await refresh()
   }
-
-  async function changeLang(l: Lang) {
-    setLang(l)
-    await command({ type: 'setLang', lang: l }).catch(() => undefined)
-    await refresh()
-  }
 </script>
 
 <section class="card stack" aria-labelledby="alerts-h">
@@ -120,8 +115,8 @@
   </div>
   <p class="small muted">{t('With the screen locked, the phone uses its normal notification sound. Silent mode and Focus can hide it.')}</p>
   {#if message}<p class="small" role="status">{message}</p>{/if}
-  <label for="lang">{t('Language on this device')}</label>
-  <select id="lang" value={i18n.lang} onchange={(e) => changeLang((e.currentTarget as HTMLSelectElement).value as Lang)}>
-    {#each LANGS as l (l)}<option value={l}>{l === 'pt-PT' ? 'Português (Portugal)' : 'English (US)'}</option>{/each}
-  </select>
+  {#if compact}
+    <label for="lang">{t('Language on this device')}</label>
+    <Language />
+  {/if}
 </section>

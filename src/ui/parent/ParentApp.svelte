@@ -31,6 +31,7 @@
     if (s.children.length && !s.children.some((c) => c.id === selection.childId)) selection.childId = s.children[0].id
   })
 
+  const inSettings = $derived(route.path === '/settings' || route.path.startsWith('/settings/'))
   const tabs = $derived([
     ['/', t('Today')],
     ['/library', t('Library')],
@@ -79,7 +80,7 @@
   </div>
   <nav class="page tabs" aria-label={t('Sections')}>
     {#each tabs as [path, label] (path)}
-      <a href="#{path}" aria-current={route.path === path ? 'page' : undefined}>{label}</a>
+      <a href="#{path}" aria-current={route.path === path || (inSettings && path === '/settings') ? 'page' : undefined}>{label}</a>
     {/each}
   </nav>
 </header>
@@ -87,7 +88,8 @@
 <main class="page">
   {#if !app.online}<p class="banner small" role="status">{t('No connection. Changes are not possible until the connection returns; nothing is saved silently for later.')}</p>{/if}
 
-  {#each s.notices as n (n.id)}
+  <!-- The settings already ask for the confirmation themselves. -->
+  {#each s.notices.filter((n) => !(inSettings && n.kind === 'devicePending')) as n (n.id)}
     <div class="banner spread small" role="status">
       <span>{noticeText(n)} <span class="muted">{timeOfDay(n.at, s.settings.zone)}</span></span>
       <span class="row">
@@ -99,7 +101,7 @@
     </div>
   {/each}
 
-  {#if s.children.length > 1 && route.path !== '/settings' && route.path !== '/library'}
+  {#if s.children.length > 1 && !inSettings && route.path !== '/library'}
     <div class="row" role="radiogroup" aria-label={t('Child')} style="margin-bottom: 1rem">
       {#each s.children as c (c.id)}
         <button role="radio" aria-checked={selection.childId === c.id} class={{ primary: selection.childId === c.id }} onclick={() => chooseChild(c.id)}>{c.avatar} {c.nickname}</button>
@@ -111,12 +113,12 @@
        open editor, confirmation or draft carries over to another profile.
        Settings and Library belong to the family: they stay as they are, so creating
        the first profile (which selects it) does not wipe its own confirmation. -->
-  {#key route.path === '/settings' || route.path === '/library' ? null : selection.childId}
-  {#if s.children.length === 0 && route.path !== '/settings'}
+  {#key inSettings || route.path === '/library' ? null : selection.childId}
+  {#if s.children.length === 0 && !inSettings}
     <div class="card stack">
       <h1>{t('Welcome')}</h1>
       <p>{t('Create the child’s profile and pair their device to begin.')}</p>
-      <button class="primary" onclick={() => go('/settings')}>{t('Go to settings')}</button>
+      <button class="primary" onclick={() => go('/settings/children')}>{t('Create profile')}</button>
     </div>
   {:else if route.path === '/library'}
     <Library />
@@ -127,7 +129,7 @@
   {:else if route.path === '/progress' && selection.childId}
     <h1>{t('Progress')}</h1>
     <Progress childId={selection.childId} forChild={false} />
-  {:else if route.path === '/settings'}
+  {:else if inSettings}
     <Settings />
   {:else}
     <Today />

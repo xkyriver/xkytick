@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-27',
+    news: {
+      'pt-PT': ['Definições arrumadas: uma lista curta que mostra como está cada coisa, com um ecrã para cada assunto.'],
+      'en-US': ['Tidier Settings: a short list showing how each thing is set, with one screen for each subject.'],
+    },
+  },
+  {
     version: '0.4.0',
     date: '2026-12-27',
     news: {
