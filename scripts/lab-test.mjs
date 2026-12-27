@@ -847,7 +847,147 @@ const firstPart = (build) =>
     }
   })
 
-const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, child: childPart, exchange: exchangePart, first: firstPart }
+const organisePart = (build) =>
+  part(build, 1, async (lab) => {
+    step('the parent orders saved tasks and keeps them in groups, by finger and by buttons')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child } = await pairChild(parent, lab.url, 'Ivo', 5)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const state = () => parent.read('/api/state')
+      for (const x of (await state()).templates) await parent.cmd({ type: 'archiveTemplate', id: x.id })
+      for (const x of (await state()).routines) await parent.cmd({ type: 'archiveRoutine', id: x.id })
+      const icons = { 'Arrumar brinquedos': '🧸', 'Dar comida ao gato': '🐈', 'Fazer a cama': '🛏️', 'Fazer os trabalhos de casa': '📚', 'Lavar os dentes': '🪥', 'Ler um livro': '📖', 'Pôr a mesa': '🍽️', 'Preparar a mochila': '🎒', 'Tomar banho': '🛁', 'Vestir': '👕' }
+      for (const [name, icon] of Object.entries(icons)) await parent.cmd({ type: 'saveTemplate', name, icon, durationMs: 300_000, value: 1 })
+      await parent.cmd({ type: 'saveRoutine', name: 'Manhã de escola', steps: [{ name: 'Vestir', icon: '👕', durationMs: 300_000, value: 1 }] })
+
+      const phone = { locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
+      const ctx = await browser.newContext(phone)
+      await signedInAs(ctx, lab, parent)
+      const page = await ctx.newPage()
+      page.setDefaultTimeout(8000)
+      const errors = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(lab.url)
+      const button = (name) => page.getByRole('button', { name })
+      const shot = (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/organise-${n}.png` }) : null)
+      const fits = async (what) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what} is wider than the phone`)
+      const order = () => page.locator('[data-row]').evaluateAll((all) => all.map((e) => e.querySelector('input')?.value ?? e.querySelector('.name').textContent.replace(/^\S+ /, '')))
+      const startList = () => page.locator('.starts .start').evaluateAll((all) => all.map((e) => e.querySelector('span').textContent.replace(/^[▶▸▾] /, '')))
+      await button(/▶ 👕 Vestir/).waitFor()
+      const before = await startList()
+      assert.equal(before[0], 'Manhã de escola')
+
+      await button(/Organizar/).tap()
+      await page.getByRole('heading', { name: 'Organizar tarefas' }).waitFor()
+      await fits('the organise screen')
+
+      // A finger drags the last row, held near the top edge until the page scrolls to the first.
+      const cdp = await ctx.newCDPSession(page)
+      const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }] })
+      const handle = async (i) => {
+        const h = page.locator('[data-row]').nth(i).locator('.handle')
+        await h.scrollIntoViewIfNeeded()
+        const b = await h.boundingBox()
+        return [b.x + b.width / 2, b.y + b.height / 2]
+      }
+      const last = (await order()).length - 1
+      let [x, y] = await handle(last)
+      await touch('touchStart', x, y)
+      for (let k = 1; k <= 8; k++) await touch('touchMove', x, y + ((130 - y) * k) / 8)
+      await until('the page scrolled along', async () => (await page.locator('[data-row]').first().boundingBox()).y > 130)
+      await shot('drag')
+      const top = await page.locator('[data-row]').first().boundingBox()
+      await touch('touchMove', x, top.y + 2)
+      await touch('touchEnd')
+      assert.equal((await order())[0], 'Vestir')
+
+      // A drag the system interrupts changes nothing.
+      const kept = await order()
+      ;[x, y] = await handle(0)
+      await touch('touchStart', x, y)
+      await touch('touchMove', x, y + 150)
+      await touch('touchCancel')
+      assert.deepEqual(await order(), kept)
+
+      step('groups: created, filled, moved whole; nothing is kept without a name')
+      await button(/Novo grupo/).tap()
+      assert.ok(await button('Guardar', { exact: true }).isDisabled(), 'a group without a name could be saved')
+      await page.keyboard.type('Escola')
+      await button(/Novo grupo/).tap()
+      await page.keyboard.type('Casa')
+      const into = async (name, group) => {
+        await page.locator('.name', { hasText: name }).tap()
+        await page.getByLabel('Grupo', { exact: true }).selectOption({ label: group })
+        await page.locator('.name', { hasText: name }).tap()
+      }
+      for (const n of ['Preparar a mochila', 'Fazer os trabalhos de casa', 'Manhã de escola']) await into(n, 'Escola')
+      for (const n of ['Pôr a mesa', 'Fazer a cama', 'Arrumar brinquedos']) await into(n, 'Casa')
+      await button('Opções de Casa').tap()
+      await button('Subir').tap()
+      await page.locator('.name', { hasText: 'Fazer a cama' }).tap()
+      await button('Subir').tap()
+      await shot('groups')
+      await fits('the groups')
+      const want = ['Vestir', 'Dar comida ao gato', 'Lavar os dentes', 'Ler um livro', 'Tomar banho', 'Casa', 'Fazer a cama', 'Pôr a mesa', 'Arrumar brinquedos', 'Escola', 'Preparar a mochila', 'Fazer os trabalhos de casa', 'Manhã de escola']
+      assert.deepEqual(await order(), want)
+      assert.equal((await state()).settings.shelf.rev, 0, 'something was kept before Save')
+      await button('Guardar', { exact: true }).tap()
+
+      step('the start list shows it, opens groups, remembers them, and still starts with one tap')
+      await button(/Organizar/).waitFor()
+      assert.deepEqual(await startList(), ['👕 Vestir', '🐈 Dar comida ao gato', '🪥 Lavar os dentes', '📖 Ler um livro', '🛁 Tomar banho'])
+      await shot('closed')
+      await button(/Escola/).tap()
+      await button(/▶ 📚/).waitFor()
+      await page.reload()
+      await button(/▶ 📚/).waitFor()
+      assert.equal(await button(/▶ 🛏️/).count(), 0, 'a closed group opened by itself')
+      await shot('open')
+      await fits('the grouped start list')
+      const other = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
+      await signedInAs(other, lab, parent)
+      const desk = await other.newPage()
+      await desk.goto(lab.url)
+      await desk.getByRole('button', { name: /Casa/ }).click()
+      await desk.getByRole('button', { name: /▶ 🛏️/ }).waitFor()
+
+      step('a change made meanwhile on another device is not overwritten')
+      await button(/Organizar/).tap()
+      await desk.getByRole('button', { name: /Organizar/ }).click()
+      const from = await desk.locator('[data-row] .handle').nth(4).boundingBox()
+      const to = await desk.locator('[data-row]').first().boundingBox()
+      await desk.mouse.move(from.x + 10, from.y + 10)
+      await desk.mouse.down()
+      await desk.mouse.move(from.x + 10, to.y + 2, { steps: 5 })
+      await shot('desk', desk)
+      await desk.mouse.up()
+      await desk.getByRole('button', { name: 'Guardar', exact: true }).click()
+      await desk.getByRole('button', { name: /Organizar/ }).waitFor()
+      await button('Opções de Casa').tap()
+      await button('Desfazer grupo').tap()
+      await button('Guardar', { exact: true }).tap()
+      await page.getByText('A ordem foi alterada noutro aparelho', { exact: false }).waitFor()
+      assert.equal((await order())[0], 'Tomar banho')
+      await button('Opções de Casa').tap()
+      await button('Desfazer grupo').tap()
+      await button('Guardar', { exact: true }).tap()
+      await button(/Organizar/).waitFor()
+      const s = await state()
+      assert.deepEqual([s.templates.length, s.settings.shelf.groups.map((g) => g.name)], [10, ['Escola']], 'undoing a group lost something')
+
+      await button(/▶ 📚/).tap()
+      await until('the task from a group running', async () => (await state()).children[0].active?.state === 'running')
+      assert.ok(!JSON.stringify(await child.read('/api/state')).includes('Escola'), 'the child received the groups')
+      assert.deepEqual(errors, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

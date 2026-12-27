@@ -39,6 +39,8 @@ export function errorText(e: unknown): string {
       return t('The duration must be between 10 seconds and 24 hours.')
     case 'valueInvalid':
       return t('Invalid number of points.')
+    case 'shelfChanged':
+      return t('The order was changed on another device in the meantime. The list now shows it: make your changes again.')
     case 'nameInvalid':
       return t('Write a name (up to 60 characters).')
     case 'minutesInvalid':

@@ -11,6 +11,7 @@ Modelo lógico proposto para SQLite dentro do objeto de cada família. Os nomes 
 | Convite | Criança, resumo do segredo, expiração, tentativas, consumo, confirmação do pai | Consumo atómico de um único uso |
 | Modelo | Nome, ícone, duração, valor, versão, arquivado | Alterar ou apagar o modelo não altera tarefas anteriores |
 | Rotina e etapas | Ordem única por rotina, referência e cópia dos parâmetros, execução da rotina, posição | Cada etapa arranca no máximo uma vez por execução |
+| Arrumação | Dentro das definições da família: revisão, entradas soltas por ordem e grupos com nome e entradas por ordem | Só organiza o ecrã do pai. Uma revisão antiga é recusada. Entradas apagadas são ignoradas e as novas ficam soltas |
 | Agenda | Destinatário, data local, zona, instante resolvido, tarefa ou rotina, estado | Uma ocorrência consumida não volta a iniciar |
 | Tarefa atribuída | Criança, origem, cópia de nome, ícone, duração inicial e atual, valor, estado, versão, tentativa | Uma única tarefa em curso, pausada ou pendente por criança, com índice único parcial |
 | Tentativa e segmentos | Início e fim de cada período ativo, causa da paragem, revisão de prazo, declaração, hora de receção, confiança da hora | Nunca somar pausas. Só a tentativa atual pode ser declarada. Conservar anteriores como reiniciadas |

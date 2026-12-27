@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.4.0',
+    date: '2026-12-27',
+    news: {
+      'pt-PT': ['Em «Hoje», o botão «Organizar» deixa ordenar tarefas e rotinas e juntá-las em grupos que abrem e fecham.'],
+      'en-US': ['In Today, the Organise button lets you order tasks and routines and keep them in groups that open and close.'],
+    },
+  },
+  {
     version: '0.3.0',
     date: '2026-12-27',
     news: {

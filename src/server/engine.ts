@@ -38,6 +38,7 @@ import type {
 } from '../lib/protocol'
 import { missingStarters } from '../lib/starters'
 import { DomainError, one, type Db, type SqlValue } from './db'
+import { EMPTY_SHELF } from '../lib/shelf'
 import { migrate } from './schema'
 
 // ── Constants ───────────────────────────────────────────────────────────────
@@ -84,6 +85,7 @@ const DEFAULT_SETTINGS: Settings = {
   warn30: true,
   policy: { mode: 'permanent', base: 0, weekStart: 1 },
   exchange: { enabled: true, minutesPerPoint: 5, days: [6, 7] },
+  shelf: EMPTY_SHELF,
 }
 
 // ── Row types ───────────────────────────────────────────────────────────────
@@ -557,6 +559,8 @@ export class Engine {
         return this.voidExchange(cmd)
       case 'addStarters':
         return this.addStarters(actor)
+      case 'setShelf':
+        return this.setShelf(cmd)
       case 'resetNow':
         return this.resetNow(cmd.childId)
       case 'saveTemplate':
@@ -947,6 +951,28 @@ export class Engine {
     for (const x of add.tasks) this.saveTemplate({ type: 'saveTemplate', name: x.name, icon: x.icon, durationMs: x.durationMs, value: x.value })
     for (const r of add.routines) this.saveRoutine({ type: 'saveRoutine', ...r })
     return { added: add.tasks.length + add.routines.length }
+  }
+
+  /** Order and groups of the library. Names of entries that do not exist, or come twice, are dropped. */
+  private setShelf(cmd: Extract<Command, { type: 'setShelf' }>): null {
+    const s = this.settings()
+    if (cmd.rev !== s.shelf.rev) throw new DomainError('shelfChanged')
+    if (!Array.isArray(cmd.loose) || !Array.isArray(cmd.groups) || cmd.groups.length > 50) throw new DomainError('badRequest')
+    const ids = (table: string) => this.db.all<{ id: string }>(`SELECT id FROM ${table} WHERE archived_at IS NULL`).map((r) => r.id)
+    const free = new Set([...ids('templates').map((id) => `task:${id}`), ...ids('routines').map((id) => `routine:${id}`)])
+    const take = (refs: unknown): string[] => {
+      if (!Array.isArray(refs)) throw new DomainError('badRequest')
+      return refs.filter((r) => free.delete(r))
+    }
+    const loose = take(cmd.loose)
+    const groups = cmd.groups.map((g) => {
+      if (typeof g?.id !== 'string' || !/^[\w-]{1,40}$/.test(g.id)) throw new DomainError('badRequest')
+      return { id: g.id, name: text(g.name, 40, 'nameInvalid'), items: take(g.items) }
+    })
+    if (new Set(groups.map((g) => g.id)).size !== groups.length) throw new DomainError('badRequest')
+    s.shelf = { rev: s.shelf.rev + 1, loose, groups }
+    this.setMeta('settings', JSON.stringify(s))
+    return null
   }
 
   private saveTemplate(cmd: Extract<Command, { type: 'saveTemplate' }>): Record<string, unknown> {

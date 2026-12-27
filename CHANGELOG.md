@@ -2,6 +2,12 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.4.0 – 2026-12-27
+
+### Added
+- «Organise» on the parent's Today screen: saved tasks and routines can be put in any order, by dragging or with buttons, and kept in named groups that open and close.
+- The order and the groups are the same on every parent device; which groups are open is remembered on each device.
+
 ## 0.3.0 – 2026-12-27
 
 ### Changed

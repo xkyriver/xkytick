@@ -3,6 +3,19 @@
 // a translation with the same placeholders.
 
 export const PT: Record<string, string> = {
+  "Nothing here yet. Use Organise to put tasks in this group.": "Ainda não há nada aqui. Usa Organizar para pôr tarefas neste grupo.",
+  "Organise": "Organizar",
+  "Organise tasks": "Organizar tarefas",
+  "New group": "Novo grupo",
+  "Group name": "Nome do grupo",
+  "Group": "Grupo",
+  "No group": "Sem grupo",
+  "Undo group": "Desfazer grupo",
+  "Drag {name}": "Arrastar {name}",
+  "Options for {name}": "Opções de {name}",
+  "Give every group a name to save.": "Dá um nome a todos os grupos para guardar.",
+  "Drag by ⠿, or tap a name for more options. What is outside groups stays at the top, always in sight.": "Arrasta por ⠿ ou toca num nome para ver mais opções. O que está fora de grupos fica no topo, sempre à vista.",
+  "The order was changed on another device in the meantime. The list now shows it: make your changes again.": "A ordem foi alterada noutro aparelho entretanto. A lista já a mostra: volta a fazer as tuas alterações.",
   "Version": "Versão",
   "What’s new": "Novidades",
   "Go to the start screen": "Voltar ao início",

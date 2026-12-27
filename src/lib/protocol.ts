@@ -177,12 +177,21 @@ export interface ExchangeView {
   at: number
 }
 
+/** The parent's order and groups for saved tasks and routines (`task:<id>`, `routine:<id>`); see shelf.ts. */
+export interface Shelf {
+  /** Raised on every change: a change made over an older one is refused. */
+  rev: number
+  loose: string[]
+  groups: { id: string; name: string; items: string[] }[]
+}
+
 export interface Settings {
   zone: string
   warn120: boolean
   warn30: boolean
   policy: Policy
   exchange: ExchangeRules
+  shelf: Shelf
 }
 
 export interface InviteView {
@@ -276,6 +285,8 @@ export type Command =
   | { type: 'saveRoutine'; id?: string; name: string; steps: StepParams[] }
   | { type: 'archiveRoutine'; id: string }
   | { type: 'addStarters' }
+  // `rev` is the one the parent saw; another one refuses with `shelfChanged`.
+  | ({ type: 'setShelf' } & Shelf)
   // Starting
   | { type: 'startTask'; childId: string; task: StepParams; saveTemplate?: boolean; updateTemplate?: boolean }
   | { type: 'startRoutine'; childId: string; routineId: string }
