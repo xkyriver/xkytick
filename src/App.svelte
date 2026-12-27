@@ -77,6 +77,7 @@
 
 {#if __APP_QA__}<p class="banner small" style="margin: 0; border-radius: 0; text-align: center">{t('QA: test environment, fictional data only')}</p>{/if}
 <UpdateBanner />
+<div class="turn"><p><span aria-hidden="true">📱</span>{t('Turn the phone upright')}</p></div>
 {#if !app.booted && app.bootRetry}
   <main class="page">
     <p role="status">{t('Cannot reach the server right now. Trying again…')}</p>
@@ -98,3 +99,29 @@
     <button onclick={() => refresh()}>{t('Try again')}</button>
   </main>
 {/if}
+
+<style>
+  /* The manifest keeps an installed Android app upright. iPhone gives web apps no
+     way to do it, so a phone on its side gets this instead of a broken layout.
+     The minimum width leaves out an upright phone with its keyboard open. */
+  .turn {
+    display: none;
+  }
+  @media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) and (pointer: coarse) {
+    .turn {
+      display: grid;
+      place-items: center;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: var(--bg);
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .turn span {
+      display: block;
+      font-size: 3rem;
+    }
+  }
+</style>

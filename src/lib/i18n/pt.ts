@@ -3,6 +3,9 @@
 // a translation with the same placeholders.
 
 export const PT: Record<string, string> = {
+  "Go to the start screen": "Voltar ao início",
+  "The parent will check it.": "O pai vai verificar.",
+  "Turn the phone upright": "Vira o telemóvel ao alto",
   "Portal": "Portal",
   "Eclipse": "Eclipse",
   "Storm": "Tempestade",

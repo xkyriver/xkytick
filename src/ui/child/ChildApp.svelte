@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { app, signOut, signOutProblem } from '../../lib/store.svelte'
   import { route, go } from '../../lib/router.svelte'
   import { t } from '../../lib/i18n/index.svelte'
@@ -17,9 +18,21 @@
 
   const PAGES = ['/history', '/progress', '/exchange', '/settings']
   const s = $derived(app.state as ChildState)
+  const active = $derived(s.child?.active ?? null)
+  const turn = $derived(active ? `${active.id}:${active.attempt}:${active.round}` : '')
+  // Once the child has told the parent there is nothing left to do on the task
+  // card, so they may leave it. A task given back or a new one takes the screen.
+  let left = $state('')
+  const waiting = $derived(active?.state === 'awaiting' && left === turn)
+  let shown = ''
+  $effect(() => {
+    if (active?.state !== 'running' || shown === turn) return
+    shown = turn
+    if (untrack(() => route.path) !== '/') go('/')
+  })
   // The characters show on the overview and while choosing a theme. During a task
   // there is no room for them: one of them sits on the task card (ChildHome).
-  const onStage = $derived(look.theme !== 'plain' && !!s.child && (route.path === '/theme' || (!s.child.active && !PAGES.includes(route.path))))
+  const onStage = $derived(look.theme !== 'plain' && !!s.child && (route.path === '/theme' || ((!active || waiting) && !PAGES.includes(route.path))))
   let confirmLeave = $state(false)
   let leaveProblem = $state<string | null>(null)
   let leaving = $state(false)
@@ -66,7 +79,7 @@
       {#if update.ready}<button onclick={applyUpdate}>{t('Update')}</button>{/if}
     </div>
   {:else}
-    <ChildHome />
+    <ChildHome {waiting} onLeave={() => (left = turn)} onReturn={() => (left = '')} />
   {/if}
 </main>
 </div>

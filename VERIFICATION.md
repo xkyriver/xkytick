@@ -106,7 +106,7 @@ No physical results have been recorded yet. The installation is published (64be6
 
 For each cell record the OS version, silent mode and Focus state, the time sent, the time shown and the sound heard. Repeat with permissions refused and with Focus on.
 
-Known platform limits, not defects: on iPhone, alerts only work in the app added to the Home Screen; with the screen locked the phone plays its own notification sound, not the app's tune; the screen wake lock only holds while the app is open in the foreground.
+Known platform limits, not defects: iPhone does not let a web app stop the screen from rotating, so the app shows a notice instead; on iPhone, alerts only work in the app added to the Home Screen; with the screen locked the phone plays its own notification sound, not the app's tune; the screen wake lock only holds while the app is open in the foreground.
 
 ## How to reproduce a full routine
 

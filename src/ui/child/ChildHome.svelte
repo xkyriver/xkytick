@@ -11,6 +11,9 @@
   import Mascot from './theme/Mascot.svelte'
   import Overview from './Overview.svelte'
 
+  /** `waiting`: the child left the card of a task the parent has yet to check. */
+  let { waiting, onLeave, onReturn }: { waiting: boolean; onLeave: () => void; onReturn: () => void } = $props()
+
   const s = $derived(app.state as ChildState)
   const c = $derived(s.child!)
   const task = $derived(c.active)
@@ -129,7 +132,7 @@
 {#if !app.online}<p class="banner small" role="status">{t('No connection. The time keeps counting on the server.')}</p>{/if}
 {#if staleTap}<p class="banner small" role="status">{t('The task changed in the meantime, so your tap was not used. Ask the parent.')}</p>{/if}
 
-{#if task && v}
+{#if task && v && !waiting}
   <div class="top">
     <Mascot mood={showing === 'awaiting' ? 'happy' : 'hello'} size={76} />
     <p class="points balance">★ <strong class="num">{c.balance}</strong> {t('points')}</p>
@@ -170,6 +173,7 @@
       <p class="label">✓ {t('You told the parent')}</p>
       {#if task.frozenAt}<p class="muted">{t('At {time}, after {a} of {b}', { time: timeOfDay(task.frozenAt, zone), a: fmt(v.T), b: fmt(v.D) })}</p>{/if}
       <p class="muted small">{t('No need to tap again. The parent will check.')}</p>
+      <button class="primary home" onclick={onLeave}>{t('Go to the start screen')}</button>
     {/if}
 
     {#if (showing === 'running' || showing === 'late') && !localTap}
@@ -177,7 +181,7 @@
     {/if}
   </section>
 {:else}
-  <Overview />
+  <Overview waiting={waiting ? task : null} {onReturn} />
 {/if}
 
 <style>
@@ -275,6 +279,13 @@
     display: block;
     height: 100%;
     background: currentColor;
+  }
+  .home {
+    margin-top: 0.6rem;
+    min-height: 56px;
+    width: 100%;
+    max-width: 420px;
+    font-size: 1.15rem;
   }
   .done {
     margin-top: 1rem;

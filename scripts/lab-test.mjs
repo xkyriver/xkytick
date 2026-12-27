@@ -588,6 +588,31 @@ const childPart = (build) =>
       assert.deepEqual(new Set(sizes).size, 1, `routine steps differ in height: ${sizes}`)
       assert.ok((await button('Já terminei!').evaluate((e) => e.getBoundingClientRect().bottom)) <= 734, 'the button to finish is below the first screen')
       await shot('task')
+
+      // After telling the parent the child may leave the card, look around and come back.
+      const home = () => button('Voltar ao início')
+      assert.equal(await home().count(), 0, 'a running task can be left')
+      await button('Já terminei!').click()
+      await home().click()
+      await page.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await page.locator('.stage').waitFor()
+      const low = await page.locator('.doors').evaluate((e) => e.getBoundingClientRect().bottom)
+      assert.ok(low <= 734, `the overview with a task to check needs scrolling on an iPhone X (${Math.round(low)} px)`)
+      await shot('waiting')
+      await button(/Lavar os dentes.*O pai vai verificar/).click()
+      await home().waitFor()
+      await shot('told')
+      await home().click()
+      await button('Histórico').click()
+      await page.getByRole('heading', { name: 'Histórico' }).waitFor()
+      // Given back while the child is on another screen: the task takes the screen again.
+      const back = (await parent.read('/api/state')).children[0].active
+      await parent.cmd({ type: 'returnTask', taskId: back.id, version: back.version })
+      await button('Já terminei!').waitFor()
+      await button('Já terminei!').click()
+      await home().click()
+      await page.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+
       await review('approve', 2, 'Muito bem!')
       await page.getByText('Boa, muito bem!').waitFor()
       await page.getByText('+2', { exact: true }).waitFor()
@@ -644,6 +669,31 @@ const childPart = (build) =>
         await page.getByText('Feitas hoje: 2').waitFor()
         await shot('dark')
       }
+      // On a phone: no zoom by pinch, and only the notice when on its side.
+      const phone = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+      await signedInAs(phone, lab, child)
+      const touch = await phone.newPage()
+      await touch.goto(lab.url)
+      await touch.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      const cdp = await phone.newCDPSession(touch)
+      const fingers = (k) => [{ x: 180 - k, y: 400, id: 0 }, { x: 190 + k, y: 400, id: 1 }]
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) })
+      for (let k = 30; k <= 150; k += 10) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(k) })
+        await touch.waitForTimeout(16)
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await touch.waitForTimeout(300)
+      assert.equal(await touch.evaluate(() => visualViewport.scale), 1, 'the page can be zoomed')
+      const notice = touch.getByText('Vira o telemóvel ao alto')
+      assert.equal(await notice.isVisible(), false)
+      await touch.setViewportSize({ width: 812, height: 375 })
+      await notice.waitFor()
+      if (process.env.LAB_SHOTS) await touch.screenshot({ path: `${process.env.LAB_SHOTS}/c-side.png` })
+      await touch.setViewportSize({ width: 412, height: 400 })
+      assert.equal(await notice.isVisible(), false, 'an open keyboard is taken for a phone on its side')
+      await phone.close()
+
       await button('Avisos').click()
       await page.getByText(/XkyTick \d+\.\d+\.\d+ \(.+\)/).waitFor()
       assert.deepEqual(wrong, [])

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The child's start screen when no task is open: who they are, what comes
+  // The child's start screen when no task needs them: who they are, what comes
   // next, what was done today and the last result. One glance, no scrolling.
   import { app } from '../../lib/store.svelte'
   import { clock } from '../../lib/clock.svelte'
@@ -13,6 +13,9 @@
   import { isFresh, moodAfter } from '../../lib/mood'
   import { look } from '../../lib/theme.svelte'
   import Mascot from './theme/Mascot.svelte'
+
+  /** A finished task the parent has yet to check; pressing it shows its card again. */
+  let { waiting, onReturn }: { waiting: { icon: string; name: string } | null; onReturn: () => void } = $props()
 
   const s = $derived(app.state as ChildState)
   const c = $derived(s.child!)
@@ -29,12 +32,12 @@
   const todays = $derived(done.filter((r) => r.decision !== 'void' && localDate(r.completedAt, zone) === today).reverse())
 
   const last = $derived(c.lastResult)
-  const fresh = $derived(isFresh(last, clock.now))
+  const fresh = $derived(!waiting && isFresh(last, clock.now))
   const lateSeconds = $derived(last ? Math.max(0, Math.round((last.activeMs - last.durationMs) / 1000)) : 0)
 
-  const mood = $derived(moodAfter(last, clock.now))
+  const mood = $derived(waiting ? 'hello' : moodAfter(last, clock.now))
   const says = $derived(
-    !fresh || !last ? t('No task right now') : last.decision === 'approve' ? t('Well done!') : last.decision === 'reject' ? t('The next one is a new chance.') : t('All good. Nothing changed.'),
+    waiting ? t('You told the parent') : !fresh || !last ? t('No task right now') : last.decision === 'approve' ? t('Well done!') : last.decision === 'reject' ? t('The next one is a new chance.') : t('All good. Nothing changed.'),
   )
   const next = $derived(c.ready[0] ?? null)
   const rules = $derived(s.settings.exchange)
@@ -70,6 +73,14 @@
   <p class="balance">★ <strong class="num">{c.balance}</strong> <span>{t('points')}</span></p>
 </section>
 
+{#if waiting}
+  <button class="card line wide" onclick={onReturn}>
+    <span class="pic" aria-hidden="true">{waiting.icon}</span>
+    <span class="what"><strong>{waiting.name}</strong><span>⏳ {t('The parent will check it.')}</span></span>
+    <span class="end" aria-hidden="true">›</span>
+  </button>
+{/if}
+
 {#if fresh && last}
   <section class="card result {last.decision === 'approve' ? 'good' : ''}" aria-labelledby="res-h">
     <h2 id="res-h">{last.icon} {last.name}{#if last.decision === 'approve'}<span class="party" aria-hidden="true">🎉</span>{/if}</h2>
@@ -100,7 +111,7 @@
 </div>
 </section>
 
-{#if last && !fresh && last.decision !== 'void'}
+{#if last && !fresh && !waiting && last.decision !== 'void'}
   <section class="card line">
     <span class="pic" aria-hidden="true">{last.icon}</span>
     <div><h2>{t('Last task')}</h2><p>{last.name}</p></div>
@@ -109,7 +120,7 @@
 {/if}
 
 {#if rules.enabled}
-  <button class="card line exchange" onclick={() => go('/exchange')}>
+  <button class="card line wide" onclick={() => go('/exchange')}>
     <span class="pic" aria-hidden="true">🎁</span>
     <span class="what">
       <strong>{t('Exchange points for time')}</strong>
@@ -237,7 +248,7 @@
     font-size: 1.35rem;
     line-height: 1.2;
   }
-  .exchange {
+  .wide {
     width: 100%;
     justify-content: flex-start;
     text-align: left;
