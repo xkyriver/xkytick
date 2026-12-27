@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0f5c4c"/>
-  <rect x="226" y="58" width="60" height="44" rx="14" fill="#f6f4ee"/>
-  <circle cx="256" cy="286" r="166" fill="none" stroke="#f6f4ee" stroke-width="36"/>
-  <path d="M256 286 L256 178 A108 108 0 0 1 349.5 232 Z" fill="#f2b632"/>
-  <path d="M190 292 l46 46 l92 -100" fill="none" stroke="#f6f4ee" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#1b2a6b"/><stop offset="1" stop-color="#7a3fd0"/></linearGradient></defs><rect id="sky" width="512" height="512" rx="112" fill="url(#g)"/>
+<g id="art">
+<g fill="#fff"><circle cx="90" cy="120" r="9"/><circle cx="150" cy="70" r="6"/><circle cx="70" cy="250" r="6"/><circle cx="438" cy="330" r="8"/><circle cx="400" cy="430" r="6"/><circle cx="300" cy="450" r="7"/></g><path d="M112 176 l8 18 l18 8 l-18 8 l-8 18 l-8 -18 l-18 -8 l18 -8 z" fill="#ffd23f"/>
+<g transform="rotate(38 256 256)">
+<path d="M206 384 Q216 476 256 500 Q296 476 306 384 Z" fill="#ff8a2b"/><path d="M228 384 Q234 438 256 458 Q278 438 284 384 Z" fill="#ffe066"/>
+<path d="M176 268 Q104 306 112 400 L190 362 Z M336 268 Q408 306 400 400 L322 362 Z" fill="#ff4f64"/>
+<path d="M256 34 C334 96 356 188 350 270 Q346 340 316 388 H196 Q166 340 162 270 C156 188 178 96 256 34" fill="#fff"/>
+<path d="M256 34 C294 64 318 102 333 144 H179 C194 102 218 64 256 34" fill="#ff4f64"/><path d="M190 366 H322 L312 392 H200 Z" fill="#c9d3ea"/>
+<circle cx="256" cy="246" r="72" fill="#2bc4d8"/><circle cx="256" cy="246" r="54" fill="#fffdf4"/></g>
+<path d="M238 248 L258 269 L292 226" fill="none" stroke="#1b2a6b" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
 </svg>

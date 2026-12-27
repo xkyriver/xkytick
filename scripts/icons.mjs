@@ -8,22 +8,21 @@ const svg = await readFile(new URL('../public/icon.svg', import.meta.url), 'utf8
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
 const page = await browser.newPage()
 
-async function render(file, size, { pad = 0, bg = 'transparent' } = {}) {
+/** `square`: the sky fills the corners; `art`: size of the drawing within it. */
+async function render(file, size, { square = false, art = 1 } = {}) {
+  let picture = svg.replace('<svg ', `<svg width="${size}" height="${size}" `)
+  if (square) picture = picture.replace('rx="112"', '')
+  picture = picture.replace('<g id="art">', `<g transform="translate(256 256) scale(${art}) translate(-256 -256)">`)
   await page.setViewportSize({ width: size, height: size })
-  const inner = size - pad * 2
-  await page.setContent(
-    `<html><body style="margin:0;background:${bg};width:${size}px;height:${size}px;display:grid;place-items:center">` +
-      `<div style="width:${inner}px;height:${inner}px">${svg.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></body></html>`,
-  )
-  const png = await page.screenshot({ omitBackground: bg === 'transparent', clip: { x: 0, y: 0, width: size, height: size } })
-  await writeFile(new URL(`../public/${file}`, import.meta.url), png)
+  await page.setContent(`<html><body style="margin:0">${picture.replace('<svg ', '<svg style="display:block" ')}</body></html>`)
+  await writeFile(new URL(`../public/${file}`, import.meta.url), await page.screenshot({ omitBackground: !square }))
   console.log(file, size)
 }
 
 await render('icon-192.png', 192)
 await render('icon-512.png', 512)
-// Maskable: full-bleed background, artwork inside the 80% safe zone.
-await render('icon-maskable-512.png', 512, { pad: 52, bg: '#0f5c4c' })
+// Maskable: Android may cut it to a circle, so the drawing stays inside the 80% safe zone.
+await render('icon-maskable-512.png', 512, { square: true, art: 0.82 })
 // iOS ignores transparency and rounds corners itself.
-await render('apple-touch-icon.png', 180, { pad: 0, bg: '#0f5c4c' })
+await render('apple-touch-icon.png', 180, { square: true })
 await browser.close()

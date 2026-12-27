@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.3.0',
+    date: '2026-12-27',
+    news: {
+      'pt-PT': ['Logo novo: um foguete.'],
+      'en-US': ['New logo: a rocket.'],
+    },
+  },
+  {
     version: '0.2.0',
     date: '2026-12-27',
     news: {
