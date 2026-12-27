@@ -232,7 +232,7 @@ export const PT: Record<string, string> = {
   "Left": "Falta",
   "left to finish": "para terminar",
   "Library": "Biblioteca",
-  "Live": "Em direto",
+  "Connected": "Ligado",
   "Loading…": "A carregar…",
   "Local test: sign in as parent": "Teste local: entrar como pai",
   "Manual adjustment": "Ajuste manual",

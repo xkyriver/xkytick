@@ -2,6 +2,12 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.5.1 – 2026-12-27
+
+### Changed
+- The parent's top bar shows the app's icon beside the name; tapping it opens Today.
+- The connection label reads «Ligado» / “Connected” instead of «Em direto» / “Live”.
+
 ## 0.5.0 – 2026-12-27
 
 ### Changed

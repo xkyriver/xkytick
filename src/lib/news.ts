@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.5.1',
+    date: '2026-12-27',
+    news: {
+      'pt-PT': ['O foguete aparece no topo do ecrã do pai; tocar nele leva a «Hoje». «Em direto» passa a «Ligado».'],
+      'en-US': ['The rocket is at the top of the parent’s screen; tapping it opens Today. “Live” is now “Connected”.'],
+    },
+  },
+  {
     version: '0.5.0',
     date: '2026-12-27',
     news: {

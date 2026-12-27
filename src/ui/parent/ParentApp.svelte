@@ -72,10 +72,10 @@
 </script>
 
 <header class="bar">
-  <div class="page spread" style="padding-top: 0.5rem; padding-bottom: 0.5rem">
-    <strong>XkyTick</strong>
+  <div class="page spread" style="padding-top: 0.15rem; padding-bottom: 0.15rem">
+    <a class="brand" href="#/"><img src="/icon.svg" alt="" width="26" height="26" />XkyTick</a>
     <span class="row small">
-      {#if !app.online}<span class="badge bad">{t('Offline')}</span>{:else if !app.live}<span class="badge warn">{t('Updating every 30 s')}</span>{:else}<span class="badge ok">{t('Live')}</span>{/if}
+      {#if !app.online}<span class="badge bad">{t('Offline')}</span>{:else if !app.live}<span class="badge warn">{t('Updating every 30 s')}</span>{:else}<span class="badge ok">{t('Connected')}</span>{/if}
     </span>
   </div>
   <nav class="page tabs" aria-label={t('Sections')}>
@@ -144,6 +144,15 @@
     position: sticky;
     top: 0;
     z-index: 5;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 44px;
+    font-weight: 700;
+    color: var(--ink);
+    text-decoration: none;
   }
   .tabs {
     display: flex;
