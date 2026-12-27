@@ -1,6 +1,6 @@
 # XkyTick · Verification and review hand-off
 
-State on 27 December 2026, version 0.4.0. The installation runs Worker 092e3d3e (published 27/12/2026, interface `index-BAqRRlJ9.js`, commit 75c1527), which includes the review-01 fixes (F1–F4, below). This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
+State on 27 December 2026, version 0.5.0. The installation runs Worker 12fea561 (published 27/12/2026, interface `index-D3DI-VkX.js`, commit fb63933), which includes the review-01 fixes (F1–F4, below). This file maps every acceptance criterion in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md) to its evidence and lists what is still unverified. Setup and commands are in [SETUP.md](SETUP.md). Implementation decisions and open questions are in [DECISIONS.md](DECISIONS.md).
 
 ## Kinds of evidence
 
@@ -9,7 +9,7 @@ State on 27 December 2026, version 0.4.0. The installation runs Worker 092e3d3e 
 | **Automated** | Business rules through the real engine and schema, with in-memory SQLite, a fake clock and a simulated push service | `npm test`: `src/server/acceptance.test.ts`, `src/domain/*.test.ts`, `src/lib/i18n/pt.test.ts` |
 | **Simulation** | The PWA screens and the Worker with a local Durable Object, in two browser profiles (parent desktop en-US, child iPhone X viewport pt-PT), live updates, offline cases | `npm run e2e` (`scripts/e2e.mjs`), screenshots in `e2e-evidence/` |
 | **Local server check** | Worker routes, origin checks, export and restore on the real Durable Object runtime | `wrangler dev` and curl, recorded below |
-| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (092e3d3e today) and the version shown in the parent's Settings (0.4.0, 75c1527) |
+| **Physical** | Installation, sound, background push with the screen locked, real networks | Pending. Record on each phone the Worker version tested (12fea561 today) and the version shown in the parent's Settings (0.5.0, fb63933) |
 
 A browser simulation never proves background reception on a locked phone.
 
@@ -18,6 +18,7 @@ A browser simulation never proves background reception on a locked phone.
 | Command | Result |
 | --- | --- |
 | `npm run check` | 0 errors, 0 warnings (PWA, Worker and tests) |
+| Publication of 0.5.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 12fea561 on xkytick.xkyriver.com, tag `v0.5.0`. The live main script (`index-D3DI-VkX.js`), style sheet and service worker are the same as the local build of fb63933, three reads in a row once the first seconds after the deploy had passed. Home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. The new settings were not seen on a real phone or on the live site. Same items not observed as below |
 | Publication of 0.4.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 092e3d3e on xkytick.xkyriver.com, tag `v0.4.0`. The live main script (`index-BAqRRlJ9.js`), style sheet and service worker are the same as the local build of 75c1527; the script and style sheet differed in one read seconds after the deploy and matched in the three reads that followed. Home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. Owner's report of the same day: tried on the iPhone, everything worked as expected (no measurements). Same items not observed as below |
 | Publication of 0.3.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 1b6cd23b on xkytick.xkyriver.com, tag `v0.3.0`. The live main script (`index-BFZgHG8u.js`), service worker and five icon files are the same as the local build of 1672c69; home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. The new icon was not seen on a real phone. Same items not observed as below |
 | Publication of 0.2.0, 27/12/2026 (`npm run deploy`, owner's authorisation) | Worker version e58502ff on xkytick.xkyriver.com, tag `v0.2.0`. The live page serves `index-De3URaFV.js`, the same as the local build of 761473e, and `/version.json` names it (one read of the page seconds after the deploy still had the previous build); home, manifest and `/api/me` answer 200; `/api/state` without a session 401; `/auth/dev` 404; `/auth/login` goes to Google. Same items not observed as below |
@@ -30,7 +31,7 @@ A browser simulation never proves background reception on a locked phone.
 | Publication of 22/12/2026 (`npm run deploy`, owner's authorisation) | Worker version 9c900b1d on xkytick.xkyriver.com. The live page serves `index-CIqYS9JN.js`, the same as the local build of 7ee32ed; home, manifest and `/api/me` answer 200; `/auth/dev` answers 404; `/auth/login` goes to Google. Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | Publication of 20/12/2026 (`npm run deploy`, owner's authorisation) | Worker version de0e11dc on xkytick.xkyriver.com. The live page serves `index-DGMulFe9.js`, the same as the local build checked above; home and manifest answer 200; `/auth/dev` answers 404 (`DEV_LOGIN=false`). Not checked on the live site: the parent's Google sign-in, pairing a phone, real Web Push |
 | `npm test` | 172 tests passed in 7 files (including `src/server/review.test.ts`, `src/lib/taps.test.ts` and `src/lib/store.test.ts` from the independent reviews and review-01). Run together with the reviewer's own files from rounds 2 to 9 (`taps-r2-atualizado`, `engine-r2`, `engine-r3-atualizado`, `engine-r4` to `engine-r9`): 249 passed, type check included |
-| `npm run verify` (27/12/2026, 0.5.0, not published yet: tidier settings) | VERIFY OK: types, 202 unit tests, end to end and the whole-system tests, including `settings`: the list on a simulated phone, each screen and Back, a choice kept while the family changes, pairing from code to confirmation, language and time zone. Not seen on a real phone |
+| `npm run verify` (27/12/2026, the tree committed as fb63933: tidier settings) | VERIFY OK: types, 202 unit tests, end to end and the whole-system tests, including `settings`: the list on a simulated phone, each screen and Back, a choice kept while the family changes, pairing from code to confirmation, language and time zone. Not seen on a real phone |
 | `npm run verify` (27/12/2026, the tree committed as 75c1527: order and groups) | VERIFY OK in 50 s: types, 202 unit tests, end to end and the whole-system tests, including `organise`: dragging with a simulated finger (with the page scrolling along) and with a mouse, an interrupted drag, groups by buttons, open groups remembered, and a change from another device not overwritten. Dragging on a real iPhone: see the owner's report above |
 | `npm run verify` (27/12/2026, the tree committed as 1672c69: new logo) | VERIFY OK in 51 s: types, unit tests, end to end and the whole-system tests |
 | `npm run verify` (27/12/2026, the tree committed as 761473e: version 0.2.0) | VERIFY OK in 51 s: types, 194 unit tests, end to end and the whole-system tests, including the version and news in the parent's Settings. The publication guard was also rehearsed in a copy of the repository: it refused uncommitted changes, an unpushed commit and a repeated number |
@@ -104,7 +105,7 @@ A browser simulation never proves background reception on a locked phone.
 
 ## Physical matrix (pending)
 
-The only physical results so far are the owner's two reports of 27/12/2026, on the iPhone (publication rows above); the matrix below is still to be filled in. The installation is published (0.4.0, 092e3d3e), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
+The only physical results so far are the owner's two reports of 27/12/2026, on the iPhone (publication rows above); the matrix below is still to be filled in. The installation is published (0.5.0, 12fea561), with the review-01 fixes and the commit visible in the parent's Settings, so formal evidence for A01–C11 can be recorded.
 
 | Device | Install and access | Foreground sound | Push closed and locked | No network and back | Screen on and resume |
 | --- | --- | --- | --- | --- | --- |
