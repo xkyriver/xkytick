@@ -135,7 +135,7 @@ The first successful parent sign-in binds that Google account to the family. Fro
 
 `ALLOWED_PARENT_EMAILS` names the parent of the installation's own family. Any other Google account may create a family of its own while registrations are open. They start closed; that parent opens and closes them in Settings → New families, without a new publication. Before opening them:
 
-1. Make the contact address in the privacy policy and the terms receive mail (`privacy@xkytick.xkyriver.com`; another installation needs its own address and its own texts in `privacy/`, `terms/` and `pt/`).
+1. Make the contact address in the privacy policy and the terms receive mail (`privacy@xkytick.xkyriver.com`; another installation needs its own address and its own texts in `privacy/`, `terms/` and `pt/`). Here Cloudflare Email Routing forwards it to the owner: a literal rule in the zone, plus the three MX records and the SPF record on the subdomain, added on 28/12/2026 as ordinary DNS records. The owner confirmed that a test message arrived (28/12/2026).
 2. In Google Cloud Console, set the app's audience to External and publish it (“In production”), with the addresses of the landing page, the privacy policy and the terms.
 3. Have the texts reviewed: they cover data about children.
 
