@@ -2,6 +2,19 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.7.0 – 2026-12-28
+
+### Added
+- A landing page in English (`/`) and Portuguese (`/pt/`), with two small screens to try and the child's themes, and a share card in each language.
+
+### Changed
+- The app has its own address, `/app/`. A device with a session still gets the app at `/`, so installed phones keep working as they are; new installations and pairing codes use `/app/`.
+- A failed sign-in returns to the app's sign-in screen, not to the landing page.
+- An address that does not exist answers 404 with a small page, instead of the app.
+
+### Fixed
+- Opening the app in the first minute after a publication could leave the screen empty for good: a page sent in place of a file not yet available was kept as that file. It is no longer kept, and copies already stored are dropped.
+
 ## 0.6.0 – 2026-12-28
 
 ### Changed

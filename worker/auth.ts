@@ -66,6 +66,9 @@ function setCookie(name: string, value: string, maxAge: number, path = '/', secu
 /** Plain http only on a local development host (wrangler dev). */
 const isSecure = (req: Request) => new URL(req.url).protocol === 'https:'
 
+/** Whether this browser was given a session, valid or not: enough to choose a page, never to answer data. */
+export const hasSession = (req: Request): boolean => !!cookie(req, SESSION_COOKIE)
+
 export async function readSession(req: Request, env: Env): Promise<Session | null> {
   const raw = cookie(req, SESSION_COOKIE)
   if (!raw) return null

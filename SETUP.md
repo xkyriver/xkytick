@@ -7,6 +7,7 @@ This file covers running XkyTick locally, configuring it without exposing secret
 | Part | Technology | Location |
 | --- | --- | --- |
 | PWA for the parent and the child | Svelte 5, TypeScript, Vite | `src/` (screens in `src/ui/`) |
+| Landing page (`/` and `/pt/`; the app is at `/app/`) | HTML, CSS, a little TypeScript | `index.html`, `pt/index.html`, `src/landing/`, `public/landing-redirect.js` |
 | Service worker (Web Push, app shell) | plain JS | `public/sw.js` |
 | API, sign-in, live updates | Cloudflare Worker | `worker/index.ts`, `worker/auth.ts` |
 | Family state, timers, ledger, alerts | one Durable Object with SQLite per family | `worker/family.ts` |
@@ -35,6 +36,16 @@ npm run lab
 ```
 
 `npm run lab` keeps an empty lab open at http://127.0.0.1:8797 with the local parent sign-in, until Ctrl+C.
+
+The landing page's pictures come from the app's themes and its share cards from `scripts/og/`. Run these again after changing a theme or the cards' text, and commit the result:
+
+```bash
+node scripts/landing-art.mjs
+```
+
+```bash
+scripts/og/render.sh
+```
 
 ## Requirements
 

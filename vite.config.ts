@@ -36,7 +36,7 @@ function versionFile(): Plugin {
   return {
     name: 'xkytick-version',
     generateBundle(_, bundle) {
-      const entry = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry)
+      const entry = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.name === 'app')
       if (entry) this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ entry: `/${entry.fileName}` }) })
     },
   }
@@ -49,7 +49,12 @@ export default defineConfig(({ mode }) => ({
     __APP_BUILD__: JSON.stringify(build()),
     __APP_QA__: JSON.stringify(mode === 'qa'),
   },
-  build: { outDir: mode === 'qa' ? 'dist-qa' : 'dist' },
+  // The landing page in English (/) and Portuguese (/pt/), and the app (/app/).
+  // Devices with a session get the app at / too (worker/index.ts).
+  build: {
+    outDir: mode === 'qa' ? 'dist-qa' : 'dist',
+    rollupOptions: { input: { landing: 'index.html', 'landing-pt': 'pt/index.html', app: 'app/index.html' } },
+  },
   server: { port: 5176, strictPort: true },
   test: { include: ['src/**/*.test.ts', 'worker/**/*.test.ts', 'scripts/**/*.test.mjs'] },
 }))

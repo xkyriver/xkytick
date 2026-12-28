@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.7.0',
+    date: '2026-12-28',
+    news: {
+      'pt-PT': ['O endereço da app tem agora uma página de apresentação para quem a visita, com um cartão ao partilhar o link. Nos vossos aparelhos continua a abrir a app.'],
+      'en-US': ['The app’s address now has a presentation page for visitors, with a card when the link is shared. On your devices it still opens the app.'],
+    },
+  },
+  {
     version: '0.6.0',
     date: '2026-12-28',
     news: {

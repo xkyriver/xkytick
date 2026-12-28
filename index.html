@@ -1,21 +1,298 @@
 <!doctype html>
-<html lang="pt-PT">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1b2a6b" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="XkyTick" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script src="/landing-redirect.js"></script>
+    <title>XkyTick — Timed tasks for parents and kids</title>
+    <meta name="description" content="You pick the task and the time. Your child watches the clock and says when it is done. You review it and give the points. For iPhone, Android and computer." />
+    <link rel="canonical" href="https://xkytick.xkyriver.com/" />
+    <link rel="alternate" hreflang="en" href="https://xkytick.xkyriver.com/" />
+    <link rel="alternate" hreflang="pt-PT" href="https://xkytick.xkyriver.com/pt/" />
+    <link rel="alternate" hreflang="x-default" href="https://xkytick.xkyriver.com/" />
+    <meta name="theme-color" content="#1b2a6b" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>XkyTick</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="XkyTick" />
+    <meta property="og:title" content="XkyTick — Timed tasks for parents and kids" />
+    <meta property="og:description" content="Kids watch the clock and say when they are done. The points are up to you." />
+    <meta property="og:url" content="https://xkytick.xkyriver.com/" />
+    <meta property="og:image" content="https://xkytick.xkyriver.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="XkyTick: less “hurry up”, more “I’m done!”" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="pt_PT" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <script type="module" src="/src/landing/landing.ts"></script>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="/"><img src="/icon.svg" alt="" width="30" height="30" />XkyTick</a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#features">What it does</a>
+          <a href="#themes">Themes</a>
+          <a href="#how">How it works</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <a class="lang" href="/pt/" hreflang="pt-PT" lang="pt-PT" data-set-lang="pt-PT">PT</a>
+        <a class="btn small" href="/app/">Open the app</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <p class="eyebrow">Timed tasks · For parents and kids</p>
+            <h1>Less “hurry up”. <span class="accent">More “I’m&nbsp;done!”</span></h1>
+            <p class="lead">You pick the task and the time. Your child watches the clock on their phone and says when it is done. You review it and give the points.</p>
+            <div class="cta">
+              <a class="btn" href="/app/">Open the app</a>
+              <a class="btn ghost" href="#how">See how it works</a>
+            </div>
+            <p class="fine">In private use: for now, only authorised accounts can sign in.</p>
+          </div>
+
+          <!-- A small copy of the two screens, to try. Nothing is sent or kept. -->
+          <div class="demo" id="demo" data-step="run" role="group" aria-label="Try it: the child’s screen and yours">
+            <div class="phones">
+              <div class="phone child">
+                <p class="who">Rita’s phone</p>
+                <div class="screen">
+                  <div class="mood">
+                    <img class="on-run" src="/landing/alien-hello.svg" alt="" width="54" height="54" />
+                    <img class="on-wait on-done" src="/landing/alien-happy.svg" alt="" width="54" height="54" />
+                    <span class="pill"><span class="star">★</span> <b data-balance>14</b> points</span>
+                  </div>
+                  <div class="task">
+                    <span class="pic" aria-hidden="true">🎒</span>
+                    <strong>Pack the school bag</strong>
+                    <div class="on-run">
+                      <p class="clock" data-left>05:00</p>
+                      <p class="good">to finish</p>
+                      <div class="bar" aria-hidden="true"><span data-bar></span></div>
+                      <button class="big" type="button" data-go="wait">I’m done!</button>
+                    </div>
+                    <div class="on-wait">
+                      <p class="clock" data-took>00:00</p>
+                      <p class="good">We told them!</p>
+                      <p class="soft">Now it just needs a review.</p>
+                    </div>
+                    <div class="on-done">
+                      <p class="clock win">+2 🎉</p>
+                      <p class="good">Great job!</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="phone parent">
+                <p class="who">Your phone</p>
+                <div class="screen">
+                  <div class="sky"><img src="/icon.svg" alt="" width="20" height="20" />XkyTick</div>
+                  <div class="body">
+                    <p class="kid"><span>🦊 <b>Rita</b></span> <span><span class="star">★</span> <b data-balance>14</b></span></p>
+                    <div class="sheet">
+                      <strong><span aria-hidden="true">🎒</span> Pack the school bag</strong>
+                      <div class="on-run">
+                        <p class="tag">Running</p>
+                        <p class="soft">Left <b data-left>05:00</b></p>
+                        <p class="soft">Points stay at 14 until you decide.</p>
+                      </div>
+                      <div class="on-wait">
+                        <p class="tag">Rita says it’s done</p>
+                        <p class="soft">Took <b data-took>00:00</b></p>
+                        <button type="button" class="yes" data-go="done">Approve +2</button>
+                        <button type="button" class="no" data-go="run">Not yet, keep going</button>
+                      </div>
+                      <div class="on-done">
+                        <p class="tag">Approved</p>
+                        <p class="soft">Rita earned 2 points.</p>
+                        <button type="button" class="no" data-go="again">Again</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="hint" aria-live="polite">
+              <span class="on-run">Try it: tap “I’m done!”.</span><span class="on-wait">Now you decide, on your phone.</span><span class="on-done">That’s all there is to it. Nothing you did here was saved.</span>
+            </p>
+          </div>
+        </div>
+        <svg class="moon" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 Q600 -50 1200 60 V90 H0 z" /></svg>
+      </section>
+
+      <section class="strip">
+        <ul class="wrap strip-row">
+          <li>You do the reviewing</li>
+          <li>Running out of time takes no points</li>
+          <li>Alerts even when closed</li>
+          <li>In English and Portuguese</li>
+        </ul>
+      </section>
+
+      <section class="section" id="features">
+        <div class="wrap">
+          <h2>For getting dressed, homework and tidying up</h2>
+          <p class="section-lead">One task at a time, with a start, an end and someone who notices the effort.</p>
+          <div class="cards">
+            <article class="card">
+              <span class="pic" aria-hidden="true">⏱️</span>
+              <h3>Time you can see</h3>
+              <p>A big clock and a colour that goes from green to yellow to red. Kids see how much is left without asking.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">👍</span>
+              <h3>The decision is yours</h3>
+              <p>When time runs out, the points stay put. Only your review counts, and you can correct it later.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🧩</span>
+              <h3>Routines ready to use</h3>
+              <p>Morning, after school, bedtime: one step after another, and you can change them your way.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🔔</span>
+              <h3>Alerts at the right moment</h3>
+              <p>The phone speaks up when a task starts, when 30 seconds are left and when time is up.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🎁</span>
+              <h3>Points worth time</h3>
+              <p>If you like, kids exchange points for time. You choose the days and what each point is worth.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🦊</span>
+              <h3>A profile for each child</h3>
+              <p>Each has their own points, history and device, and cannot see their siblings’.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt" id="themes">
+        <div class="wrap">
+          <h2>A world for every age</h2>
+          <p class="section-lead">From little friends to dark anime, the child picks how the app looks. The rules never change.</p>
+          <ul class="worlds">
+            <li><img src="/landing/space.svg" alt="" width="375" height="240" loading="lazy" /><span>Space</span></li>
+            <li><img src="/landing/sea.svg" alt="" width="375" height="240" loading="lazy" /><span>Sea</span></li>
+            <li><img src="/landing/forest.svg" alt="" width="375" height="240" loading="lazy" /><span>Forest</span></li>
+            <li><img src="/landing/dinos.svg" alt="" width="375" height="240" loading="lazy" /><span>Dinosaurs</span></li>
+            <li><img src="/landing/ninja.svg" alt="" width="375" height="240" loading="lazy" /><span>Ninja</span></li>
+            <li><img src="/landing/sakura.svg" alt="" width="375" height="240" loading="lazy" /><span>Cherry blossom</span></li>
+            <li><img src="/landing/mecha.svg" alt="" width="375" height="240" loading="lazy" /><span>Robots</span></li>
+            <li><img src="/landing/portal.svg" alt="" width="375" height="240" loading="lazy" /><span>Portal</span></li>
+            <li><img src="/landing/eclipse.svg" alt="" width="375" height="240" loading="lazy" /><span>Eclipse</span></li>
+            <li><img src="/landing/storm.svg" alt="" width="375" height="240" loading="lazy" /><span>Storm</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="how">
+        <div class="wrap">
+          <h2>How it works</h2>
+          <ol class="steps">
+            <li>
+              <span class="num">1</span>
+              <h3>You start it</h3>
+              <p>Pick a task from the list, or schedule it. The child’s phone alerts them and the clock starts.</p>
+            </li>
+            <li>
+              <span class="num">2</span>
+              <h3>Your child finishes</h3>
+              <p>They tap “I’m done!”. The time of the tap is kept, even if the internet drops at that moment.</p>
+            </li>
+            <li>
+              <span class="num">3</span>
+              <h3>You review it</h3>
+              <p>Approve with one tap, ask them to keep going or leave a note. The points show on both screens at once.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section alt" id="privacy">
+        <div class="wrap">
+          <h2>Family data belongs to the family</h2>
+          <p class="section-lead">The app keeps only what it needs to count time and points.</p>
+          <div class="sees">
+            <div class="sees-col">
+              <h3>What is kept</h3>
+              <ul>
+                <li>Each child’s nickname and picture</li>
+                <li>Tasks, times, notes and points</li>
+                <li>Paired devices and, if you turn alerts on, where to send them</li>
+              </ul>
+            </div>
+            <div class="sees-col never">
+              <h3>What we never ask for or do</h3>
+              <ul>
+                <li>An email or account for the child</li>
+                <li>Location or contacts</li>
+                <li>Ads or usage analytics</li>
+              </ul>
+            </div>
+          </div>
+          <p class="note">Your Google account is only used to sign you in. The data sits on a Cloudflare server, and you can download it from Settings. Alerts go through your phone’s or browser’s notification service.</p>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="wrap narrow">
+          <h2>Questions</h2>
+          <details>
+            <summary>Can I use XkyTick with my family?</summary>
+            <p>Not for now. It is a personal project in private use: only accounts its author authorised can sign in.</p>
+          </details>
+          <details>
+            <summary>Does the child need an email or an account?</summary>
+            <p>No. Your screen shows a code, the child scans or types it, and you confirm the device.</p>
+          </details>
+          <details>
+            <summary>Does it work on iPhone and Android?</summary>
+            <p>Yes, and on a computer too. On iPhone, open the app in Safari, tap Share and then Add to Home Screen. Alerts need iOS 16.4 or later.</p>
+          </details>
+          <details>
+            <summary>What happens when time runs out?</summary>
+            <p>The screen shows it went over, and the task keeps waiting. Points only change when you review it.</p>
+          </details>
+          <details>
+            <summary>What if the internet drops?</summary>
+            <p>Time keeps counting on the server. If the child taps “I’m done!”, the tap is kept on the phone and sent when the connection returns.</p>
+          </details>
+          <details>
+            <summary>Does it cost anything?</summary>
+            <p>No. It has no ads and nothing to buy.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="final">
+        <div class="wrap">
+          <h2>Ready for the next mission?</h2>
+          <p>The school bag won’t pack itself. But it can have a rocket cheering it on.</p>
+          <a class="btn" href="/app/">Open the app</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <span class="brand"><img src="/icon.svg" alt="" width="22" height="22" />XkyTick</span>
+        <nav class="foot-links" aria-label="More">
+          <a href="/app/">Open the app</a>
+          <a href="/pt/" hreflang="pt-PT" lang="pt-PT" data-set-lang="pt-PT">Português</a>
+          <a href="https://xkyriver.com/">More apps by XKYRIVER</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>

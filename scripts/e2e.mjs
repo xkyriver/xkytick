@@ -36,7 +36,7 @@ watch(child, 'child')
 
 try {
   step('parent signs in (local test session)')
-  await parent.goto(BASE + '/')
+  await parent.goto(BASE + '/app/')
   await parent.getByRole('button', { name: 'Local test: sign in as parent' }).click()
   await parent.getByRole('heading', { name: 'Welcome' }).waitFor()
 
@@ -54,7 +54,7 @@ try {
   await shot(parent, '01-parent-pairing-code')
 
   step('child pairs with the code')
-  await child.goto(BASE + '/')
+  await child.goto(BASE + '/app/')
   await child.getByRole('button', { name: 'Emparelhar este aparelho' }).click()
   await child.getByLabel('Código').fill(codeText)
   await child.getByRole('button', { name: 'Emparelhar', exact: true }).click()

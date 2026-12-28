@@ -129,7 +129,8 @@ export async function startLab(build, { port = 0, devLogin = false } = {}) {
     assets: {
       directory: join(build.dir, 'dist'),
       binding: config.assets.binding,
-      routerConfig: { has_user_worker: true, static_routing: { user_worker: config.assets.run_worker_first } },
+      run_worker_first: config.assets.run_worker_first,
+      routerConfig: { has_user_worker: true },
       assetConfig: { not_found_handling: config.assets.not_found_handling },
     },
     bindings: {

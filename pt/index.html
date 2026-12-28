@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <script src="/landing-redirect.js"></script>
+    <title>XkyTick — Tarefas com tempo, para pais e filhos</title>
+    <meta name="description" content="Escolhes a tarefa e o tempo. A criança vê o relógio a contar e avisa quando termina. Tu avalias e dás os pontos. Para iPhone, Android e computador." />
+    <link rel="canonical" href="https://xkytick.xkyriver.com/pt/" />
+    <link rel="alternate" hreflang="en" href="https://xkytick.xkyriver.com/" />
+    <link rel="alternate" hreflang="pt-PT" href="https://xkytick.xkyriver.com/pt/" />
+    <link rel="alternate" hreflang="x-default" href="https://xkytick.xkyriver.com/" />
+    <meta name="theme-color" content="#1b2a6b" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="XkyTick" />
+    <meta property="og:title" content="XkyTick — Tarefas com tempo, para pais e filhos" />
+    <meta property="og:description" content="A criança vê o tempo a contar e avisa quando termina. Os pontos, decides tu." />
+    <meta property="og:url" content="https://xkytick.xkyriver.com/pt/" />
+    <meta property="og:image" content="https://xkytick.xkyriver.com/og-pt.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="XkyTick: menos «despacha-te», mais «já terminei!»" />
+    <meta property="og:locale" content="pt_PT" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+    <script type="module" src="/src/landing/landing.ts"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="/pt/"><img src="/icon.svg" alt="" width="30" height="30" />XkyTick</a>
+        <nav class="nav" aria-label="Secções">
+          <a href="#features">O que faz</a>
+          <a href="#themes">Temas</a>
+          <a href="#how">Como funciona</a>
+          <a href="#privacy">Privacidade</a>
+          <a href="#faq">Perguntas</a>
+        </nav>
+        <a class="lang" href="/" hreflang="en" lang="en" data-set-lang="en">EN</a>
+        <a class="btn small" href="/app/">Abrir a app</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <p class="eyebrow">Tarefas com tempo · Para pais e filhos</p>
+            <h1>Menos «despacha-te». <span class="accent">Mais «já&nbsp;terminei!».</span></h1>
+            <p class="lead">Escolhes a tarefa e o tempo. A criança vê o relógio a contar no telemóvel e avisa quando termina. Tu avalias e dás os pontos.</p>
+            <div class="cta">
+              <a class="btn" href="/app/">Abrir a app</a>
+              <a class="btn ghost" href="#how">Ver como funciona</a>
+            </div>
+            <p class="fine">App em uso privado: por agora, só entram contas autorizadas.</p>
+          </div>
+
+          <!-- A small copy of the two screens, to try. Nothing is sent or kept. -->
+          <div class="demo" id="demo" data-step="run" role="group" aria-label="Experimenta: o ecrã da criança e o teu">
+            <div class="phones">
+              <div class="phone child">
+                <p class="who">Telemóvel da Rita</p>
+                <div class="screen">
+                  <div class="mood">
+                    <img class="on-run" src="/landing/alien-hello.svg" alt="" width="54" height="54" />
+                    <img class="on-wait on-done" src="/landing/alien-happy.svg" alt="" width="54" height="54" />
+                    <span class="pill"><span class="star">★</span> <b data-balance>14</b> pontos</span>
+                  </div>
+                  <div class="task">
+                    <span class="pic" aria-hidden="true">🎒</span>
+                    <strong>Preparar a mochila</strong>
+                    <div class="on-run">
+                      <p class="clock" data-left>05:00</p>
+                      <p class="good">para terminar</p>
+                      <div class="bar" aria-hidden="true"><span data-bar></span></div>
+                      <button class="big" type="button" data-go="wait">Já terminei!</button>
+                    </div>
+                    <div class="on-wait">
+                      <p class="clock" data-took>00:00</p>
+                      <p class="good">Já avisámos!</p>
+                      <p class="soft">Falta só a avaliação.</p>
+                    </div>
+                    <div class="on-done">
+                      <p class="clock win">+2 🎉</p>
+                      <p class="good">Boa, muito bem!</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="phone parent">
+                <p class="who">O teu telemóvel</p>
+                <div class="screen">
+                  <div class="sky"><img src="/icon.svg" alt="" width="20" height="20" />XkyTick</div>
+                  <div class="body">
+                    <p class="kid"><span>🦊 <b>Rita</b></span> <span><span class="star">★</span> <b data-balance>14</b></span></p>
+                    <div class="sheet">
+                      <strong><span aria-hidden="true">🎒</span> Preparar a mochila</strong>
+                      <div class="on-run">
+                        <p class="tag">A decorrer</p>
+                        <p class="soft">Falta <b data-left>05:00</b></p>
+                        <p class="soft">Os pontos ficam em 14 até decidires.</p>
+                      </div>
+                      <div class="on-wait">
+                        <p class="tag">A Rita diz que terminou</p>
+                        <p class="soft">Demorou <b data-took>00:00</b></p>
+                        <button type="button" class="yes" data-go="done">Aprovar +2</button>
+                        <button type="button" class="no" data-go="run">Ainda não, continua</button>
+                      </div>
+                      <div class="on-done">
+                        <p class="tag">Aprovada</p>
+                        <p class="soft">A Rita ganhou 2 pontos.</p>
+                        <button type="button" class="no" data-go="again">Outra vez</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <p class="hint" aria-live="polite">
+              <span class="on-run">Experimenta: toca em «Já terminei!».</span><span class="on-wait">Agora decides tu, no teu telemóvel.</span><span class="on-done">É só isto. Nada do que fizeste aqui ficou guardado.</span>
+            </p>
+          </div>
+        </div>
+        <svg class="moon" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 Q600 -50 1200 60 V90 H0 z" /></svg>
+      </section>
+
+      <section class="strip">
+        <ul class="wrap strip-row">
+          <li>Quem avalia és tu</li>
+          <li>O tempo acabar não tira pontos</li>
+          <li>Avisa com a app fechada</li>
+          <li>Em português e inglês</li>
+        </ul>
+      </section>
+
+      <section class="section" id="features">
+        <div class="wrap">
+          <h2>Para a hora de vestir, estudar e arrumar</h2>
+          <p class="section-lead">Uma tarefa de cada vez, com princípio, fim e alguém que repara no esforço.</p>
+          <div class="cards">
+            <article class="card">
+              <span class="pic" aria-hidden="true">⏱️</span>
+              <h3>O tempo à vista</h3>
+              <p>Um relógio grande e uma cor que passa de verde a amarelo e a vermelho. A criança percebe quanto falta sem perguntar.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">👍</span>
+              <h3>A decisão é tua</h3>
+              <p>Quando o tempo acaba, os pontos não mexem. Só a tua avaliação conta, e podes corrigi-la depois.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🧩</span>
+              <h3>Rotinas prontas a usar</h3>
+              <p>Manhã, depois da escola, hora de dormir: passos seguidos, que podes mudar à tua maneira.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🔔</span>
+              <h3>Avisos na altura certa</h3>
+              <p>O telemóvel avisa quando a tarefa começa, quando faltam 30 segundos e quando o tempo acaba.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🎁</span>
+              <h3>Pontos que valem tempo</h3>
+              <p>Se quiseres, a criança troca pontos por tempo. Tu escolhes os dias e quanto vale cada ponto.</p>
+            </article>
+            <article class="card">
+              <span class="pic" aria-hidden="true">🦊</span>
+              <h3>Um perfil para cada criança</h3>
+              <p>Cada uma tem os seus pontos, o seu histórico e o seu aparelho, e não vê os dos irmãos.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section alt" id="themes">
+        <div class="wrap">
+          <h2>Um mundo para cada idade</h2>
+          <p class="section-lead">Dos bonecos ao anime sombrio, é a criança que escolhe como a app se parece. As regras são sempre as mesmas.</p>
+          <ul class="worlds">
+            <li><img src="/landing/space.svg" alt="" width="375" height="240" loading="lazy" /><span>Espaço</span></li>
+            <li><img src="/landing/sea.svg" alt="" width="375" height="240" loading="lazy" /><span>Mar</span></li>
+            <li><img src="/landing/forest.svg" alt="" width="375" height="240" loading="lazy" /><span>Floresta</span></li>
+            <li><img src="/landing/dinos.svg" alt="" width="375" height="240" loading="lazy" /><span>Dinossauros</span></li>
+            <li><img src="/landing/ninja.svg" alt="" width="375" height="240" loading="lazy" /><span>Ninja</span></li>
+            <li><img src="/landing/sakura.svg" alt="" width="375" height="240" loading="lazy" /><span>Cerejeiras</span></li>
+            <li><img src="/landing/mecha.svg" alt="" width="375" height="240" loading="lazy" /><span>Robôs</span></li>
+            <li><img src="/landing/portal.svg" alt="" width="375" height="240" loading="lazy" /><span>Portal</span></li>
+            <li><img src="/landing/eclipse.svg" alt="" width="375" height="240" loading="lazy" /><span>Eclipse</span></li>
+            <li><img src="/landing/storm.svg" alt="" width="375" height="240" loading="lazy" /><span>Tempestade</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="how">
+        <div class="wrap">
+          <h2>Como funciona</h2>
+          <ol class="steps">
+            <li>
+              <span class="num">1</span>
+              <h3>Tu começas</h3>
+              <p>Escolhes uma tarefa da lista, ou deixas marcada a hora. O telemóvel da criança avisa e o relógio arranca.</p>
+            </li>
+            <li>
+              <span class="num">2</span>
+              <h3>A criança termina</h3>
+              <p>Toca em «Já terminei!». A hora do toque fica guardada, mesmo que a internet falhe nesse momento.</p>
+            </li>
+            <li>
+              <span class="num">3</span>
+              <h3>Tu avalias</h3>
+              <p>Aprovas com um toque, mandas continuar ou deixas uma nota. Os pontos aparecem logo nos dois ecrãs.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section alt" id="privacy">
+        <div class="wrap">
+          <h2>Os dados da família são da família</h2>
+          <p class="section-lead">A app guarda só o que precisa para contar o tempo e os pontos.</p>
+          <div class="sees">
+            <div class="sees-col">
+              <h3>O que fica guardado</h3>
+              <ul>
+                <li>A alcunha e o boneco de cada criança</li>
+                <li>As tarefas, os tempos, as notas e os pontos</li>
+                <li>Os aparelhos emparelhados e, se ligares os avisos, para onde os enviar</li>
+              </ul>
+            </div>
+            <div class="sees-col never">
+              <h3>O que nunca pedimos nem fazemos</h3>
+              <ul>
+                <li>Email ou conta da criança</li>
+                <li>Localização ou contactos</li>
+                <li>Anúncios ou estatísticas de utilização</li>
+              </ul>
+            </div>
+          </div>
+          <p class="note">A tua conta Google serve só para entrares. Os dados ficam num servidor da Cloudflare, e podes descarregá-los nas definições. Os avisos passam pelo serviço de notificações do teu telemóvel ou browser.</p>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="wrap narrow">
+          <h2>Perguntas</h2>
+          <details>
+            <summary>Posso usar o XkyTick com a minha família?</summary>
+            <p>Por agora, não. É um projeto pessoal em uso privado: só entram as contas que o autor autorizou.</p>
+          </details>
+          <details>
+            <summary>A criança precisa de email ou de conta?</summary>
+            <p>Não. O teu ecrã mostra um código, a criança lê-o com a câmara ou escreve-o, e tu confirmas o aparelho.</p>
+          </details>
+          <details>
+            <summary>Funciona no iPhone e no Android?</summary>
+            <p>Sim, e também no computador. No iPhone, abre a app no Safari, toca em «Partilhar» e em «Adicionar ao ecrã principal». Os avisos precisam do iOS 16.4 ou mais recente.</p>
+          </details>
+          <details>
+            <summary>O que acontece se o tempo acabar?</summary>
+            <p>O ecrã mostra que passou do tempo, e a tarefa continua à espera. Os pontos só mudam quando avaliares.</p>
+          </details>
+          <details>
+            <summary>E se faltar a internet?</summary>
+            <p>O tempo continua a contar no servidor. Se a criança tocar em «Já terminei!», o toque fica guardado no telemóvel e segue quando a ligação voltar.</p>
+          </details>
+          <details>
+            <summary>É pago?</summary>
+            <p>Não. Não tem anúncios nem compras.</p>
+          </details>
+        </div>
+      </section>
+
+      <section class="final">
+        <div class="wrap">
+          <h2>Pronto para a próxima missão?</h2>
+          <p>A mochila não se arruma sozinha. Mas pode ter um foguetão a torcer por ela.</p>
+          <a class="btn" href="/app/">Abrir a app</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-row">
+        <span class="brand"><img src="/icon.svg" alt="" width="22" height="22" />XkyTick</span>
+        <nav class="foot-links" aria-label="Mais">
+          <a href="/app/">Abrir a app</a>
+          <a href="/" hreflang="en" lang="en" data-set-lang="en">English</a>
+          <a href="https://xkyriver.com/">Mais apps da XKYRIVER</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

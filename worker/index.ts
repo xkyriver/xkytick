@@ -5,7 +5,7 @@
 // from the request body.
 
 import type { CommandRequest, Lang, MeResponse } from '../src/lib/protocol'
-import { clearOAuthState, clearSession, googleCallback, googleStart, needsRenewal, readSession, sessionCookie } from './auth'
+import { clearOAuthState, clearSession, googleCallback, googleStart, hasSession, needsRenewal, readSession, sessionCookie } from './auth'
 import { FamilyObject, type Reply } from './family'
 
 export { FamilyObject }
@@ -92,13 +92,28 @@ export default {
         if (!sameOrigin(req)) return withSecurity(fail('forbidden', 403))
         return withSecurity(await api(req, env, path))
       }
-      return withSecurity(await env.ASSETS.fetch(req))
+      return withSecurity(path === '/' ? await home(req, env) : await env.ASSETS.fetch(req))
     } catch (e) {
       console.error('request failed', path, e instanceof Error ? e.message : 'unknown')
       return withSecurity(fail('unexpected', 500))
     }
   },
 } satisfies ExportedHandler<Env>
+
+/**
+ * The address / is the app for a device that signed in or paired (phones that
+ * installed it open there) and the landing page for everyone else. /app/ is
+ * always the app.
+ */
+async function home(req: Request, env: Env): Promise<Response> {
+  const app = hasSession(req)
+  const page = await env.ASSETS.fetch(app ? new Request(new URL('/app/', req.url), req) : req)
+  const res = new Response(page.body, page)
+  res.headers.set('Cache-Control', 'private, no-cache')
+  res.headers.set('Vary', 'Cookie')
+  if (app) res.headers.set('X-XkyTick-Page', 'app') // read by public/sw.js
+  return res
+}
 
 async function auth(req: Request, env: Env, path: string): Promise<Response> {
   if (path === '/auth/login' && req.method === 'GET') {
@@ -109,14 +124,15 @@ async function auth(req: Request, env: Env, path: string): Promise<Response> {
   if (path === '/auth/callback' && req.method === 'GET') {
     const r = await googleCallback(req, env)
     const home = new URL('/', req.url)
+    const start = new URL('/app/', req.url)
     if ('error' in r) {
-      home.hash = `/start?error=${encodeURIComponent(r.error)}`
-      return new Response(null, { status: 302, headers: [['Location', home.toString()], ['Set-Cookie', clearOAuthState(req)]] })
+      start.hash = `/start?error=${encodeURIComponent(r.error)}`
+      return new Response(null, { status: 302, headers: [['Location', start.toString()], ['Set-Cookie', clearOAuthState(req)]] })
     }
     const s = await family(env).parentSignIn(r.sub, deviceLabel(req, null), langOf(null, req), env.PARENT_REBIND === 'true')
     if ('error' in s) {
-      home.hash = `/start?error=${encodeURIComponent(s.error.code)}`
-      return new Response(null, { status: 302, headers: [['Location', home.toString()], ['Set-Cookie', clearOAuthState(req)]] })
+      start.hash = `/start?error=${encodeURIComponent(s.error.code)}`
+      return new Response(null, { status: 302, headers: [['Location', start.toString()], ['Set-Cookie', clearOAuthState(req)]] })
     }
     return new Response(null, {
       status: 302,

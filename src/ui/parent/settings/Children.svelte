@@ -25,7 +25,7 @@
   $effect(() => {
     if (invite && left > 2000 && !s.invites.some((i) => i.childId === invite!.childId)) invite = null
   })
-  const pairLink = $derived(invite ? `${location.origin}/#/start?code=${invite.code}` : '')
+  const pairLink = $derived(invite ? `${location.origin}/app/#/start?code=${invite.code}` : '')
 </script>
 
 <section class="card" aria-labelledby="kids-h">

@@ -328,7 +328,7 @@ const updatePart = (build) =>
       const { child, childId } = await pairChild(parent, lab.url, 'Noa', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
       const { entry } = await (await fetch(`${lab.url}/version.json`)).json()
-      assert.ok((await (await fetch(lab.url)).text()).includes(entry), 'version.json does not name the published script')
+      assert.ok((await (await fetch(`${lab.url}/app/`)).text()).includes(entry), 'version.json does not name the published script')
       let published = entry
       const open = async (who) => {
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, serviceWorkers: 'block' })
@@ -1072,7 +1072,88 @@ const settingsPart = (build) =>
     }
   })
 
-const PARTS = { signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
+const landingPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('the address is the landing page for a visitor and the app for a device with a session')
+    const parent = client(lab.url)
+    const isApp = (html) => html.includes('<div id="app">')
+    const [visit, app] = await Promise.all(['/', '/app/'].map(async (p) => (await parent.call('GET', p)).text()))
+    assert.ok(!isApp(visit) && isApp(app))
+    assert.match(visit, /og:image" content="https:\/\/xkytick\.xkyriver\.com\/og\.png"/)
+    for (const p of ['/assets/index-missing.js', '/nowhere']) {
+      const r = await parent.call('GET', p)
+      const text = await r.text()
+      assert.ok(r.status === 404 && text.includes('Page not found'), `${p} answered ${r.status}`)
+    }
+    await googleSignIn(lab, parent)
+    const { child } = await pairChild(parent, lab.url, 'Rita', 5)
+    const home = await child.call('GET', '/')
+    const opened = await home.text()
+    assert.equal(home.headers.get('Vary'), 'Cookie')
+    assert.match(home.headers.get('Cache-Control'), /private/)
+    assert.ok(isApp(opened), 'an installed phone opened the landing page')
+
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const open = async (path, options = {}, prepare) => {
+        const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 640 }, ...options })
+        await prepare?.(ctx)
+        const page = await ctx.newPage()
+        page.setDefaultTimeout(8000)
+        page.on('pageerror', (e) => wrong.push(e.message))
+        page.on('response', (r) => r.status() >= 400 && wrong.push(`${r.status()} ${r.url()}`))
+        await page.goto(lab.url + path)
+        return page
+      }
+      const wrong = []
+
+      step('landing: languages, older links and the installed icon lead to the right place')
+      await Promise.all([
+        open('/').then((p) => p.getByRole('heading', { name: /Less “hurry up”/ }).waitFor()),
+        open('/', { locale: 'pt-PT' }).then((p) => p.waitForURL('**/pt/')),
+        open('/#/start?code=ABCD2345', { locale: 'pt-PT' }).then((p) => p.waitForURL('**/app/#/start?code=ABCD2345')),
+        open('/', {}, (ctx) => ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))).then((p) => p.waitForURL('**/app/')),
+        open('/pt/').then(async (p) => {
+          await p.getByRole('link', { name: 'EN', exact: true }).click()
+          await p.getByRole('heading', { name: /Less “hurry up”/ }).waitFor()
+          assert.equal(await p.evaluate(() => localStorage.getItem('xkytick.lang')), 'en-US')
+        }),
+      ])
+
+      step('landing: the two screens to try, on a narrow phone')
+      const page = await open('/pt/')
+      const button = (name) => page.locator('#demo').getByRole('button', { name })
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'the page is too wide')
+      await button('Já terminei!').click()
+      await button('Ainda não, continua').click()
+      await button('Já terminei!').click()
+      await button('Aprovar +2').click()
+      assert.deepEqual(await page.locator('[data-balance]').allTextContents(), ['16', '16'])
+      await button('Outra vez').click()
+      assert.deepEqual(await page.locator('[data-balance]').allTextContents(), ['14', '14'])
+
+      step('without a network the phone still opens the app, never the landing page')
+      const phone = await open('/', { locale: 'pt-PT' }, (ctx) => signedInAs(ctx, lab, child))
+      await phone.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await phone.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
+      await phone.reload()
+      await phone.goto(`${lab.url}/pt/`)
+      await phone.getByRole('heading', { name: /Menos/ }).waitFor()
+      const kept = await phone.evaluate(async () => {
+        const all = await Promise.all((await caches.keys()).map(async (k) => Promise.all((await (await caches.open(k)).keys()).map(async (r) => [new URL(r.url).pathname, await (await caches.match(r)).clone().text()]))))
+        return Object.fromEntries(all.flat())
+      })
+      assert.ok(isApp(kept['/app/']) && !kept['/'] && !kept['/pt/'], 'the stored page is not the app')
+      await phone.context().setOffline(true)
+      await phone.goto(`${lab.url}/`)
+      await phone.locator('#app main').waitFor()
+      assert.deepEqual(wrong, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

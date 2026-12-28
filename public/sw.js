@@ -5,8 +5,8 @@
 //   from the server, so an old copy can never show a wrong balance or task.
 
 // Icons and the manifest keep their names, so raise the number when they change: it drops the stored copies.
-const CACHE = 'xkytick-shell-v3'
-const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png']
+const CACHE = 'xkytick-shell-v4'
+const SHELL = ['/app/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,18 +34,21 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/')) return
 
-  // Navigations: network first, so a new version shows up at once.
+  // Navigations: network first, so a new version shows up at once. The address /
+  // is the app only for a device with a session (worker/index.ts says which it
+  // sent); the landing page is never kept in the app's place.
   if (req.mode === 'navigate') {
+    if (url.pathname !== '/' && url.pathname !== '/app/') return
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) {
+          if (res.ok && (url.pathname === '/app/' || res.headers.get('X-XkyTick-Page') === 'app')) {
             const copy = res.clone()
-            caches.open(CACHE).then((c) => c.put('/', copy))
+            caches.open(CACHE).then((c) => c.put('/app/', copy))
           }
           return res
         })
-        .catch(() => caches.match('/').then((r) => r || new Response('Offline', { status: 503 }))),
+        .catch(() => caches.match('/app/').then((r) => r || new Response('Offline', { status: 503 }))),
     )
     return
   }
@@ -57,7 +60,9 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            // For about a minute after a publication a server may not have a new
+            // file yet. A page sent in its place must never be kept as the file.
+            if (res.ok && !(res.headers.get('Content-Type') || '').includes('text/html')) {
               const copy = res.clone()
               caches.open(CACHE).then((c) => c.put(req, copy))
             }
@@ -109,9 +114,12 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {
-        if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+        const open = new URL(c.url)
+        if (open.origin === self.location.origin && (open.pathname === '/' || open.pathname === '/app/') && 'focus' in c) {
           c.postMessage({ type: 'refresh' })
-          return c.focus().then((w) => (w && 'navigate' in w && w.url !== target ? w.navigate(target) : w))
+          // The app may be open at / or at /app/: stay there, so it changes screen without reloading.
+          const screen = open.origin + open.pathname + new URL(target).hash
+          return c.focus().then((w) => (w && 'navigate' in w && w.url !== screen ? w.navigate(screen) : w))
         }
       }
       return self.clients.openWindow(target)
