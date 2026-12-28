@@ -53,6 +53,12 @@ export function errorText(e: unknown): string {
       return t('This entry was already deleted.')
     case 'notManualMode':
       return t('Manual reset is only available in the manual mode.')
+    case 'tooMany':
+      return t('You reached the limit of {max}. Remove one you no longer use.', { max: Number(e.params?.max) })
+    case 'dailyLimit':
+      return t('Your family reached the limit of changes for today. It starts again tomorrow.')
+    case 'tooManyRequests':
+      return t('Too many attempts from this connection. Try again later.')
     case 'noSubscription':
       return t('Turn alerts on for this device first.')
     case 'forbidden':

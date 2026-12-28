@@ -21,14 +21,27 @@
     "run_worker_first": ["/", "/api/*", "/auth/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "FAMILY", "class_name": "FamilyObject" }]
+    "bindings": [
+      { "name": "FAMILY", "class_name": "FamilyObject" },
+      { "name": "DIRECTORY", "class_name": "DirectoryObject" }
+    ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FamilyObject"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["FamilyObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["DirectoryObject"] }
+  ],
+  // Requests one connection may make to /api and /auth in a minute.
+  "ratelimits": [{ "name": "REQUESTS", "namespace_id": "7801", "simple": { "limit": 300, "period": 60 } }],
   "vars": {
     "GOOGLE_CLIENT_ID": "652427046467-id27uesr9kl9ndmvmpeg8no80vn4j9gr.apps.googleusercontent.com",
     "VAPID_PUBLIC_KEY": "BBJVR8AJVindvSQZf1gB9chjaa2lkdU_wytU82y602H3mn9NvnqvVqAppRNZEkJLvKnFi5lgU90cl2Bt4L6XSa4",
     "PUSH_CONTACT": "https://xkyriver.com",
     "FAMILY_NAME": "family",
+    // Other families: how many may register (the parent of this installation
+    // opens and closes registrations in the app), and where their data is kept.
+    // JURISDICTION must not change once a family has registered.
+    "MAX_FAMILIES": "50",
+    "JURISDICTION": "eu",
     "DEV_LOGIN": "false",
     "PARENT_REBIND": "false"
   },
@@ -48,15 +61,24 @@
         "run_worker_first": ["/", "/api/*", "/auth/*"]
       },
       "durable_objects": {
-        "bindings": [{ "name": "FAMILY", "class_name": "FamilyObject" }]
+        "bindings": [
+          { "name": "FAMILY", "class_name": "FamilyObject" },
+          { "name": "DIRECTORY", "class_name": "DirectoryObject" }
+        ]
       },
-      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FamilyObject"] }],
+      "migrations": [
+        { "tag": "v1", "new_sqlite_classes": ["FamilyObject"] },
+        { "tag": "v2", "new_sqlite_classes": ["DirectoryObject"] }
+      ],
+      "ratelimits": [{ "name": "REQUESTS", "namespace_id": "7802", "simple": { "limit": 300, "period": 60 } }],
       "vars": {
         // Filled in when QA is first published (SETUP.md): never production's.
         "GOOGLE_CLIENT_ID": "",
         "VAPID_PUBLIC_KEY": "",
         "PUSH_CONTACT": "https://xkyriver.com",
         "FAMILY_NAME": "family-qa",
+        "MAX_FAMILIES": "10",
+        "JURISDICTION": "eu",
         "DEV_LOGIN": "false",
         "PARENT_REBIND": "false"
       }

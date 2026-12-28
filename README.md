@@ -2,10 +2,10 @@
 
 Timed tasks for parents and kids, as an installable web app in European Portuguese and English. The parent starts a task, the child watches the clock and taps “I’m done!”, and the parent reviews it and gives the points. Running out of time never changes the points by itself.
 
-- **See it:** [xkytick.xkyriver.com](https://xkytick.xkyriver.com/), with two small screens to try. That installation is private: only authorised accounts can sign in.
+- **See it:** [xkytick.xkyriver.com](https://xkytick.xkyriver.com/), with two small screens to try. Each family has its own space; new ones can register while registrations are open.
 - **Try it on your computer:** `npm install`, then `npm run lab`. It opens an empty family with fictional data, without accounts or keys. Needs Node.js 22 or later.
 - **Run your own:** [SETUP.md](SETUP.md) explains how to publish it on your own Cloudflare account, with your own Google sign-in and alert keys. Change the address and the public ids in `wrangler.jsonc`.
-- **Built with** Svelte, TypeScript, Vite and one Cloudflare Worker with a SQLite Durable Object per family.
+- **Built with** Svelte, TypeScript, Vite and one Cloudflare Worker with a SQLite Durable Object per family, and one small directory that knows which account has which.
 - **Licence:** [AGPL-3.0](LICENSE).
 
 The rest of this page is the original plan, in Portuguese.

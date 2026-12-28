@@ -80,8 +80,8 @@ async function pairChild(parent, base, nickname, opening) {
 const balance = async (who, id) => (await who.read('/api/state')).children.find((c) => c.id === id).balance
 
 /** Runs one part in installations of its own, and checks nothing left the computer. */
-async function part(build, count, run) {
-  const labs = await Promise.all(Array.from({ length: count }, () => startLab(build))) // published settings: no local sign-in
+async function part(build, count, run, options) {
+  const labs = await Promise.all(Array.from({ length: count }, () => startLab(build, options))) // published settings: no local sign-in
   try {
     await run(...labs)
     assert.deepEqual(labs.flatMap((l) => l.blocked), [], 'the Worker made a call the lab does not know')
@@ -98,7 +98,7 @@ const signInPart = (build) =>
     assert.match(await googleSignIn(lab, parent, { state: 'forged' }), /error=state/)
     assert.equal((await parent.read('/api/me')).role, null)
     lab.google.email = 'stranger@example.com'
-    assert.match(await googleSignIn(lab, client(lab.url)), /error=notAllowed/)
+    assert.match(await googleSignIn(lab, client(lab.url)), /error=signupsClosed/)
     lab.google.email = 'parent@example.com'
     assert.equal(await googleSignIn(lab, parent), '')
     assert.equal((await parent.read('/api/me')).role, 'parent')
@@ -484,15 +484,27 @@ const oneTapPart = (build) =>
       assert.equal(await button(/Aprovar/).count(), 0, 'one-tap review before the child told')
 
       // The tap arrives while the parent is about to press something else there.
+      // Pressed from inside the page, so that a busy computer cannot delay it past the guard.
+      await page.evaluate(() => {
+        const watch = new MutationObserver(() => {
+          const approve = [...document.querySelectorAll('button')].find((b) => /Aprovar/.test(b.textContent ?? ''))
+          if (!approve) return
+          watch.disconnect()
+          approve.click()
+          window.pressedAtOnce = true
+        })
+        watch.observe(document.body, { childList: true, subtree: true })
+      })
       await tapDone()
       await button(/Aprovar/).waitFor()
-      await button(/Aprovar/).click()
+      await page.waitForFunction(() => window.pressedAtOnce)
+      await page.waitForTimeout(300)
       assert.equal((await now()).balance, 5, 'a press at the moment the buttons appeared decided the task')
       await page.waitForTimeout(800)
       await shot('review')
       await fits('the one-tap review')
       await page.getByText('Juntar uma nota').click()
-      await page.getByLabel('Nota para o filho', { exact: false }).fill('Boa!')
+      await page.getByLabel('Nota para a criança', { exact: false }).fill('Boa!')
       await button(/Aprovar/).click()
       await page.getByText('Vestir: aprovada, +2.').waitFor()
       const after = await now()
@@ -603,7 +615,7 @@ const childPart = (build) =>
       const low = await page.locator('.doors').evaluate((e) => e.getBoundingClientRect().bottom)
       assert.ok(low <= 734, `the overview with a task to check needs scrolling on an iPhone X (${Math.round(low)} px)`)
       await shot('waiting')
-      await button(/Lavar os dentes.*O pai vai verificar/).click()
+      await button(/Lavar os dentes.*Os teus pais vão verificar/).click()
       await home().waitFor()
       await shot('told')
       await home().click()
@@ -621,7 +633,7 @@ const childPart = (build) =>
       await page.getByText('Boa, muito bem!').waitFor()
       await page.getByText('+2', { exact: true }).waitFor()
       await page.getByText('Feitas hoje: 2').waitFor()
-      await page.getByText('Vestir. O pai vai iniciá-la.').waitFor()
+      await page.getByText('Vestir. Os teus pais iniciam-na.').waitFor()
       const bottom = await page.locator('.doors').evaluate((e) => e.getBoundingClientRect().bottom)
       assert.ok(bottom <= 812, `the overview needs scrolling on an iPhone X (${Math.round(bottom)} px)`)
       await shot('good')
@@ -1015,7 +1027,7 @@ const settingsPart = (build) =>
       const height = await page.evaluate(() => document.documentElement.scrollHeight)
       assert.ok(height <= 812 * 1.35, `the list is ${height} px tall`)
       assert.equal(await page.getByRole('radio').count() + (await page.getByRole('checkbox').count()), 0, 'forms are still in the list')
-      for (const [name, value] of [[/Filhos/, 'Ivo'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
+      for (const [name, value] of [[/Crianças/, 'Ivo'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
         assert.ok((await line(name).textContent()).includes(value), `${name} does not say ${value}`)
 
       step('a change shows in the list; the phone’s Back leaves one screen at a time')
@@ -1035,7 +1047,7 @@ const settingsPart = (build) =>
       await page.waitForFunction(() => document.activeElement?.id === 'set-reminders')
 
       step('pairing: the code leaves once used, and the confirmation is in sight on every screen')
-      await line(/Filhos/).tap()
+      await line(/Crianças/).tap()
       await page.getByRole('button', { name: 'Emparelhar aparelho' }).tap()
       const code = (await page.locator('.code').textContent()).replace(/\s/g, '')
       await shot('pair')
@@ -1153,7 +1165,153 @@ const landingPart = (build) =>
     }
   })
 
-const PARTS = { landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
+/** Other families: registering, never seeing each other, and erasing everything. */
+const familiesPart = (build) =>
+  part(build, 1, async (lab) => {
+    const as = async (name) => {
+      Object.assign(lab.google, name === 'owner' ? { sub: 'lab-google-parent', email: 'parent@example.com' } : { sub: `lab-${name}`, email: `${name}@example.com` })
+      const who = client(lab.url)
+      return { who, hash: await googleSignIn(lab, who) }
+    }
+    const status = async (who, method, path, body) => (await who.call(method, path, body)).status
+    const accept = { adult: true, terms: /'(\d{4}-\d\d-\d\d)'/.exec(readFileSync(fileURLToPath(new URL('../src/lib/terms.ts', import.meta.url)), 'utf8'))[1], lang: 'pt-PT' }
+    const settings = '/api/registrations/settings'
+
+    step('families: closed until the owner opens them; nothing exists before the terms are accepted')
+    const { who: owner } = await as('owner')
+    const own = await pairChild(owner, lab.url, 'Juno', 7)
+    assert.match((await as('ana')).hash, /error=signupsClosed/)
+    assert.deepEqual(await owner.read('/api/registrations'), { open: false })
+    assert.equal(await status(own.child, 'POST', settings, { open: true }), 404, 'a child opened registrations')
+    assert.deepEqual(await (await owner.call('POST', settings, { open: true })).json(), { open: true, families: 0, max: 50 })
+    const { who: ana, hash } = await as('ana')
+    assert.equal(hash, '#/welcome')
+    assert.deepEqual(await ana.read('/api/me').then((m) => [m.role, m.signup]), [null, true])
+    assert.equal(await status(ana, 'POST', '/auth/signup', { ...accept, adult: false }), 400)
+    assert.equal(await status(ana, 'POST', '/auth/signup', { ...accept, terms: 'old' }), 400)
+    assert.equal(await status(client(lab.url), 'POST', '/auth/signup', accept), 401)
+    assert.equal((await owner.read(settings)).families, 0)
+    assert.equal(await status(ana, 'POST', '/auth/signup', accept), 200)
+    assert.deepEqual(await ana.read('/api/me').then((m) => [m.role, m.hosted, m.owner]), ['parent', true, undefined])
+    assert.deepEqual((await ana.read('/api/state')).children, [])
+    assert.equal(await status(ana, 'POST', settings, { open: false }), 404, 'another family closed registrations')
+
+    step('families: each one sees and changes only its own')
+    const { who: rui } = await as('rui')
+    assert.equal(await status(rui, 'POST', '/auth/signup', accept), 200)
+    const kid = await pairChild(ana, lab.url, 'Pip', 5)
+    const other = await pairChild(rui, lab.url, 'Mara', 3)
+    const { taskId } = await ana.cmd({ type: 'startTask', childId: kid.childId, task: { name: 'Get dressed', icon: '👕', durationMs: 300_000, value: 2 } })
+    for (const who of [owner, rui, own.child, other.child]) {
+      const state = JSON.stringify(await who.read('/api/state'))
+      assert.ok(!state.includes(kid.childId) && !state.includes('Pip') && !state.includes(taskId), 'a family saw another')
+      for (const path of [`/api/ledger?child=${kid.childId}`, `/api/history?child=${kid.childId}`, `/api/task?id=${taskId}`, `/api/stats?child=${kid.childId}`]) {
+        const r = await who.call('GET', path)
+        assert.ok(r.status === 404 || r.status === 403, `${path} answered ${r.status}`)
+      }
+      for (const cmd of [{ type: 'cancel', taskId, version: 1 }, { type: 'adjust', childId: kid.childId, delta: 50, note: '' }, { type: 'revokeDevice', deviceId: kid.deviceId }, { type: 'declare', taskId, attempt: 1, declarationId: crypto.randomUUID(), tapAt: Date.now(), delayMs: 0 }]) {
+        const r = await (await who.call('POST', '/api/commands', { key: crypto.randomUUID(), cmd })).json()
+        assert.ok(['notFound', 'forbidden'].includes(r.error?.code), `${cmd.type} at another family: ${JSON.stringify(r)}`)
+      }
+    }
+    assert.ok(!JSON.stringify(await rui.read('/api/export')).includes(kid.childId))
+    assert.deepEqual(await Promise.all([balance(owner, own.childId), balance(ana, kid.childId), balance(rui, other.childId)]), [7, 5, 3])
+    assert.equal((await kid.child.read('/api/state')).child?.active?.id ?? taskId, taskId)
+    // The same account comes back to the same family; a cookie moved to another family is worth nothing.
+    assert.equal((await as('ana')).hash, '')
+    const [payload, mac] = /xkt_session=([^;]+)/.exec(ana.cookie())[1].split('.')
+    const moved = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(payload, 'base64url')), f: undefined })).toString('base64url')
+    assert.equal((await (await fetch(`${lab.url}/api/me`, { headers: { Cookie: `xkt_session=${moved}.${mac}` } })).json()).role, null)
+
+    step('families: a registered family gets its alerts')
+    const phone = lab.pushDevice('hosted')
+    assert.equal(await status(other.child, 'POST', '/api/push', { subscription: phone.subscription }), 200)
+    await rui.cmd({ type: 'startTask', childId: other.childId, task: { name: 'Tidy up', icon: '🧸', durationMs: 300_000, value: 1 } })
+    await until('start alert', () => lab.pushes.find((p) => p.device === 'hosted' && p.message.kind === 'start'))
+
+    step('families: the screens, from accepting the terms to erasing everything')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    const shot = async (page, name) => process.env.LAB_SHOTS && page.screenshot({ path: `${process.env.LAB_SHOTS}/families-${name}.png`, fullPage: true })
+    try {
+      const wrong = []
+      const open = async (path, who, locale = 'pt-PT') => {
+        const ctx = await browser.newContext({ locale, viewport: { width: 375, height: 812 } })
+        if (who) await signedInAs(ctx, lab, who)
+        const page = await ctx.newPage()
+        page.on('pageerror', (e) => wrong.push(e.message))
+        page.setDefaultTimeout(10_000)
+        await page.goto(lab.url + path)
+        return page
+      }
+      const fits = async (page, name) => assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${name} is too wide`)
+      const landing = await open('/pt/')
+      await landing.locator('.hero .btn', { hasText: 'Criar a minha família' }).waitFor()
+      assert.ok(!(await landing.getByText('De momento, não é possível').isVisible()))
+      const start = await open('/app/')
+      await start.getByText('É a primeira vez?').waitFor()
+      await shot(start, 'start')
+      await Promise.all(['/privacy/', '/terms/', '/pt/privacy/', '/pt/terms/'].map(async (path) => {
+        const page = await open(path)
+        await page.locator('h1').waitFor()
+        await fits(page, path)
+        if (path.startsWith('/pt/')) await shot(page, path.split('/')[2])
+      }))
+
+      const { who: eva } = await as('eva')
+      const page = await open('/app/#/welcome', eva)
+      const create = page.getByRole('button', { name: 'Criar a minha família' })
+      await create.waitFor()
+      await fits(page, 'the welcome screen')
+      await shot(page, 'welcome')
+      assert.ok(await create.isDisabled())
+      await page.getByLabel('Sou maior de idade').check()
+      await page.getByLabel('Aceito os termos').check()
+      await create.click()
+      await page.getByRole('link', { name: 'Definições' }).first().click()
+      await page.getByRole('link', { name: /^👤|Conta/ }).click()
+      await page.getByLabel('Para confirmar, escreve APAGAR').fill('apagar')
+      await fits(page, 'the account screen')
+      await shot(page, 'account')
+      assert.equal((await owner.read(settings)).families, 3)
+      await page.getByRole('button', { name: 'Apagar tudo' }).click()
+      await page.getByText('É a primeira vez?').waitFor()
+      assert.equal((await owner.read(settings)).families, 2)
+
+      const mine = await open('/app/#/settings', owner)
+      await mine.getByRole('link', { name: /New families/ }).waitFor()
+      assert.equal(await mine.getByText('Privacy and erasing the account').count(), 0)
+      await mine.getByRole('link', { name: /New families/ }).click()
+      await mine.getByText('2 of 50 families').waitFor()
+      await shot(mine, 'registrations')
+      await mine.getByRole('button', { name: 'Close registrations' }).click()
+      await mine.getByRole('button', { name: 'Open registrations' }).waitFor()
+      assert.deepEqual(await owner.read('/api/registrations'), { open: false })
+      assert.deepEqual(wrong, [])
+    } finally {
+      await browser.close()
+    }
+
+    step('families: erasing one ends its devices and leaves the others as they were')
+    assert.equal(await status(owner, 'POST', '/api/account/erase', { confirm: true }), 403)
+    assert.equal(await status(kid.child, 'POST', '/api/account/erase', { confirm: true }), 403)
+    assert.equal(await status(ana, 'POST', '/api/account/erase', {}), 400)
+    const again = (await as('ana')).who // a second device of the same parent
+    assert.equal(await status(ana, 'POST', '/api/account/erase', { confirm: true }), 200)
+    for (const who of [ana, again, kid.child]) assert.equal((await who.read('/api/me')).role, null)
+    assert.equal(await status(again, 'GET', '/api/state'), 401)
+    assert.match((await as('ana')).hash, /error=signupsClosed/, 'an erased account still had a family')
+    assert.equal((await as('rui')).hash, '', 'closing registrations kept out a registered family')
+    assert.deepEqual(await Promise.all([balance(owner, own.childId), balance(rui, other.childId)]), [7, 3])
+
+    step('families: wrong codes and floods are stopped')
+    const guess = () => status(client(lab.url), 'POST', '/api/pair', { code: 'WRONG234' })
+    for (let i = 0; i < 10; i++) assert.equal(await guess(), 400)
+    assert.equal(await guess(), 429)
+    const flood = await Promise.all(Array.from({ length: 320 }, () => fetch(`${lab.url}/api/registrations`).then(async (r) => (await r.text(), r.status))))
+    assert.ok(flood.includes(429), 'a flood was not stopped')
+  }, { limits: true })
+
+const PARTS = { families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

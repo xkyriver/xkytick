@@ -171,7 +171,7 @@ describe('Upgrade · a family from before exchanges', () => {
     e.init()
     expect(db.all('SELECT * FROM movements ORDER BY child_id, seq')).toEqual(before)
     expect([e.balance(childId), e.settings().exchange]).toEqual([7, { enabled: true, minutesPerPoint: 5, days: [6, 7] }])
-    expect(db.all("SELECT v FROM meta WHERE k = 'schema'")).toEqual([{ v: '2' }])
+    expect(db.all("SELECT v FROM meta WHERE k = 'schema'")).toEqual([{ v: String(MIGRATIONS.length) }])
 
     const old = restore(dump, f.now)
     expect([old.code, old.e.balance(childId)]).toEqual(['ok', 7])

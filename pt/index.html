@@ -53,10 +53,11 @@
             <h1>Menos «despacha-te». <span class="accent">Mais «já&nbsp;terminei!».</span></h1>
             <p class="lead">Escolhes a tarefa e o tempo. A criança vê o relógio a contar no telemóvel e avisa quando termina. Tu avalias e dás os pontos.</p>
             <div class="cta">
-              <a class="btn" href="/app/">Abrir a app</a>
+              <a class="btn" href="/app/"><span class="if-closed">Abrir a app</span><span class="if-open">Criar a minha família</span></a>
               <a class="btn ghost" href="#how">Ver como funciona</a>
             </div>
-            <p class="fine">App em uso privado: por agora, só entram contas autorizadas.</p>
+            <p class="fine if-closed">Grátis. De momento, não é possível registar novas famílias.</p>
+            <p class="fine if-open">Grátis e sem anúncios. Entras com a tua conta Google.</p>
           </div>
 
           <!-- A small copy of the two screens, to try. Nothing is sent or kept. -->
@@ -241,7 +242,7 @@
               </ul>
             </div>
           </div>
-          <p class="note">A tua conta Google serve só para entrares. Os dados ficam num servidor da Cloudflare, e podes descarregá-los nas definições. Os avisos passam pelo serviço de notificações do teu telemóvel ou browser.</p>
+          <p class="note">A tua conta Google serve só para entrares. Não guardamos o teu email. Os dados ficam em servidores da Cloudflare, e podes descarregá-los ou apagá-los nas definições. Os avisos passam pelo serviço de notificações do teu telemóvel ou browser. Lê a <a href="/pt/privacy/">política de privacidade</a>.</p>
         </div>
       </section>
 
@@ -250,7 +251,8 @@
           <h2>Perguntas</h2>
           <details>
             <summary>Posso usar o XkyTick com a minha família?</summary>
-            <p>Por agora, não. É um projeto pessoal em uso privado: só entram as contas que o autor autorizou.</p>
+            <p class="if-open">Sim. Entras com a tua conta Google, aceitas os termos e a tua família fica pronta, com tarefas de exemplo. O número de famílias é limitado, porque este é um projeto pessoal e gratuito.</p>
+            <p class="if-closed">De momento, não: este é um projeto pessoal e gratuito, o número de famílias é limitado e os registos estão fechados. As famílias já registadas continuam como sempre.</p>
           </details>
           <details>
             <summary>A criança precisa de email ou de conta?</summary>
@@ -279,7 +281,7 @@
         <div class="wrap">
           <h2>Pronto para a próxima missão?</h2>
           <p>A mochila não se arruma sozinha. Mas pode ter um foguetão a torcer por ela.</p>
-          <a class="btn" href="/app/">Abrir a app</a>
+          <a class="btn" href="/app/"><span class="if-closed">Abrir a app</span><span class="if-open">Criar a minha família</span></a>
         </div>
       </section>
     </main>
@@ -290,6 +292,8 @@
         <nav class="foot-links" aria-label="Mais">
           <a href="/app/">Abrir a app</a>
           <a href="/" hreflang="en" lang="en" data-set-lang="en">English</a>
+          <a href="/pt/privacy/">Privacidade</a>
+          <a href="/pt/terms/">Termos</a>
           <a href="https://xkyriver.com/">Mais apps da XKYRIVER</a>
         </nav>
       </div>

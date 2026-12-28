@@ -83,7 +83,7 @@ function pushDevice(name) {
  * Starts one isolated installation. `devLogin` gives the button that signs in
  * as parent without Google; leave it off to run with the published settings.
  */
-export async function startLab(build, { port = 0, devLogin = false } = {}) {
+export async function startLab(build, { port = 0, devLogin = false, limits = false } = {}) {
   const config = unstable_readConfig({ config: join(ROOT, 'wrangler.jsonc'), env: '' }, { hideWarnings: true })
   const keys = await vapid()
   const secret = b64(randomBytes(32))
@@ -125,7 +125,7 @@ export async function startLab(build, { port = 0, devLogin = false } = {}) {
     modules: [{ type: 'ESModule', path: 'index.js', contents: await readFile(join(build.dir, 'worker/index.js'), 'utf8') }],
     compatibilityDate: config.compatibility_date,
     compatibilityFlags: config.compatibility_flags,
-    durableObjects: { FAMILY: { className: 'FamilyObject', useSQLite: true } },
+    durableObjects: { FAMILY: { className: 'FamilyObject', useSQLite: true }, DIRECTORY: { className: 'DirectoryObject', useSQLite: true } },
     assets: {
       directory: join(build.dir, 'dist'),
       binding: config.assets.binding,
@@ -142,6 +142,8 @@ export async function startLab(build, { port = 0, devLogin = false } = {}) {
       GOOGLE_CLIENT_SECRET: 'lab-only',
       ALLOWED_PARENT_EMAILS: 'parent@example.com',
     },
+    // Off by default: the tests ask far more often than people do.
+    ...(limits && { ratelimits: { REQUESTS: config.ratelimits[0] } }),
     outboundService: outbound,
   }))
   await mf.ready

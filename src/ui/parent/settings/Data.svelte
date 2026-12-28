@@ -20,7 +20,7 @@
         code === 'notEmpty'
           ? t('Restoring only works on an installation without profiles.')
           : code === 'tooLarge'
-            ? t('This file is larger than the 16 MB that can be restored.')
+            ? t('This copy is too large to be restored here.')
             : code === 'importNewer'
               ? t('This copy comes from a newer version of XkyTick. Update this installation first.')
               : t('This file is not a valid XkyTick copy, or its balances do not match. Nothing was restored.')

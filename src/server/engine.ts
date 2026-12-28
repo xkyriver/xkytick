@@ -50,6 +50,11 @@ export const WARN_THRESHOLDS = [120_000, 30_000] as const
 const NOACK_MAX_MS = 30_000
 /** A tap received within this window of the tap itself counts as confirmed. */
 export const CONFIRM_WINDOW_MS = 5_000
+/** What one family may keep in use at a time; far above what a home needs. */
+export const LIMITS = { children: 12, templates: 300, routines: 100, schedules: 200 }
+/** For a family that registered by itself: actions in a day, and rows of a restored copy. */
+export const HOSTED_DAILY = 600
+export const HOSTED_IMPORT_ROWS = 20_000
 export const INVITE_MS = 5 * 60_000
 const PAIR_FAIL_WINDOW_MS = 15 * 60_000
 const PAIR_FAIL_MAX = 10
@@ -353,6 +358,30 @@ export class Engine {
 
   private setMeta(k: string, v: string): void {
     this.db.run('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, v)
+  }
+
+  // ── Limits of a family that registered by itself ─────────────────────────
+
+  setHosted(): void {
+    if (!this.hosted()) this.setMeta('hosted', '1')
+  }
+
+  hosted(): boolean {
+    return this.meta('hosted') === '1'
+  }
+
+  /** Every family shares the installation's daily allowance: one cannot use it up alone. */
+  countCommand(): void {
+    if (!this.hosted()) return
+    const day = Math.floor(this.now() / 86_400_000)
+    const [d, n] = (this.meta('used') ?? '').split(':').map(Number)
+    const used = d === day ? n : 0
+    if (used >= HOSTED_DAILY) throw new DomainError('dailyLimit')
+    this.setMeta('used', `${day}:${used + 1}`)
+  }
+
+  private room(table: keyof typeof LIMITS, inUse: string): void {
+    if (one<{ n: number }>(this.db, `SELECT COUNT(*) AS n FROM ${table} WHERE ${inUse}`)!.n >= LIMITS[table]) throw new DomainError('tooMany', { max: LIMITS[table] })
   }
 
   settings(): Settings {
@@ -686,6 +715,7 @@ export class Engine {
     const nickname = text(cmd.nickname, 30, 'nameInvalid')
     const avatar = text(cmd.avatar || '🙂', 8, 'iconInvalid')
     const opening = int(cmd.opening ?? 0, -100_000, 100_000, 'valueInvalid')
+    this.room('children', 'archived_at IS NULL')
     // A new family starts with something to use; one that already made its own library does not.
     const count = (table: string) => one<{ n: number }>(this.db, `SELECT COUNT(*) AS n FROM ${table}`)!.n
     if (count('children') + count('templates') + count('routines') === 0) this.addStarters(actor)
@@ -984,6 +1014,7 @@ export class Engine {
       this.db.run('UPDATE templates SET name = ?, icon = ?, duration_ms = ?, value = ?, version = version + 1, updated_at = ? WHERE id = ?', p.name, p.icon, p.durationMs, p.value, now, cmd.id)
       return { templateId: cmd.id }
     }
+    this.room('templates', 'archived_at IS NULL')
     const id = this.newId()
     this.db.run(
       'INSERT INTO templates (id, name, icon, duration_ms, value, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
@@ -1009,6 +1040,7 @@ export class Engine {
       this.db.run('UPDATE routines SET name = ?, steps = ?, version = version + 1, updated_at = ? WHERE id = ?', name, JSON.stringify(steps), now, cmd.id)
       return { routineId: cmd.id }
     }
+    this.room('routines', 'archived_at IS NULL')
     const id = this.newId()
     this.db.run('INSERT INTO routines (id, name, steps, version, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)', id, name, JSON.stringify(steps), now, now)
     return { routineId: id }
@@ -1600,6 +1632,7 @@ export class Engine {
 
   private schedule(cmd: Extract<Command, { type: 'schedule' }>): Record<string, unknown> {
     this.child(cmd.childId)
+    this.room('schedules', "state IN ('pending', 'conflict', 'missed')")
     const when = this.resolveWhen(cmd.date, cmd.time, cmd.choice)
     let payload: StepParams | RoutinePayload
     if (cmd.kind === 'task') {
@@ -2520,6 +2553,7 @@ export class Engine {
     if (!data || typeof data !== 'object' || data.format !== 'xkytick-export' || typeof data.tables !== 'object' || data.tables === null) throw new DomainError('importInvalid')
     // An export from a newer schema cannot be read safely by this version.
     if (typeof data.schema === 'number' && data.schema > Number(this.meta('schema'))) throw new DomainError('importNewer')
+    if (this.hosted() && Object.values(data.tables).reduce((n, rows) => n + (Array.isArray(rows) ? rows.length : 0), 0) > HOSTED_IMPORT_ROWS) throw new DomainError('tooLarge')
     this.db.tx(() => {
       const existing = one<{ n: number }>(this.db, 'SELECT COUNT(*) AS n FROM children')!.n
       if (existing > 0) throw new DomainError('notEmpty')

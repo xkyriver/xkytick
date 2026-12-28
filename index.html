@@ -53,10 +53,11 @@
             <h1>Less “hurry up”. <span class="accent">More “I’m&nbsp;done!”</span></h1>
             <p class="lead">You pick the task and the time. Your child watches the clock on their phone and says when it is done. You review it and give the points.</p>
             <div class="cta">
-              <a class="btn" href="/app/">Open the app</a>
+              <a class="btn" href="/app/"><span class="if-closed">Open the app</span><span class="if-open">Create my family</span></a>
               <a class="btn ghost" href="#how">See how it works</a>
             </div>
-            <p class="fine">In private use: for now, only authorised accounts can sign in.</p>
+            <p class="fine if-closed">Free. New families cannot register right now.</p>
+            <p class="fine if-open">Free, without ads. You sign in with your Google account.</p>
           </div>
 
           <!-- A small copy of the two screens, to try. Nothing is sent or kept. -->
@@ -241,7 +242,7 @@
               </ul>
             </div>
           </div>
-          <p class="note">Your Google account is only used to sign you in. The data sits on a Cloudflare server, and you can download it from Settings. Alerts go through your phone’s or browser’s notification service.</p>
+          <p class="note">Your Google account is only used to sign you in. We do not keep your email. The data sits on Cloudflare servers, and you can download or erase it from Settings. Alerts go through your phone’s or browser’s notification service. Read the <a href="/privacy/">privacy policy</a>.</p>
         </div>
       </section>
 
@@ -250,7 +251,8 @@
           <h2>Questions</h2>
           <details>
             <summary>Can I use XkyTick with my family?</summary>
-            <p>Not for now. It is a personal project in private use: only accounts its author authorised can sign in.</p>
+            <p class="if-open">Yes. Sign in with your Google account, accept the terms and your family is ready, with sample tasks. The number of families is limited, because this is a free personal project.</p>
+            <p class="if-closed">Not right now: this is a free personal project, the number of families is limited and registrations are closed. Families already registered go on as usual.</p>
           </details>
           <details>
             <summary>Does the child need an email or an account?</summary>
@@ -279,7 +281,7 @@
         <div class="wrap">
           <h2>Ready for the next mission?</h2>
           <p>The school bag won’t pack itself. But it can have a rocket cheering it on.</p>
-          <a class="btn" href="/app/">Open the app</a>
+          <a class="btn" href="/app/"><span class="if-closed">Open the app</span><span class="if-open">Create my family</span></a>
         </div>
       </section>
     </main>
@@ -290,6 +292,8 @@
         <nav class="foot-links" aria-label="More">
           <a href="/app/">Open the app</a>
           <a href="/pt/" hreflang="pt-PT" lang="pt-PT" data-set-lang="pt-PT">Português</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
           <a href="https://xkyriver.com/">More apps by XKYRIVER</a>
         </nav>
       </div>

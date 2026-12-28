@@ -95,7 +95,9 @@ Plain settings live in `wrangler.jsonc` under `vars`:
 | `GOOGLE_CLIENT_ID` | OAuth client id of the parent sign-in (public) |
 | `VAPID_PUBLIC_KEY` | public Web Push key (public) |
 | `PUSH_CONTACT` | contact URL sent to push services (`https://` or `mailto:`) |
-| `FAMILY_NAME` | name of the family Durable Object; one family per installation |
+| `FAMILY_NAME` | name of the Durable Object of the installation's own family |
+| `MAX_FAMILIES` | how many other families may register; `"0"` for none |
+| `JURISDICTION` | where the data of the other families is kept (`"eu"`); must not change once one has registered |
 | `DEV_LOGIN` | must stay `"false"` in any published installation |
 | `PARENT_REBIND` | `"false"`; set to `"true"` only for one sign-in during recovery (see Recovery) |
 
@@ -128,6 +130,18 @@ Generate the production VAPID pair with `npm run vapid` on the owner's machine. 
 5. Put the allowed parent addresses in `ALLOWED_PARENT_EMAILS`.
 
 The first successful parent sign-in binds that Google account to the family. From then on only that account can sign in as the parent, even if other addresses are on the allowlist. An address outside the list is always refused.
+
+### Other families
+
+`ALLOWED_PARENT_EMAILS` names the parent of the installation's own family. Any other Google account may create a family of its own while registrations are open. They start closed; that parent opens and closes them in Settings → New families, without a new publication. Before opening them:
+
+1. Make the contact address in the privacy policy and the terms receive mail (`privacy@xkytick.xkyriver.com`; another installation needs its own address and its own texts in `privacy/`, `terms/` and `pt/`).
+2. In Google Cloud Console, set the app's audience to External and publish it (“In production”), with the addresses of the landing page, the privacy policy and the terms.
+3. Have the texts reviewed: they cover data about children.
+
+When the terms or the policy change in a way that matters, raise `TERMS_VERSION` in `src/lib/terms.ts`.
+
+A task from start to review writes about 80 rows (measured in the lab, 28/12/2026). The free plan allows 100,000 a day for the whole Cloudflare account, so about 1,200 tasks a day for all families together, less what other apps use. Past it, every family gets errors until midnight UTC; nothing is charged.
 
 ## Tests
 

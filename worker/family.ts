@@ -7,39 +7,15 @@
 
 import { DurableObject } from 'cloudflare:workers'
 import type { Command, CommandResult, Lang, LedgerPage, ResultView, StateView, StatsResponse, TaskDetail } from '../src/lib/protocol'
-import type { Db, SqlValue } from '../src/server/db'
 import { DomainError } from '../src/server/db'
 import { Engine, type Actor } from '../src/server/engine'
+import { doDb, guard, type Reply } from './db'
 import { sendPush } from './push'
-
-export type Reply<T> = { ok: T } | { error: { code: string; params?: Record<string, unknown> }; status: number }
-
-function doDb(storage: DurableObjectStorage): Db {
-  const sql = storage.sql
-  return {
-    all: <T,>(q: string, ...p: SqlValue[]) => sql.exec(q, ...p).toArray() as T[],
-    run: (q: string, ...p: SqlValue[]) => {
-      sql.exec(q, ...p)
-    },
-    tx: <T,>(fn: () => T): T => storage.transactionSync(fn),
-  } as Db
-}
-
-const statusOf = (code: string) =>
-  code === 'notFound' ? 404 : code === 'forbidden' || code === 'notAuthorized' ? 403 : code === 'signedOut' ? 401 : code === 'tooManyAttempts' ? 429 : code === 'notEmpty' ? 409 : code === 'importNewer' ? 409 : 400
-
-function guard<T>(fn: () => T): Reply<T> {
-  try {
-    return { ok: fn() }
-  } catch (e) {
-    if (e instanceof DomainError) return { error: { code: e.code, params: e.params }, status: statusOf(e.code) }
-    console.error('family request failed', e instanceof Error ? e.message : 'unknown')
-    return { error: { code: 'unexpected' }, status: 500 }
-  }
-}
 
 export class FamilyObject extends DurableObject<Env> {
   private engine: Engine
+  /** Whether this object holds a family. An erased or unknown one stays empty: nothing is created for it. */
+  private exists = false
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
@@ -48,17 +24,24 @@ export class FamilyObject extends DurableObject<Env> {
       online: (deviceId) => this.ctx.getWebSockets(deviceId).length > 0,
     })
     ctx.blockConcurrencyWhile(async () => {
-      this.engine.init()
+      if (ctx.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'meta'").toArray().length === 0) return
+      this.open()
       // After a restart, recover the next action from storage.
       await this.arm()
     })
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'))
   }
 
+  private open(): void {
+    this.engine.init()
+    this.exists = true
+  }
+
   // ── Alarm: jobs and pushes ────────────────────────────────────────────────
 
   /** Sets the single alarm to the earliest pending job or delivery. */
   private async arm(): Promise<void> {
+    if (!this.exists) return
     const next = this.engine.nextWake()
     if (next === null) {
       await this.ctx.storage.deleteAlarm()
@@ -70,6 +53,7 @@ export class FamilyObject extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
+    if (!this.exists) return
     let changed = this.engine.runDue()
     for (let round = 0; round < 5; round++) {
       const batch = this.engine.takeDeliveries()
@@ -92,6 +76,7 @@ export class FamilyObject extends DurableObject<Env> {
   }
 
   private broadcast(): void {
+    if (!this.exists) return
     const msg = JSON.stringify({ type: 'version', version: this.engine.version() })
     for (const ws of this.ctx.getWebSockets()) {
       try {
@@ -115,7 +100,7 @@ export class FamilyObject extends DurableObject<Env> {
   // ── Sessions ──────────────────────────────────────────────────────────────
 
   private actor(deviceId: string): { actor: Actor; pending: boolean } | null {
-    return this.engine.actorFor(deviceId)
+    return this.exists ? this.engine.actorFor(deviceId) : null
   }
 
   async whoami(deviceId: string): Promise<{ role: 'parent' | 'child'; pending: boolean } | null> {
@@ -123,7 +108,13 @@ export class FamilyObject extends DurableObject<Env> {
     return a ? { role: a.actor.role, pending: a.pending } : null
   }
 
-  async parentSignIn(sub: string, label: string, lang: Lang, rebind = false): Promise<Reply<{ deviceId: string }>> {
+  /**
+   * `hosted` marks a family that registered by itself: it has a daily limit,
+   * which the installation's own family does not.
+   */
+  async parentSignIn(sub: string, label: string, lang: Lang, { rebind = false, hosted = false } = {}): Promise<Reply<{ deviceId: string }>> {
+    if (!this.exists) this.open()
+    if (hosted) this.engine.setHosted()
     const revokedBefore = rebind ? this.engine.parentDeviceIds() : []
     const r = guard(() => this.engine.parentSignIn(sub, label, lang, rebind))
     for (const id of revokedBefore) if (this.engine.device(id)?.revoked_at) this.closeDevice(id)
@@ -132,6 +123,7 @@ export class FamilyObject extends DurableObject<Env> {
   }
 
   async pair(code: string, label: string, lang: Lang): Promise<Reply<{ deviceId: string }>> {
+    if (!this.exists) return { error: { code: 'codeInvalid' }, status: 400 }
     const r = guard(() => this.engine.pair(code, label, lang))
     await this.afterWrite()
     return r
@@ -143,6 +135,24 @@ export class FamilyObject extends DurableObject<Env> {
     this.engine.execute(a.actor, `signout-${deviceId}-${Date.now()}`, { type: 'revokeDevice', deviceId })
     this.closeDevice(deviceId)
     await this.afterWrite()
+  }
+
+  /** Erases the family for good: profiles, tasks, points, devices and alerts. */
+  async erase(deviceId: string): Promise<Reply<null>> {
+    const a = this.actor(deviceId)
+    if (!a) return { error: { code: 'signedOut' }, status: 401 }
+    if (a.actor.role !== 'parent') return { error: { code: 'forbidden' }, status: 403 }
+    this.exists = false
+    for (const ws of this.ctx.getWebSockets()) {
+      try {
+        ws.close(4001, 'revoked')
+      } catch {
+        // already closed
+      }
+    }
+    await this.ctx.storage.deleteAlarm()
+    await this.ctx.storage.deleteAll()
+    return { ok: null }
   }
 
   // ── Reads ─────────────────────────────────────────────────────────────────
@@ -201,7 +211,10 @@ export class FamilyObject extends DurableObject<Env> {
     const a = this.actor(deviceId)
     if (!a) return { error: { code: 'signedOut' }, status: 401 }
     if (a.pending) return { error: { code: 'pendingDevice' }, status: 403 }
-    const r = guard(() => this.engine.execute(a.actor, key, cmd))
+    const r = guard(() => {
+      this.engine.countCommand()
+      return this.engine.execute(a.actor, key, cmd)
+    })
     if ('ok' in r && 'ok' in r.ok && r.ok.ok && typeof r.ok.ok.revoked === 'string') this.closeDevice(r.ok.ok.revoked)
     await this.afterWrite()
     return r

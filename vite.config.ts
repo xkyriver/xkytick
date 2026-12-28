@@ -53,7 +53,7 @@ export default defineConfig(({ mode }) => ({
   // Devices with a session get the app at / too (worker/index.ts).
   build: {
     outDir: mode === 'qa' ? 'dist-qa' : 'dist',
-    rollupOptions: { input: { landing: 'index.html', 'landing-pt': 'pt/index.html', app: 'app/index.html' } },
+    rollupOptions: { input: { landing: 'index.html', 'landing-pt': 'pt/index.html', app: 'app/index.html', privacy: 'privacy/index.html', terms: 'terms/index.html', 'privacy-pt': 'pt/privacy/index.html', 'terms-pt': 'pt/terms/index.html' } },
   },
   server: { port: 5176, strictPort: true },
   test: { include: ['src/**/*.test.ts', 'worker/**/*.test.ts', 'scripts/**/*.test.mjs'] },

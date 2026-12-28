@@ -6,6 +6,7 @@
   import { route } from '../lib/router.svelte'
   import { codeFrom, scan } from '../lib/qr'
   import { isIOS, isStandalone } from '../lib/device'
+  import Welcome from './Welcome.svelte'
 
   let { onSignedIn }: { onSignedIn: () => Promise<void> } = $props()
 
@@ -22,8 +23,12 @@
       ? t('That code is wrong, expired or already used. Ask for a new one.')
       : c === 'tooManyAttempts'
         ? t('Too many wrong codes. Wait 15 minutes and ask for a new code.')
-        : c === 'notAllowed' || c === 'notAuthorized'
+        : c === 'notAuthorized'
           ? t('This Google account is not allowed here.')
+          : c === 'signupsClosed'
+          ? t('This Google account has no family here, and new families cannot register right now.')
+          : c === 'tooManyRequests'
+          ? t('Too many attempts from this connection. Try again later.')
           : c === 'offline'
             ? t('No connection. Check the network and try again.')
             : c
@@ -95,11 +100,14 @@
 
   {#if error && error !== 'camera'}<p class="banner" role="alert">{errorText(error)}</p>{/if}
 
-  {#if mode === 'choose'}
+  {#if app.me?.signup && mode === 'choose'}
+    <Welcome {onSignedIn} />
+  {:else if mode === 'choose'}
     <div class="card stack">
       <h2>{t('Parent')}</h2>
       <p class="muted">{t('Start tasks, review them and manage points.')}</p>
       <a class="button primary" href="/auth/login">{t('Sign in with Google')}</a>
+      <p class="small muted">{app.me?.open ? t('First time here? Sign in the same way and create your family. It is free.') : t('New families cannot register right now.')}</p>
       {#if app.me?.dev}
         <button onclick={devSignIn} disabled={busy}>{t('Local test: sign in as parent')}</button>
       {/if}

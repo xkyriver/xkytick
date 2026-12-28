@@ -13,6 +13,13 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]
   })
 }
 
+// The page invites people to register only while that is possible.
+if (document.querySelector('.if-open'))
+  void fetch('/api/registrations')
+    .then((r) => r.json() as Promise<{ open?: boolean }>)
+    .then((r) => r.open === true && document.documentElement.setAttribute('data-open', ''))
+    .catch(() => undefined)
+
 const TOTAL = 5 * 60
 const demo = document.getElementById('demo')
 if (demo) {

@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.8.0',
+    date: '2026-12-28',
+    news: {
+      'pt-PT': ['A app está preparada para outras famílias: cada uma entra com a sua conta Google e só vê os seus dados.', 'Há uma política de privacidade e termos de utilização.', 'Os textos falam agora em «crianças» e «os teus pais», para servirem a qualquer família.'],
+      'en-US': ['The app is ready for other families: each one signs in with its own Google account and sees only its own data.', 'There is a privacy policy and terms of use.', 'The Portuguese texts now suit any family.'],
+    },
+  },
+  {
     version: '0.7.0',
     date: '2026-12-28',
     news: {

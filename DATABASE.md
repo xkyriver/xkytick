@@ -2,6 +2,10 @@
 
 Modelo lógico proposto para SQLite dentro do objeto de cada família. Os nomes são indicativos. Datas persistidas em UTC com precisão de milissegundos. Os calendários guardam também a zona IANA e a hora civil escolhidas. Pontos inteiros com sinal nos movimentos, uma única magnitude positiva na tarefa.
 
+## Diretório
+
+Desde a 0.8.0, um objeto separado (`src/server/directory.ts`) indica a família de cada conta Google e de cada código de emparelhamento aberto, ambos guardados só como resumo criptográfico. Não tem alcunhas, tarefas nem emails. Os dados abaixo existem à parte em cada família.
+
 ## Entidades
 
 | Registo | Campos e relações principais | Garantia |

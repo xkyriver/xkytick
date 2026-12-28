@@ -58,7 +58,7 @@ try {
   await child.getByRole('button', { name: 'Emparelhar este aparelho' }).click()
   await child.getByLabel('Código').fill(codeText)
   await child.getByRole('button', { name: 'Emparelhar', exact: true }).click()
-  await child.getByText('O pai tem de confirmar este aparelho no ecrã dele.').waitFor()
+  await child.getByText('Os teus pais têm de confirmar este aparelho no ecrã deles.').waitFor()
   await shot(child, '02-child-waiting-confirmation')
 
   step('parent confirms the device')
@@ -84,7 +84,7 @@ try {
 
   step('child taps “Já terminei!”')
   await child.getByRole('button', { name: 'Já terminei!' }).click()
-  await child.getByText('Avisaste o pai').waitFor({ timeout: 10000 })
+  await child.getByText('Avisaste os teus pais').waitFor({ timeout: 10000 })
   await shot(child, '05-child-declared')
 
   step('parent reviews and approves')

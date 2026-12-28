@@ -350,4 +350,12 @@ export interface MeResponse {
   pending?: boolean
   dev?: boolean
   vapidPublicKey?: string
+  /** Parent of the installation's own family: decides whether other families may register. */
+  owner?: boolean
+  /** The family registered by itself, so its account can be erased from the app. */
+  hosted?: boolean
+  /** Signed in with Google without a family yet: the terms come next. */
+  signup?: boolean
+  /** No session: whether a new family can register now. */
+  open?: boolean
 }

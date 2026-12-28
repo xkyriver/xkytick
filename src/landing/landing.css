@@ -551,6 +551,42 @@ details p {
   color: var(--muted);
 }
 
+/* Whether new families can register now (landing.ts asks); closed until known. */
+html:not([data-open]) .if-open,
+html[data-open] .if-closed {
+  display: none;
+}
+
+/* Privacy policy and terms */
+.legal h1 {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+.legal h2 {
+  margin: 34px 0 8px;
+  font-size: 1.25rem;
+}
+.legal .when {
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+.legal .when {
+  margin-top: 12px;
+}
+.legal ul {
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: disc;
+}
+.legal li {
+  margin: 8px 0;
+}
+.legal a {
+  color: var(--violet);
+  overflow-wrap: anywhere;
+}
+
 /* Back to the sky */
 .final {
   padding: 72px 0;

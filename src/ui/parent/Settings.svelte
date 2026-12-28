@@ -15,20 +15,24 @@
   import Version from './Version.svelte'
   import AlertsSetup from '../shared/AlertsSetup.svelte'
   import Language from '../shared/Language.svelte'
+  import Account from './settings/Account.svelte'
   import Children from './settings/Children.svelte'
   import Data from './settings/Data.svelte'
   import Devices from './settings/Devices.svelte'
   import Points from './settings/Points.svelte'
+  import Registrations from './settings/Registrations.svelte'
   import Reminders from './settings/Reminders.svelte'
   import Row from './settings/Row.svelte'
   import { resetModes } from './settings/modes'
 
   const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, version: Version }
+  /** Screens that only some families have. */
+  const EXTRA: Record<string, Component> = { ...(app.me?.hosted ? { account: Account } : {}), ...(app.me?.owner ? { registrations: Registrations } : {}) }
 
   const s = $derived(app.state as ParentState)
   const childName = (id: string | null) => s.children.find((c) => c.id === id)?.nickname ?? ''
   const page = $derived(route.path.slice('/settings/'.length))
-  const Screen = $derived(Object.hasOwn(SCREENS, page) ? SCREENS[page] : null)
+  const Screen = $derived((Object.hasOwn(SCREENS, page) && SCREENS[page]) || (Object.hasOwn(EXTRA, page) && EXTRA[page]) || null)
 
   // Each screen starts at its top; coming back returns to the line it was opened from.
   let last = ''
@@ -103,6 +107,8 @@
     <h2 id="g-app">{t('App')}</h2>
     <section class="group" aria-labelledby="g-app">
       <Row icon="💾" label={t('Data')} value={t('Export and check balances')} to="data" />
+      {#if app.me?.hosted}<Row icon="👤" label={t('Account')} value={t('Privacy and erasing the account')} to="account" />{/if}
+      {#if app.me?.owner}<Row icon="🏡" label={t('New families')} value={t('Who can register')} to="registrations" />{/if}
       <Row icon="🚀" label={t('Version')} value={update.ready ? t('Update available') : __APP_VERSION__} warn={update.ready} to="version" />
     </section>
   {/if}

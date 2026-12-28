@@ -2,6 +2,20 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.8.0 – 2026-12-28
+
+### Added
+- Other families can register with a Google account, while registrations are open: after accepting the terms each one gets its own database. Registrations start closed; the parent of the installation's own family opens and closes them in Settings → New families.
+- A registered family can erase its account and all its data in Settings → Account.
+- Privacy policy and terms of use in English and Portuguese (`/privacy/`, `/terms/`, `/pt/privacy/`, `/pt/terms/`).
+- Limits: families in total (`MAX_FAMILIES`), requests by connection, registrations by connection and day, changes by registered family and day, and how many profiles, tasks, routines and appointments a family keeps in use.
+
+### Changed
+- Wrong pairing codes block the connection that tried them, not the family.
+- The Portuguese texts say «criança» and «os teus pais» instead of «filho» and «o pai».
+- The landing page invites people to register only while that is possible.
+- Refreshing the screens reads less from the database as the history grows (schema 3: indexes only).
+
 ## 0.7.0 – 2026-12-28
 
 ### Added

@@ -1,17 +1,22 @@
 // Sessions and the parent's Google sign-in (pattern from XkyMeet). The Worker
-// keeps no Google tokens: only a signed cookie naming this installation's
-// device id. The family object checks on every request that the device still
+// keeps no Google tokens and no address: only a signed cookie naming the
+// family and the device id in it. The family object checks on every request that the device still
 // exists and was not revoked, so revoking cuts access at once.
 
 export interface Session {
   /** Device id in the family object. */
   d: string
+  /** The family, for one that registered by itself; without it, the installation's own family. */
+  f?: string
   /** Expiry, seconds since the epoch. */
   exp: number
 }
 
 const SESSION_COOKIE = 'xkt_session'
 const STATE_COOKIE = 'xkt_oauth'
+/** Someone Google identified who has no family yet: enough time to read the terms and accept. */
+const SIGNUP_COOKIE = 'xkt_signup'
+const SIGNUP_SECONDS = 1800
 /** Long-lived: the child's installation must not be logged out; revocation is server-side. */
 const SESSION_DAYS = 180
 /** A session in use is renewed once it is this old, so time alone never signs a device out. */
@@ -73,16 +78,46 @@ export async function readSession(req: Request, env: Env): Promise<Session | nul
   const raw = cookie(req, SESSION_COOKIE)
   if (!raw) return null
   const s = await verify<Session>(raw, env.SESSION_SECRET)
-  if (!s || typeof s.d !== 'string' || s.exp < Date.now() / 1000) return null
+  if (!s || typeof s.d !== 'string' || (s.f !== undefined && typeof s.f !== 'string') || s.exp < Date.now() / 1000) return null
   return s
 }
 
-export async function sessionCookie(req: Request, deviceId: string, env: Env): Promise<string> {
-  const s: Session = { d: deviceId, exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400 }
+export async function sessionCookie(req: Request, deviceId: string, family: string | undefined, env: Env): Promise<string> {
+  const s: Session = { d: deviceId, f: family, exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400 }
   return setCookie(SESSION_COOKIE, await sign(s, env.SESSION_SECRET), SESSION_DAYS * 86400, '/', isSecure(req))
 }
 
 export const needsRenewal = (s: Session): boolean => s.exp - Date.now() / 1000 < (SESSION_DAYS - RENEW_AFTER_DAYS) * 86400
+
+export async function signupCookie(req: Request, sub: string, env: Env): Promise<string> {
+  return setCookie(SIGNUP_COOKIE, await sign({ signup: sub, exp: Math.floor(Date.now() / 1000) + SIGNUP_SECONDS }, env.SESSION_SECRET), SIGNUP_SECONDS, '/', isSecure(req))
+}
+
+/** The Google account waiting to accept the terms, or null. */
+export async function readSignup(req: Request, env: Env): Promise<string | null> {
+  const raw = cookie(req, SIGNUP_COOKIE)
+  const s = raw ? await verify<{ signup?: string; exp: number }>(raw, env.SESSION_SECRET) : null
+  return s && typeof s.signup === 'string' && s.exp > Date.now() / 1000 ? s.signup : null
+}
+
+export const clearSignup = (req: Request): string => setCookie(SIGNUP_COOKIE, '', 0, '/', isSecure(req))
+
+/** The connection behind a request, unreadable: only to count tries, for a short time. */
+export async function sourceOf(req: Request, env: Env): Promise<string> {
+  const ip = req.headers.get('CF-Connecting-IP') ?? 'local'
+  // One home has a whole IPv6 /64, so its other addresses count as the same.
+  const net = ip.includes(':') ? expand(ip).slice(0, 4).join(':') : ip
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', await key(env.SESSION_SECRET), enc.encode(`source:${net}`)))
+  return b64url(mac).slice(0, 22)
+}
+
+function expand(ip: string): string[] {
+  const [head, tail] = ip.split('::')
+  const a = head ? head.split(':') : []
+  if (tail === undefined) return a
+  const b = tail ? tail.split(':') : []
+  return [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b]
+}
 
 export const clearSession = (req: Request): string => setCookie(SESSION_COOKIE, '', 0, '/', isSecure(req))
 
@@ -121,7 +156,8 @@ export async function googleStart(req: Request, env: Env): Promise<Response> {
 
 export interface GoogleIdentity {
   sub: string
-  email: string
+  /** One of the addresses allowed as parent of the installation's own family. */
+  own: boolean
 }
 
 /** Checks the callback and returns who signed in, or an error code for the page. */
@@ -162,8 +198,7 @@ export async function googleCallback(req: Request, env: Env): Promise<GoogleIden
   if (claims.iss !== 'https://accounts.google.com' && claims.iss !== 'accounts.google.com') return { error: 'token' }
   if (claims.aud !== env.GOOGLE_CLIENT_ID || (claims.exp ?? 0) < Date.now() / 1000 || claims.nonce !== st.nonce) return { error: 'token' }
   if (!claims.sub || !claims.email || claims.email_verified !== true) return { error: 'email' }
-  if (!parentAllowed(claims.email, env)) return { error: 'notAllowed' }
-  return { sub: claims.sub, email: claims.email.toLowerCase() }
+  return { sub: claims.sub, own: parentAllowed(claims.email, env) }
 }
 
 export const clearOAuthState = (req: Request): string => setCookie(STATE_COOKIE, '', 0, '/auth', isSecure(req))

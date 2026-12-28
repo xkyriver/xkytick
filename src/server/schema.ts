@@ -293,7 +293,15 @@ CREATE TABLE exchanges (
 CREATE INDEX exchanges_child ON exchanges (child_id, at);
 `
 
-export const MIGRATIONS: string[] = [V1, V2]
+/** Reads that must not grow with the family's history. */
+const V3 = `
+CREATE INDEX declarations_task ON declarations (task_id, attempt);
+CREATE INDEX schedules_state ON schedules (state, due_at);
+CREATE INDEX tasks_closed ON tasks (child_id, closed_at) WHERE state IN ('evaluated', 'cancelled') AND deleted_at IS NULL;
+CREATE INDEX notices_open ON notices (at) WHERE dismissed_at IS NULL;
+`
+
+export const MIGRATIONS: string[] = [V1, V2, V3]
 
 export function schemaVersion(db: Db): number {
   const t = db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'")
