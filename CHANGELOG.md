@@ -62,34 +62,34 @@ Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH f
 
 Published several times under the same number, before versioning started. The tag `v0.1.0` marks the last of them.
 
-### 2026-12-27 (cb4c64c)
+### 2026-12-27 (cc0e317)
 - Added: the child can leave a finished task and return to it from the start screen.
 - Added: a notice when a phone is on its side.
 - Changed: no pinch or double-tap zoom.
 - Fixed: a new or returned task did not take the screen when the child was on another page.
 
-### 2026-12-22 (4c1beba)
+### 2026-12-22 (1dd8c08)
 - Changed: characters have their own place, never behind cards; the overview fits an iPhone X.
 - Removed: the Magic theme.
 
-### 2026-12-22 (98a683f)
+### 2026-12-22 (9419e89)
 - Added: anime themes for older children and dark ones for teenagers.
 
-### 2026-12-22 (88bff65)
+### 2026-12-22 (2b67cc6)
 - Added: start screen, themes and characters for the child; exchange of points for time; ready-made tasks and routines; preview of a routine before starting it.
 
-### 2026-12-22 (ada5c46)
+### 2026-12-22 (4f8c498)
 - Changed: the parent starts and reviews tasks with one tap.
 
-### 2026-12-22 (8d3cd93)
+### 2026-12-22 (0846f6a)
 - Added: update button.
 - Fixed: screens wider than the phone.
 
-### 2026-12-22 (7ee32ed)
+### 2026-12-22 (b08d00d)
 - Added: lab and QA environments.
 - Fixed: screen lock, sound, session renewal and schedule.
 
-### 2026-12-20 (bd3c649)
+### 2026-12-20 (246584e)
 - Fixed: findings of eight independent reviews.
 
 ### 2026-12-19
