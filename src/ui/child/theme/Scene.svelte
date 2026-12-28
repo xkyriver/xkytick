@@ -7,6 +7,7 @@
   import { isAnime, isHunter, type Theme } from '../../../lib/theme.svelte'
 
   let { theme, mood = 'hello' }: { theme: Theme; mood?: Mood } = $props()
+  const sky = $props.id()
 </script>
 
 {#snippet friend(kind: Kind, x: number, y: number, scale: number)}
@@ -20,12 +21,14 @@
     {:else if isAnime(theme)}
       <AnimeScene {theme} {mood} />
     {:else if theme === 'space'}
-      <rect width="375" height="812" fill="#262a63" /><rect y="380" width="375" height="432" fill="#353a80" /><rect y="600" width="375" height="212" fill="#474c9c" />
+      <!-- The logo's sky, seen where the stage shows it. -->
+      <defs><linearGradient id={sky} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="560" y2="745"><stop stop-color="#1b2a6b" /><stop offset="1" stop-color="#7a3fd0" /></linearGradient></defs>
+      <rect width="375" height="812" fill="url(#{sky})" />
       {#each [[20, 30], [70, 90], [130, 24], [210, 60], [250, 18], [16, 170], [360, 210], [12, 330], [364, 370], [8, 480], [366, 520], [40, 640], [110, 610], [200, 650], [270, 615], [345, 640]] as [x, y], i (i)}
         <circle cx={x} cy={y} r={i % 3 === 0 ? 2.6 : 1.6} fill={i % 4 === 0 ? '#ffe28a' : '#fff'} />
       {/each}
       <circle cx="330" cy="62" r="30" fill="#ff9d6c" /><ellipse cx="330" cy="62" rx="50" ry="10" fill="none" stroke="#ffd9a0" stroke-width="5" transform="rotate(-18 330 62)" />
-      <path d="M0 742 Q190 690 375 738 V812 H0 z" fill="#c9cbe8" /><ellipse cx="70" cy="776" rx="26" ry="8" fill="#a9acd2" /><ellipse cx="215" cy="752" rx="17" ry="5" fill="#a9acd2" /><ellipse cx="310" cy="786" rx="30" ry="9" fill="#a9acd2" />
+      <path d="M0 742 Q190 690 375 738 V812 H0 z" fill="#d9cff2" /><ellipse cx="70" cy="776" rx="26" ry="8" fill="#b9a9de" /><ellipse cx="215" cy="752" rx="17" ry="5" fill="#b9a9de" /><ellipse cx="310" cy="786" rx="30" ry="9" fill="#b9a9de" />
       {@render friend('rocket', 262, 640, 0.95)}
       {@render friend('alien', 30, 652, 0.85)}
       {@render friend('alien', 150, 692, 0.5)}

@@ -33,7 +33,7 @@
   <p class="small muted">{t('Use a nickname. No email, birth date or other personal data is needed.')}</p>
   {#each s.children as c (c.id)}
     <div class="spread item">
-      <span>{c.avatar} <strong>{c.nickname}</strong> <span class="muted small">★ {c.balance}</span></span>
+      <span>{c.avatar} <strong>{c.nickname}</strong> <span class="muted small"><span class="star">★</span> {c.balance}</span></span>
       <span class="row">
         <button class="primary" onclick={() => pairFor(c.id)}>{t('Pair a device')}</button>
         <button onclick={() => (editChild = { id: c.id, nickname: c.nickname, avatar: c.avatar })}>{t('Edit')}</button>

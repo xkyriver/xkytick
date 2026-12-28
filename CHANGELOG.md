@@ -2,6 +2,14 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.6.0 – 2026-12-28
+
+### Changed
+- The app's colours come from its logo: night blue, violet and gold, in light and dark mode. The parent's top bar shows the logo's sky.
+- The child's Space and Plain themes wear the same colours, and the rocket in Space is the logo's. The other themes keep their own.
+- Green, yellow and red are kept for how a task or its points are; buttons are no longer green.
+- The star beside the points is gold.
+
 ## 0.5.1 – 2026-12-27
 
 ### Changed

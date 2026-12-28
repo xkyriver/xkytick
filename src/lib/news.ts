@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-28',
+    news: {
+      'pt-PT': ['Cores novas, a condizer com o logo: azul-noite, violeta e dourado, no ecrã do pai e nos temas Espaço e Simples.'],
+      'en-US': ['New colours to match the logo: night blue, violet and gold, on the parent’s screen and in the Space and Plain themes.'],
+    },
+  },
+  {
     version: '0.5.1',
     date: '2026-12-27',
     news: {

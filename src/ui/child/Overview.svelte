@@ -70,7 +70,7 @@
     <h1>{t('Hi, {name}!', { name: c.nickname })} <span aria-hidden="true">{c.avatar}</span></h1>
     <p class="says">{says}</p>
   </div>
-  <p class="balance">★ <strong class="num">{c.balance}</strong> <span>{t('points')}</span></p>
+  <p class="balance"><span class="star">★</span> <strong class="num">{c.balance}</strong> <span>{t('points')}</span></p>
 </section>
 
 {#if waiting}
@@ -173,7 +173,7 @@
     font-size: 1.2rem;
     line-height: 1.1;
   }
-  .balance span {
+  .balance span:not(.star) {
     display: block;
     font-size: 0.86rem;
   }

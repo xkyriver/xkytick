@@ -138,11 +138,14 @@
 </main>
 
 <style>
+  /* The logo's sky, up to the edge of the screen under a notch. */
   .bar {
-    background: var(--card);
-    border-bottom: 1px solid var(--line);
+    --focus: #ffd23f;
+    background: var(--sky);
     position: sticky;
     top: 0;
+    margin-top: calc(-1 * var(--safe-top));
+    padding-top: var(--safe-top);
     z-index: 5;
   }
   .brand {
@@ -151,8 +154,11 @@
     gap: 0.6rem;
     min-height: 44px;
     font-weight: 700;
-    color: var(--ink);
+    color: #fff;
     text-decoration: none;
+  }
+  .badge {
+    background: var(--card);
   }
   .tabs {
     display: flex;
@@ -165,15 +171,15 @@
     padding: 0.55rem 0.8rem;
     border-radius: 10px;
     text-decoration: none;
-    color: var(--ink);
+    color: #fff;
     white-space: nowrap;
     min-height: 44px;
     display: inline-flex;
     align-items: center;
   }
   .tabs a[aria-current='page'] {
-    background: var(--brand);
-    color: var(--brand-ink);
+    background: #fff;
+    color: #1b2a6b;
     font-weight: 600;
   }
 </style>

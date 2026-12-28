@@ -55,9 +55,9 @@
   <path d="M26 74 q-10 2 -10 -8 M92 74 q10 2 10 -8" fill="none" stroke="#3fa796" stroke-width="7" stroke-linecap="round" />
   {@render face(58, 46, 16)}
 {:else if kind === 'clock'}
-  <path d="M38 102 l-8 12 M82 102 l8 12" stroke="#0f5c4c" stroke-width="8" stroke-linecap="round" />
+  <path d="M38 102 l-8 12 M82 102 l8 12" stroke="#5f35b5" stroke-width="8" stroke-linecap="round" />
   <circle cx="32" cy="22" r="13" fill="#f2b632" /><circle cx="88" cy="22" r="13" fill="#f2b632" />
-  <circle cx="60" cy="62" r="46" fill="#0f5c4c" /><circle cx="60" cy="62" r="37" fill="#f6f4ee" />
+  <circle cx="60" cy="62" r="46" fill="#5f35b5" /><circle cx="60" cy="62" r="37" fill="#f6f4ee" />
   {@render face(60, 55, 14)}
 {:else if kind === 'fish'}
   <path d="M88 60 L114 38 Q108 60 114 82 z" fill="#ff8a3d" />
@@ -78,8 +78,13 @@
   <circle cx="42" cy="96" r="5" fill="#9ed9c6" /><circle cx="76" cy="92" r="6" fill="#ffd27a" /><circle cx="60" cy="104" r="4" fill="#f5a7bb" />
   {@render face(60, 40, 13)}
 {:else}
-  <path d="M46 92 Q60 130 74 92 z" fill="#ffb03a" /><path d="M52 92 Q60 114 68 92 z" fill="#fff0b0" />
-  <path d="M36 62 L18 92 L40 88 M84 62 L102 92 L80 88" fill="#e2503f" />
-  <path d="M60 4 C82 24 86 60 78 94 H42 C34 60 38 24 60 4" fill="#f4f6fb" /><path d="M60 4 C70 13 76 24 79 36 H41 C44 24 50 13 60 4" fill="#e2503f" />
-  <circle cx="60" cy="56" r="13" fill="#5aa9e6" stroke="#c4cede" stroke-width="4" />
+  <!-- The rocket of public/icon.svg, standing up. -->
+  <g transform="translate(-2 -4) scale(0.24)">
+    <path d="M206 384 Q216 476 256 500 Q296 476 306 384 Z" fill="#ff8a2b" /><path d="M228 384 Q234 438 256 458 Q278 438 284 384 Z" fill="#ffe066" />
+    <path d="M176 268 Q104 306 112 400 L190 362 Z M336 268 Q408 306 400 400 L322 362 Z" fill="#ff4f64" />
+    <path d="M256 34 C334 96 356 188 350 270 Q346 340 316 388 H196 Q166 340 162 270 C156 188 178 96 256 34" fill="#fff" />
+    <path d="M256 34 C294 64 318 102 333 144 H179 C194 102 218 64 256 34" fill="#ff4f64" /><path d="M190 366 H322 L312 392 H200 Z" fill="#c9d3ea" />
+    <circle cx="256" cy="246" r="72" fill="#2bc4d8" /><circle cx="256" cy="246" r="54" fill="#fffdf4" />
+    <path d="M238 248 L258 269 L292 226" fill="none" stroke="#1b2a6b" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
 {/if}

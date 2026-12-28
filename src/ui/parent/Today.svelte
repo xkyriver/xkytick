@@ -21,7 +21,7 @@
 {#if child}
   <div class="spread">
     <h1>{child.avatar} {child.nickname}</h1>
-    <span class="balance">★ <strong class="num">{child.balance}</strong> {t('points')}</span>
+    <span class="balance"><span class="star">★</span> <strong class="num">{child.balance}</strong> {t('points')}</span>
   </div>
   <Feedback />
 

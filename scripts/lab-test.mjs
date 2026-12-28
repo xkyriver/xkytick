@@ -430,6 +430,9 @@ const layoutPart = (build) =>
         visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Lab phone'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
       ])
 
+      await desk.getByRole('link', { name: 'XkyTick', exact: true }).click()
+      await desk.getByText('Última avaliação', { exact: false }).first().waitFor()
+
       // A confirmation also leaves by itself, on the same screen.
       await desk.evaluate(() => (location.hash = '#/ledger'))
       await desk.getByLabel('Pontos', { exact: true }).fill('1')

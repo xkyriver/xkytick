@@ -1,14 +1,17 @@
 /* XkyTick: calm, high-contrast, large targets (≥ 44 × 44 CSS px). Colour is
-   always paired with text and shape. */
+   always paired with text and shape. The colours come from the logo: night blue,
+   violet and gold. Green, yellow and red only say how a task or its points are. */
 
 :root {
-  --bg: #f6f7f4;
+  --bg: #f5f5fc;
   --card: #ffffff;
-  --ink: #17201d;
-  --muted: #56625d;
-  --line: #d5dbd7;
-  --brand: #0f5c4c;
+  --ink: #1a1d3d;
+  --muted: #575b7c;
+  --line: #d8d8ea;
+  --brand: #5f35b5;
   --brand-ink: #ffffff;
+  --star: #b87400;
+  --sky: linear-gradient(100deg, #1b2a6b, #6a37bd);
   --green: #1d7a3a;
   --green-bg: #e3f4e7;
   --yellow: #8a5a00;
@@ -32,13 +35,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1412;
-    --card: #18201d;
-    --ink: #eef2ef;
-    --muted: #a6b2ad;
-    --line: #2c3833;
-    --brand: #4fc3a1;
-    --brand-ink: #062019;
+    --bg: #0f1229;
+    --card: #1a1e40;
+    --ink: #f0f1fb;
+    --muted: #b0b3d3;
+    --line: #343a6b;
+    --brand: #bda6ff;
+    --brand-ink: #180f40;
+    --star: #ffd23f;
     --green: #6fd38e;
     --green-bg: #133220;
     --yellow: #f2c14e;
@@ -234,6 +238,9 @@ label {
   background: var(--late-bg);
 }
 
+.star {
+  color: var(--star);
+}
 .points-pos {
   color: var(--green);
   font-weight: 700;

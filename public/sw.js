@@ -4,8 +4,8 @@
 // - Caches only the app shell. Never caches /api or /auth: every state comes
 //   from the server, so an old copy can never show a wrong balance or task.
 
-// Icons keep their names, so raise the number when they change: it drops the stored copies.
-const CACHE = 'xkytick-shell-v2'
+// Icons and the manifest keep their names, so raise the number when they change: it drops the stored copies.
+const CACHE = 'xkytick-shell-v3'
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png']
 
 self.addEventListener('install', (event) => {

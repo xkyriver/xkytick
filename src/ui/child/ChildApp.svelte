@@ -101,7 +101,7 @@
   }
   /* The ground of each scene, going on below the stage. */
   .world[data-theme='space'] .behind {
-    background: #c9cbe8;
+    background: #d9cff2;
   }
   .world[data-theme='sea'] .behind {
     background: #f6dc9c;
@@ -135,8 +135,9 @@
       filter: brightness(0.5);
     }
   }
-  .world[data-theme='space'] {
-    --brand: #4a3db8;
+  /* Space and Plain wear the app's own colours. */
+  .world[data-theme='forest'] {
+    --brand: #0f5c4c;
   }
   .world[data-theme='sea'] {
     --brand: #0b5a86;
@@ -154,9 +155,9 @@
     --brand: #1d4fa8;
   }
   @media (prefers-color-scheme: dark) {
-    .world[data-theme='space'] {
-      --brand: #b3a8ff;
-      --brand-ink: #150f3d;
+    .world[data-theme='forest'] {
+      --brand: #4fc3a1;
+      --brand-ink: #062019;
     }
     .world[data-theme='sea'] {
       --brand: #74c8f2;
@@ -195,6 +196,7 @@
     --late: #f29ad6;
     --late-bg: #3a1530;
     --focus: #8ab4ff;
+    --star: #ffd23f;
     color: var(--ink);
     color-scheme: dark;
   }

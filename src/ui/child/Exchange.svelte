@@ -71,7 +71,7 @@
 {:else}
   {@render trouble()}
   <section class="card center">
-    <p class="have">★ <strong class="num">{c.balance}</strong> {t('points')}</p>
+    <p class="have"><span class="star">★</span> <strong class="num">{c.balance}</strong> {t('points')}</p>
     <p>{t('Each point is worth {time}.', { time: duration(rules.minutesPerPoint) })}</p>
     {#if day.open && c.balance > 0}
       <div class="pick">
