@@ -605,6 +605,57 @@ const childPart = (build) =>
       assert.ok((await button('Já terminei!').evaluate((e) => e.getBoundingClientRect().bottom)) <= 734, 'the button to finish is below the first screen')
       await shot('task')
 
+      // The card wears each theme's colour, and every state of the time stays readable on it.
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme })
+        const poor = await page.evaluate(() => {
+          const lum = (c) => {
+            const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+          }
+          const world = document.querySelector('.world')
+          const card = document.querySelector('.task')
+          const [was, theme, cls] = [world.className, world.dataset.theme, card.className]
+          const out = []
+          for (const name of ['space', 'sea', 'forest', 'dinos', 'plain', 'ninja', 'sakura', 'mecha', 'portal', 'eclipse', 'storm']) {
+            world.dataset.theme = name
+            world.classList.toggle('night', ['portal', 'eclipse', 'storm'].includes(name))
+            const probe = document.createElement('i')
+            probe.style.color = 'var(--card)'
+            world.append(probe)
+            const theirs = getComputedStyle(probe).color
+            probe.remove()
+            for (const band of ['green', 'yellow', 'red', 'late']) {
+              card.className = cls.replace(/band-\w+/, `band-${band}`)
+              const s = getComputedStyle(card)
+              const [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x)
+              if (s.backgroundColor !== theirs || (a + 0.05) / (b + 0.05) < 4.5) out.push(`${name} ${band} ${s.color} on ${s.backgroundColor}`)
+            }
+          }
+          world.className = was
+          world.dataset.theme = theme
+          card.className = cls
+          return out
+        })
+        assert.deepEqual(poor, [], `the task card in ${colorScheme} mode`)
+        if (process.env.LAB_SHOTS)
+          for (const [name, band] of [['ninja', 'green'], ['ninja', 'yellow'], ['ninja', 'red'], ['sea', 'green']]) {
+            const restore = await page.evaluate(([n, b]) => {
+              const [w, c] = [document.querySelector('.world'), document.querySelector('.task')]
+              const was = [w.dataset.theme, c.className]
+              w.dataset.theme = n
+              c.className = c.className.replace(/band-\w+/, `band-${b}`)
+              return was
+            }, [name, band])
+            await shot(`card-${name}-${band}-${colorScheme}`)
+            await page.evaluate(([n, c]) => {
+              document.querySelector('.world').dataset.theme = n
+              document.querySelector('.task').className = c
+            }, restore)
+          }
+      }
+      await page.emulateMedia({ colorScheme: null })
+
       // After telling the parent the child may leave the card, look around and come back.
       const home = () => button('Voltar ao início')
       assert.equal(await home().count(), 0, 'a running task can be left')

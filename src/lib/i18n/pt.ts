@@ -315,6 +315,7 @@ export const PT: Record<string, string> = {
   "Period reset": "Reinício do período",
   "Planned {d} · value ±{v}": "Previsto {d} · valor ±{v}",
   "Planned {d}, used {a}.": "Previsto {d}, usado {a}.",
+  "point": "ponto",
   "points": "pontos",
   "Points": "Pontos",
   "Points (total of this entry)": "Pontos (total deste movimento)",

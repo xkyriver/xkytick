@@ -223,19 +223,15 @@ label {
 
 .band-green {
   color: var(--green);
-  background: var(--green-bg);
 }
 .band-yellow {
   color: var(--yellow);
-  background: var(--yellow-bg);
 }
 .band-red {
   color: var(--red);
-  background: var(--red-bg);
 }
 .band-late {
   color: var(--late);
-  background: var(--late-bg);
 }
 
 .star {

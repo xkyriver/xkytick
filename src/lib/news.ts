@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.8.1',
+    date: '2026-12-29',
+    news: {
+      'pt-PT': ['No ecrã da criança, o cartão da tarefa tem agora a cor do tema escolhido. O verde, o amarelo e o vermelho do tempo ficam no contorno, na barra e no texto.', 'Um ponto escreve-se «1 ponto».'],
+      'en-US': ['On the child’s screen, the task card now has the colour of the chosen theme. The green, yellow and red of the time are in the outline, the bar and the text.', 'One point is written “1 point”.'],
+    },
+  },
+  {
     version: '0.8.0',
     date: '2026-12-28',
     news: {

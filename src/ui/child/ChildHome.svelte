@@ -135,7 +135,7 @@
 {#if task && v && !waiting}
   <div class="top">
     <Mascot mood={showing === 'awaiting' ? 'happy' : 'hello'} size={76} />
-    <p class="points balance"><span class="star">★</span> <strong class="num">{c.balance}</strong> {t('points')}</p>
+    <p class="points balance"><span class="star">★</span> <strong class="num">{c.balance}</strong> {c.balance === 1 ? t('point') : t('points')}</p>
   </div>
   <section class="task card band-{showing === 'late' ? 'late' : showing === 'running' ? v.band : 'none'}" aria-labelledby="task-name">
     <div class="icon" aria-hidden="true">{task.icon}</div>
@@ -240,12 +240,14 @@
     width: 100%;
     margin-bottom: 0.5rem;
   }
+  /* The card wears the theme; how the time is going colours its outline, the bar and the label. */
   .task {
     text-align: center;
     padding: 1.25rem 1rem 1.5rem;
-  }
-  .band-none {
     background: var(--card);
+  }
+  .task:not(.band-none) {
+    border: 2px solid currentColor;
   }
   .icon {
     font-size: 3.2rem;

@@ -2,6 +2,14 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.8.1 – 2026-12-29
+
+### Changed
+- The task card on the child's screen wears the colour of the chosen theme. How the time is going now colours its outline, the bar and the label, instead of the whole card.
+
+### Fixed
+- One point is written «1 ponto», not «1 pontos».
+
 ## 0.8.0 – 2026-12-28
 
 ### Added

@@ -70,7 +70,7 @@
     <h1>{t('Hi, {name}!', { name: c.nickname })} <span aria-hidden="true">{c.avatar}</span></h1>
     <p class="says">{says}</p>
   </div>
-  <p class="balance"><span class="star">★</span> <strong class="num">{c.balance}</strong> <span>{t('points')}</span></p>
+  <p class="balance"><span class="star">★</span> <strong class="num">{c.balance}</strong> <span>{c.balance === 1 ? t('point') : t('points')}</span></p>
 </section>
 
 {#if waiting}
