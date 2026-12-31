@@ -1,5 +1,6 @@
 <script lang="ts">
   import { get } from '../../lib/api'
+  import Loading from './Loading.svelte'
   import { app } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { clock as fmt, dayLabel, dayShort } from '../../lib/format'
@@ -103,7 +104,7 @@
     </section>
   {/if}
 {:else if !failed}
-  <p class="muted">{t('Loading…')}</p>
+  <Loading />
 {/if}
 
 <style>

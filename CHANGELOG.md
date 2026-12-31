@@ -2,6 +2,14 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.16.0 (2026-12-31)
+
+### Added
+- A wait of more than a second and a half shows phrases that change, with a turning sign, so the app does not look frozen. Screen readers hear only «Loading…».
+
+### Fixed
+- When the family cannot be read because of a server failure, the app says so instead of staying at «Loading…».
+
 ## 0.15.0 (2026-12-31)
 
 ### Added

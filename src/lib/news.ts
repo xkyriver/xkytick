@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.16.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Quando a app demora a carregar, vai mostrando frases divertidas, para se ver que não parou.'],
+      'en-US': ['When the app takes a while to load, it shows playful phrases, so you can see it has not stopped.'],
+    },
+  },
+  {
     version: '0.15.0',
     date: '2026-12-31',
     news: {

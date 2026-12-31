@@ -1759,7 +1759,95 @@ const familiesPart = (build) =>
     assert.ok(flood.includes(429), 'a flood was not stopped')
   }, { limits: true })
 
-const PARTS = { families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, library: libraryPart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
+const waitingPart = (build) =>
+  part(build, 1, async (lab) => {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      const { child } = await pairChild(parent, lab.url, 'zaruk', 5)
+      /** A phone where `slow` answers after `ms`, or as `answer` says; notes every phrase shown. */
+      const open = async (who, slow, ms, { answer = (r) => r.continue(), route = '/', still = false, ...options } = {}) => {
+        const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, serviceWorkers: 'block', ...options })
+        await signedInAs(ctx, lab, who)
+        const page = await ctx.newPage()
+        page.setDefaultTimeout(12_000)
+        if (still) {
+          await page.clock.install()
+          await page.clock.pauseAt(Date.now() + 1000)
+        }
+        await page.addInitScript(() => {
+          window.labWords = []
+          new MutationObserver(() => {
+            const w = document.querySelector('.loading .word')?.textContent
+            if (w && w !== window.labWords.at(-1)) window.labWords.push(w)
+          }).observe(document, { childList: true, subtree: true, characterData: true })
+        })
+        await page.route(`**${slow}*`, async (r) => {
+          await new Promise((ok) => setTimeout(ok, ms))
+          await answer(r).catch(() => undefined) // the page may have closed
+        })
+        await page.goto(`${lab.url}/#${route}`)
+        return { page, words: () => page.evaluate(() => window.labWords) }
+      }
+      const gone = (page) => page.locator('.loading').waitFor({ state: 'detached' })
+
+      step('waiting: a long wait changes its words, in both languages; a short one says only the first')
+      await Promise.all([
+        ...[[child, 'pt-PT', 'A carregar…'], [parent, 'en-US', 'Loading…']].map(async ([who, locale, first]) => {
+          const { page, words } = await open(who, '/api/me', 5200, { locale })
+          await page.locator('.loading').waitFor()
+          await page.waitForTimeout(3500)
+          assert.equal(await page.locator('.loading [role=status]').innerText(), first, 'a screen reader heard another phrase')
+          assert.equal(await page.locator('.loading .word').getAttribute('aria-hidden'), 'true')
+          if (process.env.LAB_SHOTS) await page.screenshot({ path: `${process.env.LAB_SHOTS}/waiting-${locale}.png` })
+          await gone(page)
+          const seen = await words()
+          assert.equal(seen[0], first)
+          assert.ok(seen.length >= 3, `phrases shown: ${seen.join(' ')}`)
+        }),
+        (async () => {
+          // On a clock of its own, so a busy computer does not turn a short wait into a long one.
+          const { page, words } = await open(child, '/api/me', 5000, { still: true })
+          await page.locator('.loading').waitFor()
+          await page.clock.runFor(1400)
+          assert.deepEqual(await words(), ['A carregar…'])
+          await page.clock.runFor(200)
+          assert.equal((await words()).length, 2)
+        })(),
+        ...[['/api/ledger', '/ledger'], ['/api/stats', '/progress']].map(async ([slow, route]) => {
+          const { page, words } = await open(parent, slow, 2600, { route })
+          await page.locator('.loading').waitFor()
+          await gone(page)
+          assert.ok((await words()).length >= 2, `${route} looked frozen`)
+        }),
+        (async () => {
+          const { page } = await open(child, '/api/me', 4000, { reducedMotion: 'reduce' })
+          await page.locator('.loading').waitFor()
+          const style = (sel) => page.locator(sel).evaluate((e) => [getComputedStyle(e).animationName === 'none', getComputedStyle(e).animationDuration])
+          assert.deepEqual(await style('.loading .spin'), [false, '4s'])
+          assert.equal((await style('.loading .word'))[0], true, 'the words moved with reduced motion')
+        })(),
+      ])
+
+      step('waiting: the phrases never hide a failure or a lost network')
+      await Promise.all([
+        [(r) => r.fulfill({ status: 500, json: {} }), 'Não é possível contactar o servidor agora'],
+        [(r) => r.abort('internetdisconnected'), 'Sem ligação'],
+      ].map(async ([answer, says]) => {
+        const { page, words } = await open(child, '/api/state', 100, { answer })
+        await page.getByRole('status').filter({ hasText: says }).waitFor()
+        const before = await words()
+        await page.waitForTimeout(1800)
+        assert.equal(await page.locator('.loading').count(), 0)
+        assert.deepEqual(await words(), before)
+      }))
+    } finally {
+      await browser.close()
+    }
+  })
+
+const PARTS = { waiting: waitingPart, families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, library: libraryPart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

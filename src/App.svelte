@@ -8,6 +8,7 @@
   import { watchUpdates } from './lib/update.svelte'
   import Start from './ui/Start.svelte'
   import UpdateBanner from './ui/UpdateBanner.svelte'
+  import Loading from './ui/shared/Loading.svelte'
   import Pending from './ui/Pending.svelte'
   import ChildApp from './ui/child/ChildApp.svelte'
   import ParentApp from './ui/parent/ParentApp.svelte'
@@ -84,7 +85,7 @@
     <button onclick={() => boot()}>{t('Try again')}</button>
   </main>
 {:else if !app.booted}
-  <main class="page"><p class="muted">{t('Loading…')}</p></main>
+  <main class="page"><Loading /></main>
 {:else if !app.me?.role}
   <Start onSignedIn={signedIn} />
 {:else if app.me.role === 'child' && (app.state?.role === 'child' ? app.state.pending : app.me.pending)}
@@ -95,7 +96,9 @@
   <ParentApp />
 {:else}
   <main class="page">
-    <p>{app.online ? t('Loading…') : t('No connection. Trying again…')}</p>
+    {#if !app.online}<p role="status">{t('No connection. Trying again…')}</p>
+    {:else if app.error}<p role="status">{t('Cannot reach the server right now. Trying again…')}</p>
+    {:else}<Loading />{/if}
     <button onclick={() => refresh()}>{t('Try again')}</button>
   </main>
 {/if}

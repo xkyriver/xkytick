@@ -1,5 +1,6 @@
 <script lang="ts">
   import { get } from '../../lib/api'
+  import Loading from './Loading.svelte'
   import { app } from '../../lib/store.svelte'
   import { t } from '../../lib/i18n/index.svelte'
   import { dateTime, duration, signed } from '../../lib/format'
@@ -82,7 +83,7 @@
           <td class="n">{r.balanceAfter}</td>
         </tr>
       {:else}
-        <tr><td colspan="4" class="muted">{loading ? t('Loading…') : t('Nothing yet.')}</td></tr>
+        <tr><td colspan="4" class="muted">{#if loading}<Loading />{:else}{t('Nothing yet.')}{/if}</td></tr>
       {/each}
     </tbody>
   </table>
