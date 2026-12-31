@@ -26,6 +26,11 @@ export class List {
     return typeof v === 'string' ? (this.byName.get(v) ?? this.byName.get(plain(v)) ?? null) : null
   }
 
+  /** Everything an entry answers to, without accents: both names, its aliases and its id. */
+  words(id: string): string {
+    return [...this.byName].filter(([, x]) => x === id).map(([n]) => n).join(' ')
+  }
+
   name(id: string, lang: Lang): string {
     return this.names[id]?.[lang === 'pt-PT' ? 0 : 1] ?? ''
   }
@@ -205,6 +210,49 @@ export const TASKS = new List(Object.fromEntries(Object.entries(ITEMS).map(([id,
 
 export const TASK_GROUPS = GROUPS.map((g) => ({ name: (lang: Lang) => g.names[lang === 'pt-PT' ? 0 : 1], ids: Object.keys(g.items) }))
 
+/** Other words a parent may look for. Only for the search: they are never a task's name. */
+const ALSO: Record<string, string> = {
+  screensoff: 'ecra tv televisao telemovel tablet consola computador jogos internet noite relaxar deitar phone television computer games night relax',
+  calm: 'relaxar respirar descansar acalmar meditar noite relax breathe rest night',
+  bedtime: 'deitar sono descansar noite sleep night',
+  pyjamas: 'deitar noite sleep night',
+  read: 'historia leitura noite story night',
+  shower: 'higiene banheira duche bath wash',
+  hands: 'higiene sabonete soap',
+  face: 'higiene rosto',
+  wakeup: 'acordar manha despertar morning',
+  breakfast: 'comer manha cereais eat morning',
+  lunch: 'comer eat',
+  dinner: 'comer eat',
+  snack: 'comer eat',
+  dishes: 'louca pratos cozinha plates kitchen',
+  dishwasher: 'louca pratos cozinha plates kitchen',
+  cook: 'cozinha kitchen',
+  laundry: 'maquina sujo dirty',
+  trash: 'contentor garbage bin trash',
+  recycling: 'lixo ecoponto garbage bin trash',
+  feedpet: 'gato cao racao cat dog food',
+  walkdog: 'animal rua pet walk',
+  litter: 'gato cao areia caixa gaiola cat dog litter box cage',
+  training: 'futebol ginastica judo basquetebol football soccer gym',
+  sportsbag: 'futebol treino mochila football soccer gym',
+  music: 'piano guitarra flauta violino guitar flute violin',
+  project: 'grupo group',
+  language: 'ingles frances espanhol english french spanish',
+  outside: 'parque rua jardim park garden',
+  toys: 'jogos legos games',
+}
+const HAYSTACK: [id: string, words: string[]][] = GROUPS.flatMap((g) => Object.keys(g.items).map((id): [string, string[]] => [id, plain(`${TASKS.words(id)} ${ALSO[id] ?? ''} ${g.names.join(' ')}`).split(/[\s-]+/)]))
+
+/** Tasks for what the parent types, best first. Every word must begin a word of the task, its category or something like it. */
+export function searchTasks(query: string, lang: Lang): string[] {
+  const words = plain(query).split(/[\s-]+/).filter(Boolean)
+  if (!words.length) return []
+  const all = (hay: string[]) => words.every((w) => hay.some((h) => h.startsWith(w)))
+  const found = HAYSTACK.filter(([, hay]) => all(hay)).map(([id]) => id)
+  const inName = (id: string) => all(plain(TASKS.name(id, lang)).split(/[\s-]+/))
+  return [...found.filter(inName), ...found.filter((id) => !inName(id))]
+}
 
 export const taskIcon = (id: string): string => ITEMS[id]?.[0] ?? '⭐'
 /** What the form suggests for a task just chosen. */

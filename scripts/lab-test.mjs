@@ -404,7 +404,7 @@ const layoutPart = (build) =>
           await page.getByText(ready, { exact: false }).first().waitFor()
           const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
           if (extra > 0) failures.push(`${who} ${route} is ${extra} px too wide`)
-          if (await page.locator('textarea, input:not([type]), input[type=text], input[type=search], [contenteditable]').count()) failures.push(`${who} ${route} has a field for free text`)
+          if (await page.locator('textarea, input:not([type]), input[type=text], [contenteditable]').count()) failures.push(`${who} ${route} has a field for free text`)
           const outside = await page.evaluate(() =>
             [...document.querySelectorAll('.card')].flatMap((card) => {
               const edge = card.getBoundingClientRect().right
@@ -1115,6 +1115,29 @@ const libraryPart = (build) =>
       await button(tasks, 'Usar: Lavar os dentes').tap()
       await until('the task back', async () => (await state()).templates.some((x) => x.name === 'Lavar os dentes' && x.durationMs === 240_000))
 
+      // The search finds a task in use or not, by a similar word too, and nothing typed leaves the phone.
+      const sent = []
+      page.on('request', (r) => sent.push(r.url() + (r.postData() ?? '')))
+      const box = tasks.getByRole('searchbox')
+      await box.fill('televisao')
+      await button(tasks, 'Usar: Desligar os ecrãs').waitFor()
+      assert.equal(await tasks.getByRole('button', { name: /^Usar:/ }).count(), 1)
+      await button(tasks, 'Usar: Desligar os ecrãs').tap()
+      await button(tasks, 'Tirar: Desligar os ecrãs').waitFor()
+      await box.fill('lavar')
+      await button(tasks, 'Tirar: Lavar os dentes').waitFor()
+      await button(tasks, 'Usar: Lavar as mãos').waitFor()
+      await fits('the results')
+      await shot('search')
+      await button(tasks, 'Editar: Lavar os dentes').tap()
+      await page.getByLabel('Minutos').waitFor()
+      await button(tasks, 'Cancelar').tap()
+      await box.fill('xyzzy')
+      await tasks.getByText('Nenhuma tarefa encontrada', { exact: false }).waitFor()
+      await box.fill('')
+      await tasks.getByText('Lavar a cara').waitFor() // the open category is still open
+      assert.ok(!sent.some((r) => /televisao|xyzzy/.test(r)), 'what was typed in the search was sent')
+
       // An app routine: seen whole, used, changed, back to the original.
       await routines.getByRole('button', { name: 'Por usar (9)' }).tap()
       await routines.getByText('Pôr a mesa').waitFor()
@@ -1136,7 +1159,12 @@ const libraryPart = (build) =>
       await button(routines, '＋ Criar rotina').tap()
       await page.getByLabel('Nome da rotina').selectOption({ label: 'Música' })
       await button(routines, '＋ Passo').tap()
-      await page.getByLabel('Tarefa', { exact: true }).selectOption({ label: '💃 Dançar' })
+      await routines.getByRole('button', { name: 'Procurar tarefas' }).tap()
+      await routines.getByRole('searchbox').fill('danc')
+      await fits('the search in the form')
+      await shot('form-search')
+      await button(routines, '💃 Dançar').tap()
+      assert.equal(await page.getByLabel('Tarefa', { exact: true }).inputValue(), 'dance')
       await button(routines, 'Guardar').tap()
       await routines.getByText('Criada por ti').waitFor()
       await button(routines, 'Tirar: Música').tap()

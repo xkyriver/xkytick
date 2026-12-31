@@ -1,7 +1,7 @@
 // Nothing in the app is typed freely: what the server refuses, and how a family
 // from before the lists (or a restored copy) is converted.
 import { describe, expect, it } from 'vitest'
-import { NOTES, ROUTINES, SHELF_GROUPS, TASKS, taskDefaults, TASK_GROUPS } from '../lib/catalogue'
+import { NOTES, ROUTINES, searchTasks, SHELF_GROUPS, TASKS, taskDefaults, TASK_GROUPS } from '../lib/catalogue'
 import { GUARDIANS, GUARDIAN_IDS } from '../lib/guardians'
 import type { ParentState } from '../lib/protocol'
 import type { Db } from './db'
@@ -28,6 +28,20 @@ describe('The lists', () => {
   it('accept an id or a name in either language, whatever the case, accents or spaces', () => {
     expect(['teeth', 'Lavar os dentes', ' lavar OS  dentes', 'Brush teeth', 'dentes'].map((x) => TASKS.id(x))).toEqual(Array(5).fill('teeth'))
     expect([TYPED, '', null, 7, 'constructor', '__proto__'].map((x) => TASKS.id(x))).toEqual(Array(6).fill(null))
+  })
+  it('are searched without accents, by parts of words, in either language and by similar words', () => {
+    const find = (q: string, lang: 'pt-PT' | 'en-US' = 'pt-PT') => searchTasks(q, lang)
+    for (const q of ['ecrã', 'ECRAS', 'desligar', 'desl ecr', 'telemóvel', 'televisão', 'screens']) expect(find(q)[0]).toBe('screensoff')
+    expect(find('noite')).toEqual(expect.arrayContaining(['screensoff', 'calm', 'bedtime']))
+    // The name first, then the rest of the category or what is like it.
+    expect(find('escola')).toEqual(expect.arrayContaining(['homework', 'bag']))
+    expect(find('lavar').slice(0, 5).sort()).toEqual(['dishes', 'face', 'hairwash', 'hands', 'teeth'])
+    expect(find('teeth', 'en-US')[0]).toBe('teeth')
+    expect(find('missão 12')).toEqual(['mission12'])
+    for (const q of ['', '   ', 'xyzzy', '(', '\\']) expect(find(q)).toEqual([])
+    expect(TASKS.ids.every((id) => find(TASKS.name(id, 'pt-PT')).includes(id))).toBe(true)
+    // A similar word is only for the search: the server does not take it for a task.
+    expect(TASKS.id('telemóvel')).toBeNull()
   })
   it('has eight guardians, complete in both languages', () => {
     expect(GUARDIAN_IDS).toHaveLength(8)

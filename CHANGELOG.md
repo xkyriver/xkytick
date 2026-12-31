@@ -2,6 +2,11 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.11.0 – 2026-12-31
+
+### Added
+- Search for tasks in the Library and wherever a task is chosen (new task, routine steps). It ignores accents, accepts parts of words, both languages and similar words («televisão» finds «Desligar os ecrãs»). What is typed stays on the device.
+
 ## 0.10.0 – 2026-12-31
 
 ### Added

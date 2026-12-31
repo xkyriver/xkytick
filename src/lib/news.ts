@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.11.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Podes procurar tarefas na Biblioteca, e com o botão 🔍 sempre que escolhes uma tarefa. Basta parte de uma palavra, sem acentos, ou uma palavra parecida: «televisão» encontra «Desligar os ecrãs».', 'O que escreves na pesquisa fica no teu aparelho.'],
+      'en-US': ['You can search for tasks in the Library, and with the 🔍 button whenever you choose a task. Part of a word is enough, or a similar word: “television” finds “Turn the screens off”.', 'What you type in the search stays on your device.'],
+    },
+  },
+  {
     version: '0.10.0',
     date: '2026-12-31',
     news: {

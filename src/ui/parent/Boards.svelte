@@ -3,12 +3,17 @@
   import type { Snippet } from 'svelte'
   import { t } from '../../lib/i18n/index.svelte'
 
-  let { title, used, unused, nUsed, nUnused }: { title: string; used: Snippet; unused: Snippet; nUsed: number; nUnused: number } = $props()
+  /** `results` takes the place of the two boards while the parent searches. */
+  let { title, used, unused, nUsed, nUnused, search, results }: { title: string; used: Snippet; unused: Snippet; nUsed: number; nUnused: number; search?: Snippet; results?: Snippet } = $props()
   let shown = $state<'used' | 'unused'>('used')
 </script>
 
 <section class="card" aria-label={title}>
   <h2>{title}</h2>
+  {@render search?.()}
+  {#if results}<div class="board">{@render results()}</div>{/if}
+  <!-- Kept while searching, so that the open categories stay open. -->
+  <div class="both" hidden={!!results}>
   <div class="tabs" role="group" aria-label={title}>
     <button aria-pressed={shown === 'used'} onclick={() => (shown = 'used')}>{t('In use')} ({nUsed})</button>
     <button aria-pressed={shown === 'unused'} onclick={() => (shown = 'unused')}>{t('Not in use')} ({nUnused})</button>
@@ -22,6 +27,7 @@
       <h3>{t('Not in use')} ({nUnused})</h3>
       {@render unused()}
     </div>
+  </div>
   </div>
 </section>
 
