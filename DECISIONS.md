@@ -26,7 +26,7 @@ What was decided while building version 0.1.0, where it differs from a literal r
 
 ## Differences from the specification
 
-- Names typed by the parent (tasks, routines, the ready-made ones) are stored as typed, in the parent's language at that moment. A pt-PT child sees "Breakfast" if the parent's screen was in English when they were created. Only the interface is translated.
+- Names typed by the parent are stored as typed and never translated. The ready-made ones are stored too, and change in the library, for everyone in the family, when a parent changes language, while they still have their original name. The last parent to choose decides; a child's choice only affects its own screen. Tasks already started, scheduled or in the history keep the name they had, so a child with another language may still see those in the parent's.
 - The child's "late" screen shows the expected result as information, with the current balance next to it, because the balance only changes after the parent decides.
 - The no-confirmation warning fires at the smaller of 30 s and half the duration (NOTIFICATIONS.md suggests a short interval without a fixed value).
 

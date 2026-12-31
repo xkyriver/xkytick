@@ -218,6 +218,34 @@ describe('Starter library', () => {
     expect(names(f)[0]).toHaveLength(6)
   })
 
+  it('follows the parent’s language, but not over a name the parent changed', () => {
+    const f = family({ parentLang: 'en-US' })
+    const { C, childId } = f.addChild()
+    const id = (name: string) => f.parentState().templates.find((x) => x.name === name)!
+    const mine = id('Homework')
+    f.ok(f.P, { type: 'saveTemplate', id: mine.id, name: 'Maths', icon: mine.icon, durationMs: mine.durationMs, value: mine.value })
+    f.ok(f.P, { type: 'startRoutine', childId, routineId: f.parentState().routines.find((x) => x.name === 'Morning')!.id })
+    f.ok(C, { type: 'setLang', lang: 'pt-PT' })
+    expect(names(f)[0]).toContain('Brush teeth') // a child's choice is for its own screen
+    f.ok(f.P, { type: 'setLang', lang: 'pt-PT' })
+    expect(names(f)[0].sort()).toEqual(['Arrumar o quarto', 'Lavar os dentes', 'Ler um livro', 'Maths', 'Pôr a mesa', 'Tomar banho'])
+    expect(names(f)[1].sort()).toEqual(['Depois da escola', 'Hora de dormir', 'Manhã'])
+    expect(f.parentState().routines.find((x) => x.name === 'Manhã')!.steps.map((x) => x.name)).toEqual(['Pequeno-almoço', 'Lavar os dentes', 'Vestir', 'Preparar a mochila'])
+    expect(f.active(childId).name).toBe('Breakfast') // what is already under way keeps its name
+    f.ok(f.P, { type: 'setLang', lang: 'en-US' })
+    expect(names(f)[1].sort()).toEqual(['After school', 'Bedtime', 'Morning'])
+  })
+
+  it('a change of language never leaves two entries with the same name', () => {
+    const f = family({ parentLang: 'en-US' })
+    f.addChild()
+    f.ok(f.P, { type: 'saveTemplate', ...teeth, name: 'Lavar os dentes' })
+    f.ok(f.P, { type: 'saveRoutine', name: 'manhã', steps: [teeth] })
+    f.ok(f.P, { type: 'setLang', lang: 'pt-PT' })
+    expect(names(f)[0].filter((x) => /dentes|teeth/i.test(x)).sort()).toEqual(['Brush teeth', 'Lavar os dentes'])
+    expect(names(f)[1].sort()).toEqual(['Depois da escola', 'Hora de dormir', 'Morning', 'manhã'])
+  })
+
   it('on request adds only what is missing', () => {
     const f = family()
     f.ok(f.P, { type: 'saveTemplate', name: 'lavar os DENTES', icon: '🦷', durationMs: 2 * MIN, value: 3 })

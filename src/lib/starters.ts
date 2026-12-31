@@ -30,6 +30,15 @@ const ROUTINES: [Names, Item[]][] = [
   [{ 'pt-PT': 'Hora de dormir', 'en-US': 'Bedtime' }, [BATH, ['🛏️', 5, 1, { 'pt-PT': 'Vestir o pijama', 'en-US': 'Put on pyjamas' }], TEETH, READ]],
 ]
 
+const OTHER_NAME: Record<Lang, Map<string, string>> = { 'pt-PT': new Map(), 'en-US': new Map() }
+for (const n of [...TASKS.map((x) => x[3]), ...ROUTINES.flatMap(([name, steps]) => [name, ...steps.map((x) => x[3])])]) {
+  OTHER_NAME['pt-PT'].set(n['en-US'], n['pt-PT'])
+  OTHER_NAME['en-US'].set(n['pt-PT'], n['en-US'])
+}
+
+/** A ready-made name in `lang`. A name the parent wrote or changed stays as it is. */
+export const starterName = (name: string, lang: Lang): string => OTHER_NAME[lang].get(name) ?? name
+
 /** Whether the library has it under its name in either language, so a change of language offers nothing twice. */
 const has = (library: { name: string }[], names: Names) =>
   library.some((x) => Object.values(names).some((n) => n.toLowerCase() === x.name.trim().toLowerCase()))

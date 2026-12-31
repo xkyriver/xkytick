@@ -36,7 +36,7 @@ import type {
   TaskDetail,
   TaskView,
 } from '../lib/protocol'
-import { missingStarters } from '../lib/starters'
+import { missingStarters, starterName } from '../lib/starters'
 import { DomainError, one, type Db, type SqlValue } from './db'
 import { EMPTY_SHELF } from '../lib/shelf'
 import { migrate } from './schema'
@@ -555,6 +555,7 @@ export class Engine {
       case 'setLang':
         if (cmd.lang !== 'pt-PT' && cmd.lang !== 'en-US') throw new DomainError('badRequest')
         this.db.run('UPDATE devices SET lang = ? WHERE id = ?', cmd.lang, actor.deviceId)
+        if (actor.role === 'parent') this.translateStarters(cmd.lang)
         return null
       case 'testPush': {
         const n = this.pushToDevice(actor.deviceId, 'test', `test:${actor.deviceId}:${this.now()}`, {})
@@ -981,6 +982,35 @@ export class Engine {
     for (const x of add.tasks) this.saveTemplate({ type: 'saveTemplate', name: x.name, icon: x.icon, durationMs: x.durationMs, value: x.value })
     for (const r of add.routines) this.saveRoutine({ type: 'saveRoutine', ...r })
     return { added: add.tasks.length + add.routines.length }
+  }
+
+  /**
+   * The ready-made names follow the parent's language, in the library only:
+   * tasks already started, scheduled or in the history keep theirs. One whose
+   * new name the library already has keeps its own, so no two look the same.
+   */
+  private translateStarters(lang: Lang): void {
+    const now = this.now()
+    const renamer = (all: { name: string }[]) => {
+      const taken = new Set(all.map((x) => x.name.trim().toLowerCase()))
+      return (name: string) => {
+        const next = starterName(name, lang)
+        return taken.has(next.toLowerCase()) ? name : next
+      }
+    }
+    const templates = this.db.all<{ id: string; name: string }>('SELECT id, name FROM templates WHERE archived_at IS NULL')
+    const taskName = renamer(templates)
+    for (const x of templates) {
+      const name = taskName(x.name)
+      if (name !== x.name) this.db.run('UPDATE templates SET name = ?, version = version + 1, updated_at = ? WHERE id = ?', name, now, x.id)
+    }
+    const routines = this.db.all<{ id: string; name: string; steps: string }>('SELECT id, name, steps FROM routines WHERE archived_at IS NULL')
+    const routineName = renamer(routines)
+    for (const x of routines) {
+      const name = routineName(x.name)
+      const steps = JSON.stringify((JSON.parse(x.steps) as StepParams[]).map((p) => ({ ...p, name: starterName(p.name, lang) })))
+      if (name !== x.name || steps !== x.steps) this.db.run('UPDATE routines SET name = ?, steps = ?, version = version + 1, updated_at = ? WHERE id = ?', name, steps, now, x.id)
+    }
   }
 
   /** Order and groups of the library. Names of entries that do not exist, or come twice, are dropped. */

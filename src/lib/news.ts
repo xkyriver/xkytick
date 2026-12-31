@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.8.2',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Ao mudar a língua, as tarefas e rotinas de exemplo mudam também de nome. Os nomes que escreveste ficam como estão.'],
+      'en-US': ['When you change the language, the ready-made tasks and routines change their names too. Names you wrote stay as they are.'],
+    },
+  },
+  {
     version: '0.8.1',
     date: '2026-12-29',
     news: {

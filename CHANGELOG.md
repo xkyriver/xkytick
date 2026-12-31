@@ -2,6 +2,11 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.8.2 – 2026-12-31
+
+### Fixed
+- Changing the parent's language also changes the names of the ready-made tasks and routines in the library. Names the parent wrote or edited stay as they are, as do tasks already started, scheduled or in the history. Nor does the change leave two entries with the same name.
+
 ## 0.8.1 – 2026-12-29
 
 ### Changed

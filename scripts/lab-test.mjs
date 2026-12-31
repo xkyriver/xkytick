@@ -458,7 +458,7 @@ const oneTapPart = (build) =>
       const teeth = { name: 'Lavar os dentes', icon: '🪥', durationMs: 180_000, value: 1 }
       const dress = { name: 'Vestir', icon: '👕', durationMs: 300_000, value: 2 }
       await parent.cmd({ type: 'saveTemplate', ...dress })
-      await parent.cmd({ type: 'saveRoutine', name: 'Manhã', steps: [teeth, dress] })
+      await parent.cmd({ type: 'saveRoutine', name: 'Antes da escola', steps: [teeth, dress] })
       const now = async () => (await parent.read('/api/state')).children[0]
       const tapDone = async (delay = 0) => {
         const { active } = await now()
@@ -511,8 +511,8 @@ const oneTapPart = (build) =>
       assert.deepEqual([after.balance, after.active, after.lastResult.note], [7, null, 'Boa!'])
 
       step('in a routine one tap also starts the next step; rejecting works the same')
-      await button(/Manhã/).click()
-      await page.getByText('Lavar os dentes', { exact: false }).waitFor()
+      await button(/Antes da escola/).click()
+      await page.locator('.preview').getByText('Lavar os dentes').waitFor()
       assert.equal(await page.locator('.preview li').count(), 2)
       assert.equal((await now()).active, null, 'opening the preview started the routine')
       await shot('routine')
