@@ -2,6 +2,11 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.12.2 – 2026-12-31
+
+### Security
+- Every page, file and answer now carries the same security headers. New: a Content-Security-Policy that runs only the app's own scripts, and Strict-Transport-Security. Files served straight by Cloudflare, `/app/` and the legal pages included, had none of the headers before.
+
 ## 0.12.1 – 2026-12-31
 
 ### Added

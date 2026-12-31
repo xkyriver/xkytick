@@ -42,6 +42,17 @@ const freePort = async () => {
   }
 }
 
+/** The `_headers` of the build, as Cloudflare applies it: a path, then its headers. */
+async function builtHeaders(file) {
+  const rules = {}
+  let set
+  for (const line of (await readFile(file, 'utf8')).split('\n').filter((l) => l.trim() && !l.startsWith('#'))) {
+    if (!line.startsWith(' ')) set = (rules[line.trim()] = { set: {} }).set
+    else set[line.slice(0, line.indexOf(':')).trim()] = line.slice(line.indexOf(':') + 1).trim()
+  }
+  return rules
+}
+
 /** Builds the PWA and the Worker bundle into a private temporary folder. */
 export async function buildLab() {
   const dir = await mkdtemp(join(tmpdir(), 'xkytick-lab-'))
@@ -136,7 +147,7 @@ export async function startLab(build, { port = 0, devLogin = false, limits = fal
       binding: config.assets.binding,
       run_worker_first: config.assets.run_worker_first,
       routerConfig: { has_user_worker: true },
-      assetConfig: { not_found_handling: config.assets.not_found_handling },
+      assetConfig: { not_found_handling: config.assets.not_found_handling, headers: { version: 2, rules: await builtHeaders(join(build.dir, 'dist/_headers')) } },
     },
     bindings: {
       ...config.vars,

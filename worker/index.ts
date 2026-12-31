@@ -6,6 +6,7 @@
 
 import type { CommandRequest, Lang, MeResponse } from '../src/lib/protocol'
 import { deviceKindOf } from '../src/lib/devices'
+import { SECURITY_HEADERS } from '../src/lib/security'
 import { TERMS_VERSION } from '../src/lib/terms'
 import { normaliseCode } from '../src/server/engine'
 import { clearOAuthState, clearSession, clearSignup, googleCallback, googleStart, hasSession, needsRenewal, readSession, readSignup, sessionCookie, signupCookie, sourceOf } from './auth'
@@ -103,13 +104,6 @@ const langOf = (v: unknown, req: Request): Lang =>
   v === 'pt-PT' || v === 'en-US' ? v : (req.headers.get('Accept-Language') ?? '').toLowerCase().startsWith('pt') ? 'pt-PT' : 'en-US'
 
 const deviceLabel = (req: Request): string => deviceKindOf(req.headers.get('User-Agent') ?? '')
-
-const SECURITY_HEADERS: [string, string][] = [
-  ['X-Content-Type-Options', 'nosniff'],
-  ['Referrer-Policy', 'no-referrer'],
-  ['X-Frame-Options', 'DENY'],
-  ['Permissions-Policy', 'camera=(self), microphone=(), geolocation=()'],
-]
 
 function withSecurity(res: Response): Response {
   if (res.status === 101) return res

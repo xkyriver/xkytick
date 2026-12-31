@@ -5,6 +5,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { loadEnv } from 'vite'
 import { defineConfig, type Plugin } from 'vitest/config'
 import pkg from './package.json' with { type: 'json' }
+import { headersFile } from './src/lib/security'
 
 /** The commit this was built from, so a published version can be recognised. */
 function build(): string {
@@ -52,8 +53,18 @@ function versionFile(): Plugin {
   }
 }
 
+/** The security headers of the files Cloudflare serves without asking the Worker. */
+function securityHeaders(): Plugin {
+  return {
+    name: 'xkytick-headers',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: headersFile() })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [svelte(), versionFile(), controller(loadEnv(mode, process.cwd(), 'XKYTICK_').XKYTICK_CONTROLLER?.trim() || 'xkyriver'), ...(mode === 'qa' ? [qaName()] : [])],
+  plugins: [svelte(), versionFile(), securityHeaders(), controller(loadEnv(mode, process.cwd(), 'XKYTICK_').XKYTICK_CONTROLLER?.trim() || 'xkyriver'), ...(mode === 'qa' ? [qaName()] : [])],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD__: JSON.stringify(build()),

@@ -7,10 +7,27 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright-core'
+import { chromium as engine } from 'playwright-core'
+import { SECURITY_HEADERS } from '../src/lib/security.ts'
 import { buildLab, startLab } from './lab.mjs'
 
 const step = (m) => console.log(`• ${m}`)
+
+/** What the security policy stopped in any page of any part. Must stay empty. */
+const stopped = []
+const chromium = {
+  async launch(options) {
+    const browser = await engine.launch(options)
+    const newContext = browser.newContext.bind(browser)
+    browser.unwatchedContext = newContext // for what must be stopped
+    browser.newContext = async (o) => {
+      const ctx = await newContext(o)
+      ctx.on('console', (m) => /Content Security Policy|Permissions policy/i.test(m.text()) && stopped.push(`${m.page()?.url()}: ${m.text()}`))
+      return ctx
+    }
+    return browser
+  },
+}
 
 /** A device: keeps its session cookie and calls the API like the app does. */
 function client(base) {
@@ -87,6 +104,7 @@ async function part(build, count, run, options) {
     for (const l of started) if (l.status === 'rejected') throw l.reason
     await run(...labs)
     assert.deepEqual(labs.flatMap((l) => l.blocked), [], 'the Worker made a call the lab does not know')
+    assert.deepEqual(stopped, [], 'the security policy stopped something the app uses')
   } finally {
     await Promise.all(labs.map((l) => l.stop()))
   }
@@ -1346,6 +1364,14 @@ const landingPart = (build) =>
       const text = await r.text()
       assert.ok(r.status === 404 && text.includes('Page not found'), `${p} answered ${r.status}`)
     }
+
+    step('every answer has the security headers, from the Worker or straight from the files')
+    const script = /\/assets\/app-[\w-]+\.js/.exec(app)[0]
+    for (const p of ['/', '/pt/', '/app/', '/privacy/', '/pt/terms/', '/nowhere', '/sw.js', '/404.css', script, '/api/me', '/api/registrations', '/api/state', '/auth/login']) {
+      const h = (await parent.call('GET', p)).headers
+      for (const [name, value] of SECURITY_HEADERS) assert.equal(h.get(name), value, `${p}: ${name}`)
+    }
+
     await googleSignIn(lab, parent)
     const { child } = await pairChild(parent, lab.url, 'oruna', 5)
     const home = await child.call('GET', '/')
@@ -1354,7 +1380,7 @@ const landingPart = (build) =>
     assert.match(home.headers.get('Cache-Control'), /private/)
     assert.ok(isApp(opened), 'an installed phone opened the landing page')
 
-    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium', args: ['--use-fake-device-for-media-stream'] })
     try {
       const open = async (path, options = {}, prepare) => {
         const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 640 }, ...options })
@@ -1392,6 +1418,24 @@ const landingPart = (build) =>
       assert.deepEqual(await page.locator('[data-balance]').allTextContents(), ['16', '16'])
       await button('Outra vez').click()
       assert.deepEqual(await page.locator('[data-balance]').allTextContents(), ['14', '14'])
+
+      step('the security policy lets the camera read a code, and stops a script that is not ours')
+      const scan = await open('/app/', { locale: 'pt-PT', permissions: ['camera'] })
+      await scan.getByRole('button', { name: 'Emparelhar este aparelho' }).click()
+      await scan.getByRole('button', { name: /Ler código/ }).click()
+      await scan.waitForFunction(() => document.querySelector('video')?.videoWidth > 0)
+      await scan.getByRole('button', { name: 'Parar câmara' }).click()
+      const lost = await open('/nowhere-at-all').catch(() => null)
+      assert.equal(await lost.evaluate(() => getComputedStyle(document.body).display), 'grid', 'the error page lost its style')
+      wrong.splice(0, wrong.length, ...wrong.filter((w) => !w.endsWith('/nowhere-at-all')))
+      const strict = await (await browser.unwatchedContext()).newPage()
+      await strict.goto(`${lab.url}/app/`)
+      assert.equal(await strict.evaluate(() => {
+        const s = document.createElement('script')
+        s.textContent = 'window.foreign = true'
+        document.body.append(s)
+        return window.foreign === undefined
+      }), true, 'an inline script ran')
 
       step('without a network the phone still opens the app, never the landing page')
       const phone = await open('/', { locale: 'pt-PT' }, (ctx) => signedInAs(ctx, lab, child))

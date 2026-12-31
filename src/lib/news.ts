@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.12.2',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Mais proteção no browser: a app só corre o seu próprio código e usa sempre a ligação segura.'],
+      'en-US': ['More protection in the browser: the app runs only its own code and always uses the secure connection.'],
+    },
+  },
+  {
     version: '0.12.1',
     date: '2026-12-31',
     news: {
