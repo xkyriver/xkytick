@@ -232,7 +232,7 @@ The schema version is stored in the `meta` table and applied by `migrate()` in `
 Cloudflare keeps 30 days of history of each family's database and lets the owner of the account download it as it was at a given moment. That only reads: the live family is not touched or woken up. Do it only when the family asks, or for your own.
 
 1. Get the family's code: Settings → Data, on the parent's app. The installation's own family is `family`.
-2. Download the moment before the mistake, in UTC, to a private folder outside this project. It needs [Cloudflare's `cf` tool](https://developers.cloudflare.com/durable-objects/observability/export-database/), version 1.2.0 or later, signed in to the account. Registered families use `--jurisdiction eu`; the installation's own family uses `none`.
+2. Download the moment before the mistake, in UTC, to a private folder outside this project. It needs [Cloudflare's `cf` tool](https://developers.cloudflare.com/durable-objects/observability/export-database/), version 1.2.0 or later, signed in to the account with `npx cf@latest auth login`. On the consent page choose «Edit Permissions», «Read only», and add only «Workers Scripts Write», which the download needs. Registered families use `--jurisdiction eu`; the installation's own family uses `none`.
 
 ```bash
 npx cf@latest durable-objects export --worker xkytick --class FamilyObject --name FAMILY_CODE --jurisdiction eu --timestamp 2026-12-30T18:00:00Z --output ~/recovery/family.sqlite
@@ -249,7 +249,7 @@ npm run recover -- ~/recovery/family.sqlite ~/recovery/copy.json
 6. Put it back:
    - **Registered family**: hand the parent the copy. They erase the account, register again (registrations must be open) and restore the copy in Settings → Data.
    - **The installation's own family**: change `FAMILY_NAME` in `wrangler.jsonc` to a new name, publish, sign in and restore the copy. The old family stays as it was under the old name; putting the name back undoes the recovery.
-7. Pair the devices again, then delete the downloaded file and the copy.
+7. Pair the devices again, then delete the downloaded file and the copy, and end the session with `npx cf@latest auth logout`.
 
 Everything after the chosen moment is lost, and whatever was erased after it comes back: a child erased since then has to be erased again.
 

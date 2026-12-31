@@ -95,7 +95,7 @@ The rules shared by every app are in `docs/CONVENTIONS.md` of the `xkyriver.com`
 - **No zoom**, at the owner's request (27/12/2026).
 - **Referrer-Policy** is `no-referrer`, stricter than the shared one: addresses can carry a pairing code.
 - **Footer in the app** only on the parent's screens, not on the child's or the sign-in screen, which children see while pairing. The landing page has the support address for whoever cannot sign in.
-- **Restore** has been exercised only in tests, with fictional data. Recovery from Cloudflare's own history is prepared (SETUP.md), but its first step, the download, has not been run against Cloudflare yet.
+- **Restore** has been exercised only in tests, with fictional data. Recovery from Cloudflare's own history is prepared (SETUP.md) and was rehearsed on the owner's family (31/12/2026) up to a restore in memory; no real family has been put back yet.
 - **These documents** stay in the project's root instead of `docs/`: published versions and reviews link to them there.
 - **CI** runs types, unit tests and the build. The end-to-end and whole-system tests run on the computer that publishes, inside `npm run deploy`.
 
