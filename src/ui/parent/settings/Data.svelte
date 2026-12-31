@@ -42,9 +42,18 @@
   </div>
   {#if verify}<p class="small" role="status">{verify}</p>{/if}
   <p class="small muted">{t('The export has no sessions, devices or alert subscriptions.')}</p>
+  {#if app.me?.family}
+    <p class="small muted">{t('If data is ever lost by mistake, ask for help within 30 days, in Report a problem, with this family code:')} <code class="wrap">{app.me.family}</code></p>
+  {/if}
   {#if s.children.length === 0}
     <label for="restore">{t('Restore a copy into this empty installation')}</label>
     <input id="restore" type="file" accept="application/json,.json" onchange={restore} />
   {/if}
   {#if restoreMsg}<p class="small" role="status">{restoreMsg}</p>{/if}
 </section>
+
+<style>
+  .wrap {
+    overflow-wrap: anywhere;
+  }
+</style>

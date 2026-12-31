@@ -222,9 +222,36 @@ The schema version is stored in the `meta` table and applied by `migrate()` in `
 | A balance looks wrong | Settings → Data → Check balances. It recomputes every balance from the movements. If it reports a difference, export the data before anything else and report it. |
 | Routine backup | Settings → Data → Export the family data (JSON). It has the profiles, tasks, decisions, ledger, schedules and pending jobs. It has no sessions, devices, invitations or push subscriptions. |
 | Restore into a new installation | Sign in as parent on an installation with no profiles, Settings → Data → Restore a copy into this empty installation, pick the JSON file. Balances, states and the next scheduled events come back. Devices must be paired again and alerts turned on again. Restoring into an installation that already has profiles is refused. |
+| A family lost data by mistake, up to 30 days ago | See «Going back to an earlier moment» below. |
 | A phone is lost | Settings → Devices → Remove access. Its session stops at once and it receives no more alerts. |
 | The child's phone stopped getting alerts | Settings → Devices shows "push expired" when the push service dropped the subscription. Open the child's app and turn alerts on again. |
 | The parent's Google account is lost | Put the new address in `ALLOWED_PARENT_EMAILS`, set `PARENT_REBIND` to `"true"` in `wrangler.jsonc`, deploy, sign in once with the new account, then set it back to `"false"` and deploy again. The new account becomes the parent and every old parent session ends. Data is kept. |
+
+### Going back to an earlier moment
+
+Cloudflare keeps 30 days of history of each family's database and lets the owner of the account download it as it was at a given moment. That only reads: the live family is not touched or woken up. Do it only when the family asks, or for your own.
+
+1. Get the family's code: Settings → Data, on the parent's app. The installation's own family is `family`.
+2. Download the moment before the mistake, in UTC, to a private folder outside this project. It needs [Cloudflare's `cf` tool](https://developers.cloudflare.com/durable-objects/observability/export-database/), version 1.2.0 or later, signed in to the account. Registered families use `--jurisdiction eu`; the installation's own family uses `none`.
+
+```bash
+npx cf@latest durable-objects export --worker xkytick --class FamilyObject --name FAMILY_CODE --jurisdiction eu --timestamp 2026-12-30T18:00:00Z --output ~/recovery/family.sqlite
+```
+
+3. If it answers `incomplete: true`, choose another moment. The last few changes before the moment may be missing.
+4. Turn the file into a copy. The tool checks the ledger, restores the copy into an empty family in memory and shows the balances. If anything does not add up it writes nothing.
+
+```bash
+npm run recover -- ~/recovery/family.sqlite ~/recovery/copy.json
+```
+
+5. Confirm the balances with the family, and export its present data too (Settings → Data), in case the moment was the wrong one.
+6. Put it back:
+   - **Registered family**: hand the parent the copy. They erase the account, register again (registrations must be open) and restore the copy in Settings → Data.
+   - **The installation's own family**: change `FAMILY_NAME` in `wrangler.jsonc` to a new name, publish, sign in and restore the copy. The old family stays as it was under the old name; putting the name back undoes the recovery.
+7. Pair the devices again, then delete the downloaded file and the copy.
+
+Everything after the chosen moment is lost, and whatever was erased after it comes back: a child erased since then has to be erased again.
 
 ## Rollback
 

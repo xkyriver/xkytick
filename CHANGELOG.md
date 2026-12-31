@@ -2,6 +2,15 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.15.0 (2026-12-31)
+
+### Added
+- A family's data can be recovered as it was at any moment of the last 30 days, from Cloudflare's own history (SETUP.md, `npm run recover`). The parent finds the family's code, needed to ask for it, in Settings → Data. The privacy policy mentions the temporary copy this makes.
+
+### Fixed
+- An empty group no longer appears in Today when another task is added. It is still in Organise.
+- «Last review» said «1 points» instead of «1 point».
+
 ## 0.14.0 (2026-12-31)
 
 ### Added

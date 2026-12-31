@@ -377,6 +377,8 @@ export interface MeResponse {
   owner?: boolean
   /** The family registered by itself, so its account can be erased from the app. */
   hosted?: boolean
+  /** For the parent: names this family when asking for its data to be recovered. It opens nothing. */
+  family?: string
   /** Signed in with Google without a family yet: the terms come next. */
   signup?: boolean
   /** No session: whether a new family can register now. */

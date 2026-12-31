@@ -98,8 +98,9 @@ function pushDevice(name) {
 /**
  * Starts one isolated installation. `devLogin` gives the button that signs in
  * as parent without Google; leave it off to run with the published settings.
+ * `disk` keeps the databases in a private folder a test can read.
  */
-export async function startLab(build, { port = 0, devLogin = false, limits = false } = {}) {
+export async function startLab(build, { port = 0, devLogin = false, limits = false, disk = false } = {}) {
   const config = unstable_readConfig({ config: join(ROOT, 'wrangler.jsonc'), env: '' }, { hideWarnings: true })
   const keys = await vapid()
   const secret = b64(randomBytes(32))
@@ -134,6 +135,7 @@ export async function startLab(build, { port = 0, devLogin = false, limits = fal
   }
 
   const listen = port || (await freePort())
+  const files = disk ? await mkdtemp(join(tmpdir(), 'xkytick-lab-disk-')) : null
   const mf = new Miniflare(convertV4MiniflareOptions({
     host: '127.0.0.1',
     port: listen,
@@ -142,6 +144,7 @@ export async function startLab(build, { port = 0, devLogin = false, limits = fal
     compatibilityDate: config.compatibility_date,
     compatibilityFlags: config.compatibility_flags,
     durableObjects: { FAMILY: { className: 'FamilyObject', useSQLite: true }, DIRECTORY: { className: 'DirectoryObject', useSQLite: true } },
+    ...(files && { resourcePersistencePath: files }),
     assets: {
       directory: join(build.dir, 'dist'),
       binding: config.assets.binding,
@@ -185,7 +188,11 @@ export async function startLab(build, { port = 0, devLogin = false, limits = fal
       devices.set(d.endpoint, d)
       return d
     },
-    stop: () => mf.dispose(),
+    files,
+    async stop() {
+      await mf.dispose()
+      if (files) await rm(files, { recursive: true, force: true })
+    },
   }
 }
 

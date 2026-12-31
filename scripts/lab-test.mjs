@@ -5,12 +5,18 @@
 // or as part of `npm run verify`.
 
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { chromium as engine } from 'playwright-core'
 import { SECURITY_HEADERS } from '../src/lib/security.ts'
 import { buildLab, startLab } from './lab.mjs'
 
+const TERMS_VERSION = /'(\d{4}-\d\d-\d\d)'/.exec(readFileSync(fileURLToPath(new URL('../src/lib/terms.ts', import.meta.url)), 'utf8'))[1]
 const step = (m) => console.log(`• ${m}`)
 
 /** What the security policy stopped in any page of any part. Must stay empty. */
@@ -214,7 +220,62 @@ const restorePart = (build) =>
     assert.deepEqual((await ledger(newParent)).rows, (await ledger(parent)).rows)
     assert.equal((await newParent.read('/api/state')).children[0].active.name, 'Get dressed')
     assert.notEqual((await newParent.call('POST', '/api/import', copy)).status, 200, 'a restore over a live family must be refused')
-  })
+
+    step('a registered family that lost everything comes back from the database of an earlier moment')
+    const terms = { adult: true, terms: TERMS_VERSION, lang: 'pt-PT' }
+    assert.equal((await parent.call('POST', '/api/registrations/settings', { open: true })).status, 200)
+    const register = async () => {
+      const who = client(lab.url)
+      Object.assign(lab.google, { sub: 'lab-google-ana', email: 'ana@example.com' })
+      assert.equal(await googleSignIn(lab, who), '#/welcome')
+      assert.equal((await who.call('POST', '/auth/signup', terms)).status, 200)
+      return who
+    }
+    const ana = await register()
+    const kid = await pairChild(ana, lab.url, 'zaruk', 5)
+    await ana.cmd({ type: 'adjust', childId: kid.childId, delta: 4, note: '' })
+    const before = await ana.read(`/api/ledger?child=${kid.childId}`)
+    const code = (await ana.read('/api/me')).family
+    assert.match(code, /^f_[0-9a-f]{32}$/)
+    assert.deepEqual([(await parent.read('/api/me')).family, (await kid.child.read('/api/me')).family], ['family', undefined])
+
+    // What Cloudflare gives for that moment: the family's own file, as the runtime writes it.
+    const taken = await mkdtemp(join(tmpdir(), 'xkytick-taken-'))
+    try {
+      const all = (await readdir(lab.files, { recursive: true })).filter((f) => f.endsWith('.sqlite'))
+      let found = 0
+      for (const f of all) {
+        const at = join(taken, 'family.sqlite')
+        const db = new DatabaseSync(join(lab.files, f), { readOnly: true })
+        try {
+          if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'children'").get() || !db.prepare('SELECT 1 FROM children WHERE id = ?').get(kid.childId)) continue
+          db.prepare('VACUUM INTO ?').run(at)
+          found++
+        } finally {
+          db.close()
+        }
+      }
+      assert.equal(found, 1, 'the family should be in one database only')
+      assert.equal((await ana.call('POST', '/api/account/erase', { confirm: true })).status, 200)
+      assert.equal((await kid.child.read('/api/me')).role, null)
+
+      const out = join(taken, 'copy.json')
+      const recover = () => execFileSync(process.execPath, ['scripts/recover.mjs', join(taken, 'family.sqlite'), out], { encoding: 'utf8', stdio: 'pipe' })
+      assert.match(recover(), /Child zaruk: 9 points/)
+      assert.equal((await stat(out)).mode & 0o777, 0o600)
+      assert.throws(recover, /EEXIST/, 'the tool wrote over another file')
+
+      const back = await register()
+      assert.equal((await back.call('POST', '/api/import', JSON.parse(await readFile(out, 'utf8')))).status, 200)
+      assert.equal(await balance(back, kid.childId), 9)
+      assert.deepEqual((await back.read(`/api/ledger?child=${kid.childId}`)).rows, before.rows)
+      assert.ok((await back.read('/api/verify')).every((x) => x.ok))
+      assert.equal((await kid.child.read('/api/me')).role, null, 'an old session came back with the data')
+      assert.equal((await parent.read('/api/state')).children[0].id, childId, 'another family was touched')
+    } finally {
+      await rm(taken, { recursive: true, force: true })
+    }
+  }, { disk: true })
 
 const sessionPart = (build) =>
   part(build, 1, async (lab) => {
@@ -1092,6 +1153,14 @@ const organisePart = (build) =>
       await button(/▶ 📚/).tap()
       await until('the task from a group running', async () => (await state()).children[0].active?.state === 'running')
       assert.ok(!JSON.stringify(await child.read('/api/state')).includes('Escola'), 'the child received the groups')
+
+      step('a group left without tasks goes from Today and stays in Organise')
+      const [school] = (await state()).settings.shelf.groups
+      for (const [kind, id] of school.items.map((x) => x.split(':'))) await parent.cmd(kind === 'task' ? { type: 'archiveTemplate', id } : { type: 'archiveRoutine', id })
+      await until('the empty group gone', async () => (await page.locator('.group').count()) === 0)
+      assert.ok((await startList()).length > 0)
+      await button(/Organizar/).tap()
+      await button('Opções de Escola').waitFor()
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()
@@ -1553,7 +1622,7 @@ const familiesPart = (build) =>
       return { who, hash: await googleSignIn(lab, who) }
     }
     const status = async (who, method, path, body) => (await who.call(method, path, body)).status
-    const accept = { adult: true, terms: /'(\d{4}-\d\d-\d\d)'/.exec(readFileSync(fileURLToPath(new URL('../src/lib/terms.ts', import.meta.url)), 'utf8'))[1], lang: 'pt-PT' }
+    const accept = { adult: true, terms: TERMS_VERSION, lang: 'pt-PT' }
     const settings = '/api/registrations/settings'
 
     step('families: closed until the owner opens them; nothing exists before the terms are accepted')

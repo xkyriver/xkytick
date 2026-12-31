@@ -4,6 +4,7 @@ dist-qa/
 .wrangler/
 .dev.vars
 *.local
+*.sqlite*
 test-results/
 e2e-evidence/*.png
 /agent-share/

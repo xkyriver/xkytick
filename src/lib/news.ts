@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.15.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['No Hoje, um grupo sem tarefas deixa de aparecer. Continua em Organizar.', 'Se perderes dados por engano, podemos recuperá-los até 30 dias depois. O código da família, para pedir ajuda, está em Definições → Dados.'],
+      'en-US': ['In Today, a group without tasks no longer appears. It is still in Organise.', 'If you lose data by mistake, we can recover it up to 30 days later. The family code, to ask for help, is in Settings → Data.'],
+    },
+  },
+  {
     version: '0.14.0',
     date: '2026-12-31',
     news: {

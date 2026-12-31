@@ -51,7 +51,9 @@
       {#if exchanged > 0}<div class="card small">🎁 {t('Exchanged today: {time}', { time: duration(exchanged) })}</div>{/if}
       {#if child.lastResult && child.lastResult.revision > 0}
         <div class="card small">
-          {t('Last review: {name}, {p} points', { name: child.lastResult.name, p: child.lastResult.points })}
+          {Math.abs(child.lastResult.points) === 1
+            ? t('Last review: {name}, {p} point', { name: child.lastResult.name, p: child.lastResult.points })
+            : t('Last review: {name}, {p} points', { name: child.lastResult.name, p: child.lastResult.points })}
           {#if child.lastResult.note}· “{child.lastResult.note}”{/if}
           <button class="link" onclick={() => go(`/ledger?task=${child.lastResult!.taskId}`)}>{t('Details')}</button>
         </div>

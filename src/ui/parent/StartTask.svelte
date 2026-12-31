@@ -180,14 +180,13 @@
   {:else}
     {#if s.templates.length || s.routines.length}
       {#if shelf.loose.length}{@render entries(shelf.loose)}{/if}
-      {#each shelf.groups as g (g.id)}
+      <!-- An empty group has nothing to start; it stays in Organise, to be filled or removed. -->
+      {#each shelf.groups.filter((g) => g.entries.length) as g (g.id)}
         <section class="group" aria-label={g.name}>
           <button class="heading" aria-expanded={unfolded.includes(g.id)} onclick={() => fold(g.id)}>
             <span>{unfolded.includes(g.id) ? '▾' : '▸'} {g.name}</span> <span class="count">{g.entries.length}</span>
           </button>
-          {#if unfolded.includes(g.id)}
-            {#if g.entries.length}{@render entries(g.entries)}{:else}<p class="small muted">{t('Nothing here yet. Use Organise to put tasks in this group.')}</p>{/if}
-          {/if}
+          {#if unfolded.includes(g.id)}{@render entries(g.entries)}{/if}
         </section>
       {/each}
     {:else}

@@ -1,7 +1,7 @@
 {
   "name": "xkytick",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -15,6 +15,7 @@
     "e2e": "node scripts/e2e.mjs",
     "lab": "node scripts/lab.mjs",
     "test:lab": "node scripts/lab-test.mjs",
+    "recover": "node scripts/recover.mjs",
     "verify": "node scripts/verify.mjs",
     "build:qa": "vite build --mode qa",
     "deploy:qa": "vite build --mode qa && wrangler deploy --env qa",

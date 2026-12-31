@@ -255,6 +255,7 @@ async function api(req: Request, env: Env, path: string): Promise<Response> {
       vapidPublicKey: env.VAPID_PUBLIC_KEY || undefined,
       owner: owner || undefined,
       hosted: (who && !!session?.f) || undefined,
+      family: who?.role === 'parent' && !who.pending ? (session?.f ?? (env.FAMILY_NAME || 'family')) : undefined,
     }
     if (!who) {
       me.signup = (await readSignup(req, env)) !== null || undefined
