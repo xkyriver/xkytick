@@ -81,8 +81,10 @@ const balance = async (who, id) => (await who.read('/api/state')).children.find(
 
 /** Runs one part in installations of its own, and checks nothing left the computer. */
 async function part(build, count, run, options) {
-  const labs = await Promise.all(Array.from({ length: count }, () => startLab(build, options))) // published settings: no local sign-in
+  const started = await Promise.allSettled(Array.from({ length: count }, () => startLab(build, options))) // published settings: no local sign-in
+  const labs = started.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
   try {
+    for (const l of started) if (l.status === 'rejected') throw l.reason
     await run(...labs)
     assert.deepEqual(labs.flatMap((l) => l.blocked), [], 'the Worker made a call the lab does not know')
   } finally {
@@ -1214,7 +1216,7 @@ const settingsPart = (build) =>
       await line(/Aparelhos/).waitFor()
       await shot('list')
       const height = await page.evaluate(() => document.documentElement.scrollHeight)
-      assert.ok(height <= 812 * 1.35, `the list is ${height} px tall`)
+      assert.ok(height <= 812 * 1.45, `the list is ${height} px tall`)
       assert.equal(await page.getByRole('radio').count() + (await page.getByRole('checkbox').count()), 0, 'forms are still in the list')
       for (const [name, value] of [[/Crianças/, 'Rebito'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
         assert.ok((await line(name).textContent()).includes(value), `${name} does not say ${value}`)
@@ -1305,6 +1307,26 @@ const settingsPart = (build) =>
       await desk.goto(`${lab.url}/#/settings`)
       await desk.getByRole('link', { name: /Aparelhos/ }).waitFor()
       await shot('desk', desk)
+
+      step('signing out at the end of the list: only this device leaves, and says why when it cannot')
+      await desk.route('**/auth/logout', (route) => route.abort())
+      await desk.getByRole('button', { name: 'Terminar sessão' }).click()
+      await desk.getByRole('alert').waitFor()
+      const session = client(lab.url)
+      await googleSignIn(lab, session)
+      await session.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const own = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+      await signedInAs(own, lab, session)
+      await parent.call('POST', '/api/registrations/settings', { open: true })
+      const phone = await own.newPage()
+      phone.setDefaultTimeout(8000)
+      await phone.goto(`${lab.url}/#/settings`)
+      await phone.getByRole('button', { name: 'Terminar sessão' }).tap()
+      await phone.getByText(/Entrar com Google/).waitFor()
+      await phone.getByText('É a primeira vez?', { exact: false }).waitFor()
+      await shot('signed-out', phone)
+      const answers = await Promise.all([session, parent, other.child].map(async (who) => (await who.call('GET', '/api/state')).status))
+      assert.deepEqual(answers, [401, 200, 200], 'signing out did not end this session alone')
       assert.deepEqual(errors, [])
     } finally {
       await browser.close()

@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.12.1',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['«Terminar sessão» está agora no fundo das Definições, para usares outra conta neste aparelho. A família fica como está.'],
+      'en-US': ['“Sign out” is now at the end of Settings, to use another account on this device. The family stays as it is.'],
+    },
+  },
+  {
     version: '0.12.0',
     date: '2026-12-31',
     news: {

@@ -49,7 +49,7 @@ Uma barra representa a fração restante, limitada a zero em atraso. Usar ícone
 - **Avaliar** com duração prevista, tempo efetivo, hora do toque, eventual incerteza de rede, cálculo discriminado, nota visível ao filho, decisão e saldo resultante. Nunca aplicar uma decisão ao abrir a notificação. Se outra sessão já avaliou, mostrar a decisão atual.
 - **Extrato** com data, tarefa ou motivo, resultado, movimento e saldo após o movimento. Abrir para ver detalhes e correções. Só o pai edita, apaga ou faz ajustes. Apresentar o impacto antes de confirmar.
 - **Progresso** com filtros de período e tarefa. Disponibilizar explicações e alternativa textual aos gráficos.
-- **Definições** com saldo, reinicializações, troca de pontos por tempo (ligada ou não, minutos por ponto, dias), fuso, idioma, avisos, teste de som, aparelhos, revogação e emparelhamento. No computador, aproveitar a largura para apresentar agenda e painel lado a lado.
+- **Definições** com saldo, reinicializações, troca de pontos por tempo (ligada ou não, minutos por ponto, dias), fuso, idioma, avisos, teste de som, aparelhos, revogação e emparelhamento. «Terminar sessão» fica no fundo da lista, igual para todos os pais, e diz que a família fica como está. No computador, aproveitar a largura para apresentar agenda e painel lado a lado.
 
 ## Aprender com o histórico
 

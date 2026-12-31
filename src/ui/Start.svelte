@@ -107,7 +107,9 @@
       <h2>{t('Parent')}</h2>
       <p class="muted">{t('Start tasks, review them and manage points.')}</p>
       <a class="button primary" href="/auth/login">{t('Sign in with Google')}</a>
-      <p class="small muted">{app.me?.open ? t('First time here? Sign in the same way and create your family. It is free.') : t('New families cannot register right now.')}</p>
+      {#if app.me?.open !== undefined}
+        <p class="small muted">{app.me.open ? t('First time here? Sign in the same way and create your family. It is free.') : t('New families cannot register right now.')}</p>
+      {/if}
       {#if app.me?.dev}
         <button onclick={devSignIn} disabled={busy}>{t('Local test: sign in as parent')}</button>
       {/if}

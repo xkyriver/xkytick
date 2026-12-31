@@ -250,6 +250,8 @@ export async function signOut(): Promise<'done' | 'pendingTaps' | 'unconfirmed'>
   app.state = null
   app.me = { role: null, dev: app.me?.dev }
   location.hash = '#/'
+  // The start screen needs to know what it knew on a fresh visit, such as whether new families can register.
+  await loadMe()
   return 'done'
 }
 

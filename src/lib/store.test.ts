@@ -113,8 +113,9 @@ describe('F3 · signing out', () => {
 
   it('a confirmed sign-out, or a session already gone, signs out', async () => {
     app.me = child
+    onGet = async (path) => (path === '/api/me' ? { role: null, open: true } : null)
     expect(await store.signOut()).toBe('done')
-    expect(app.me).toEqual({ role: null, dev: undefined })
+    expect(app.me).toEqual({ role: null, open: true }) // the start screen can invite someone new
     expect(location.hash).toBe('#/')
     app.me = child
     onPost = () => Promise.reject(new ApiError('signedOut', 401))

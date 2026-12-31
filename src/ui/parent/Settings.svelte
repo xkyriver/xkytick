@@ -23,6 +23,7 @@
   import Registrations from './settings/Registrations.svelte'
   import Reminders from './settings/Reminders.svelte'
   import Row from './settings/Row.svelte'
+  import SignOut from './settings/SignOut.svelte'
   import { resetModes } from './settings/modes'
 
   const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, version: Version }
@@ -111,6 +112,7 @@
       {#if app.me?.owner}<Row icon="🏡" label={t('New families')} value={t('Who can register')} to="registrations" />{/if}
       <Row icon="🚀" label={t('Version')} value={update.ready ? t('Update available') : __APP_VERSION__} warn={update.ready} to="version" />
     </section>
+    <SignOut />
   {/if}
 </div>
 

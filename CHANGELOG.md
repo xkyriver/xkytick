@@ -2,6 +2,14 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.12.1 – 2026-12-31
+
+### Added
+- «Sign out» at the end of the parent's Settings, to use another Google account. Until now it was only in Settings → Devices, where it stays too.
+
+### Fixed
+- After signing out, the start screen said that new families cannot register even when they can.
+
 ## 0.12.0 – 2026-12-31
 
 ### Added

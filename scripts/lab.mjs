@@ -27,15 +27,20 @@ async function vapid() {
   return { publicKey: b64(await webcrypto.subtle.exportKey('raw', pair.publicKey)), privateJwk: JSON.stringify({ kty, crv, x, y, d }) }
 }
 
-const freePort = () =>
-  new Promise((ok, no) => {
-    const s = createServer()
-    s.once('error', no)
-    s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address()
-      s.close(() => ok(port))
+// Below the range the system gives to outgoing connections, and never the same one
+// twice here: the installations of one run start side by side.
+let lastPort = 20_000 + Math.floor(Math.random() * 8_000)
+const freePort = async () => {
+  for (;;) {
+    const port = ++lastPort
+    const free = await new Promise((ok) => {
+      const s = createServer()
+      s.once('error', () => ok(false))
+      s.listen(port, '127.0.0.1', () => s.close(() => ok(true)))
     })
-  })
+    if (free) return port
+  }
+}
 
 /** Builds the PWA and the Worker bundle into a private temporary folder. */
 export async function buildLab() {
@@ -146,7 +151,12 @@ export async function startLab(build, { port = 0, devLogin = false, limits = fal
     ...(limits && { ratelimits: { REQUESTS: config.ratelimits[0] } }),
     outboundService: outbound,
   }))
-  await mf.ready
+  try {
+    await mf.ready
+  } catch (e) {
+    await mf.dispose().catch(() => undefined) // left running, it would keep the whole run from ending
+    throw e
+  }
   return {
     url: `http://127.0.0.1:${listen}`,
     google,

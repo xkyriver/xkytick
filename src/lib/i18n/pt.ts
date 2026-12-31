@@ -412,6 +412,7 @@ export const PT: Record<string, string> = {
   "Show older": "Mostrar anteriores",
   "Sign in with Google": "Entrar com Google",
   "Sign out": "Terminar sessão",
+  "To use another account. The family stays as it is; this device stops getting alerts.": "Para usares outra conta. A família fica como está; este aparelho deixa de receber avisos.",
   "Something went wrong ({code}). Try again.": "Algo correu mal ({code}). Tenta outra vez.",
   "Something went wrong. Try again.": "Algo correu mal. Tenta outra vez.",
   "Sound is not available here.": "O som não está disponível aqui.",
