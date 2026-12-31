@@ -8,7 +8,7 @@
 
 {#snippet text()}
   <span class="icon" aria-hidden="true">{icon}</span>
-  <span class="text">
+  <span class={{ text: true, whole: control }}>
     {#if control}<label for={control}>{label}</label>{:else}<strong>{label}</strong>{/if}
     {#if value}<span class={{ value: true, small: true, warn }}>{#if warn}<span aria-hidden="true">!&nbsp;</span>{/if}{value}</span>{/if}
   </span>
@@ -53,6 +53,11 @@
     flex-direction: column;
     line-height: 1.3;
   }
+  /* Next to a control the name is never squeezed: the control takes what is left. */
+  .whole {
+    flex-shrink: 0;
+    flex-basis: auto;
+  }
   .text strong,
   .text label {
     margin: 0;
@@ -74,7 +79,7 @@
     flex: 0 1 12rem;
     width: 12rem;
     min-width: 0;
-    max-width: 55%;
+    max-width: 60%;
     padding: 0.4rem 0.5rem;
     font-size: 0.95rem;
   }

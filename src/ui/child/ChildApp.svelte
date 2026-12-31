@@ -142,7 +142,7 @@
       filter: brightness(0.5);
     }
   }
-  /* Space and Plain wear the app's own colours. */
+  /* Space and Plain wear the app's own colors. */
   .world[data-theme='forest'] {
     --brand: #0f5c4c;
   }

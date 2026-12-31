@@ -31,7 +31,7 @@ const TEXT: Record<PushKind, Record<Lang, string>> = {
   declared: { 'pt-PT': 'Há uma tarefa para avaliar', 'en-US': 'There is a task to review' },
   result: { 'pt-PT': 'A tua tarefa foi avaliada', 'en-US': 'Your task was reviewed' },
   durationChanged: { 'pt-PT': 'A duração da tarefa mudou', 'en-US': 'The task time changed' },
-  cancelled: { 'pt-PT': 'A tarefa foi cancelada', 'en-US': 'The task was cancelled' },
+  cancelled: { 'pt-PT': 'A tarefa foi cancelada', 'en-US': 'The task was canceled' },
   restarted: { 'pt-PT': 'A tarefa recomeçou do zero', 'en-US': 'The task started again from zero' },
   returned: { 'pt-PT': 'Continua a tarefa', 'en-US': 'Keep going with the task' },
   noConfirm: { 'pt-PT': 'O aparelho da criança ainda não confirmou o aviso', 'en-US': "The child's device has not confirmed the alert yet" },

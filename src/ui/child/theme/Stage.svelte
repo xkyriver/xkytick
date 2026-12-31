@@ -1,6 +1,6 @@
 <script lang="ts">
   // The characters' own place, at the top of the screen. It is part of the page,
-  // so no card ever covers them; the ground's colour continues below it.
+  // so no card ever covers them; the ground's color continues below it.
   import Scene from './Scene.svelte'
   import type { Mood } from './Friend.svelte'
   import type { Theme } from '../../../lib/theme.svelte'

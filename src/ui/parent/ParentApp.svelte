@@ -94,7 +94,7 @@
 
 <header class="bar">
   <div class="page spread" style="padding-top: 0.15rem; padding-bottom: 0.15rem">
-    <a class="brand" href="#/"><img src="/icon.svg" alt="" width="26" height="26" />XkyTick</a>
+    <a class="brand" href="#/"><img src="/favicon.svg" alt="" width="26" height="26" />XkyTick</a>
     <span class="row small">
       {#if !app.online}<span class="badge bad">{t('Offline')}</span>{:else if !app.live}<span class="badge warn">{t('Updating every 30 s')}</span>{:else}<span class="badge ok">{t('Connected')}</span>{/if}
     </span>

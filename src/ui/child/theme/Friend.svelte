@@ -78,7 +78,7 @@
   <circle cx="42" cy="96" r="5" fill="#9ed9c6" /><circle cx="76" cy="92" r="6" fill="#ffd27a" /><circle cx="60" cy="104" r="4" fill="#f5a7bb" />
   {@render face(60, 40, 13)}
 {:else}
-  <!-- The rocket of public/icon.svg, standing up. -->
+  <!-- The rocket of public/favicon.svg, standing up. -->
   <g transform="translate(-2 -4) scale(0.24)">
     <path d="M206 384 Q216 476 256 500 Q296 476 306 384 Z" fill="#ff8a2b" /><path d="M228 384 Q234 438 256 458 Q278 438 284 384 Z" fill="#ffe066" />
     <path d="M176 268 Q104 306 112 400 L190 362 Z M336 268 Q408 306 400 400 L322 362 Z" fill="#ff4f64" />

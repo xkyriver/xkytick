@@ -6,7 +6,16 @@ Timed tasks for parents and kids, as an installable web app in European Portugue
 - **Try it on your computer:** `npm install`, then `npm run lab`. It opens an empty family with fictional data, without accounts or keys. Needs Node.js 22 or later.
 - **Run your own:** [SETUP.md](SETUP.md) explains how to publish it on your own Cloudflare account, with your own Google sign-in and alert keys. Change the address and the public ids in `wrangler.jsonc`.
 - **Built with** Svelte, TypeScript, Vite and one Cloudflare Worker with a SQLite Durable Object per family, and one small directory that knows which account has which.
-- **Licence:** [AGPL-3.0](LICENSE).
+- **License:** [AGPL-3.0](LICENSE).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | The app with hot reload, on port 5176 (it needs `npm run dev:worker` for the data) |
+| `npm run check`, `npm test`, `npm run build` | Types, unit tests, build |
+| `npm run verify` | Everything above plus the end-to-end and whole-system tests |
+| `npm run deploy` | Verifies, publishes and tags. Only with the owner's go-ahead; the steps are in [SETUP.md](SETUP.md) |
 
 The rest of this page is the original plan, in Portuguese.
 

@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.16.1',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Nas Definições, a aparência e a língua leem-se por inteiro, e «Novidades» mostra a data da última.'],
+      'en-US': ['In Settings, the appearance and the language are read whole, and “What’s new” shows the date of the last news.'],
+    },
+  },
+  {
     version: '0.16.0',
     date: '2026-12-31',
     news: {
@@ -24,7 +32,7 @@ export const NEWS: Release[] = [
     date: '2026-12-31',
     news: {
       'pt-PT': ['No Hoje, um grupo sem tarefas deixa de aparecer. Continua em Organizar.', 'Se perderes dados por engano, podemos recuperá-los até 30 dias depois. O código da família, para pedir ajuda, está em Definições → Dados.'],
-      'en-US': ['In Today, a group without tasks no longer appears. It is still in Organise.', 'If you lose data by mistake, we can recover it up to 30 days later. The family code, to ask for help, is in Settings → Data.'],
+      'en-US': ['In Today, a group without tasks no longer appears. It is still in Organize.', 'If you lose data by mistake, we can recover it up to 30 days later. The family code, to ask for help, is in Settings → Data.'],
     },
   },
   {
@@ -104,7 +112,7 @@ export const NEWS: Release[] = [
     date: '2026-12-29',
     news: {
       'pt-PT': ['No ecrã da criança, o cartão da tarefa tem agora a cor do tema escolhido. O verde, o amarelo e o vermelho do tempo ficam no contorno, na barra e no texto.', 'Um ponto escreve-se «1 ponto».'],
-      'en-US': ['On the child’s screen, the task card now has the colour of the chosen theme. The green, yellow and red of the time are in the outline, the bar and the text.', 'One point is written “1 point”.'],
+      'en-US': ['On the child’s screen, the task card now has the color of the chosen theme. The green, yellow and red of the time are in the outline, the bar and the text.', 'One point is written “1 point”.'],
     },
   },
   {
@@ -128,7 +136,7 @@ export const NEWS: Release[] = [
     date: '2026-12-28',
     news: {
       'pt-PT': ['Cores novas, a condizer com o logo: azul-noite, violeta e dourado, no ecrã do pai e nos temas Espaço e Simples.'],
-      'en-US': ['New colours to match the logo: night blue, violet and gold, on the parent’s screen and in the Space and Plain themes.'],
+      'en-US': ['New colors to match the logo: night blue, violet and gold, on the parent’s screen and in the Space and Plain themes.'],
     },
   },
   {
@@ -152,7 +160,7 @@ export const NEWS: Release[] = [
     date: '2026-12-27',
     news: {
       'pt-PT': ['Em «Hoje», o botão «Organizar» deixa ordenar tarefas e rotinas e juntá-las em grupos que abrem e fecham.'],
-      'en-US': ['In Today, the Organise button lets you order tasks and routines and keep them in groups that open and close.'],
+      'en-US': ['In Today, the Organize button lets you order tasks and routines and keep them in groups that open and close.'],
     },
   },
   {

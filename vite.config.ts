@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from 'vitest/config'
 import pkg from './package.json' with { type: 'json' }
 import { headersFile } from './src/lib/security'
 
-/** The commit this was built from, so a published version can be recognised. */
+/** The commit this was built from, so a published version can be recognized. */
 function build(): string {
   try {
     return execFileSync('git', ['describe', '--always', '--dirty', '--exclude=*'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()

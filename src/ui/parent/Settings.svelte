@@ -5,8 +5,10 @@
   import { app } from '../../lib/store.svelte'
   import { go, route } from '../../lib/router.svelte'
   import { t } from '../../lib/i18n/index.svelte'
-  import { dateTime, duration, weekdays } from '../../lib/format'
+  import { dateTime, duration, fullDate, weekdays } from '../../lib/format'
+  import { get } from '../../lib/api'
   import { permission } from '../../lib/device'
+  import { NEWS } from '../../lib/news'
   import { update } from '../../lib/update.svelte'
   import type { ParentState } from '../../lib/protocol'
   import { act, feedback } from './act.svelte'
@@ -58,6 +60,13 @@
   const exchange = $derived(s.settings.exchange)
   const reminders = $derived([s.settings.warn120 && '2\u00a0min', s.settings.warn30 && '30\u00a0s'].filter(Boolean).join(' · '))
   const push = $derived(permission() === 'granted' && s.devices.find((d) => d.current)?.push === 'on')
+
+  // Asked each time the list appears: it may have just been changed in its own screen.
+  let open = $state<boolean | null>(null)
+  $effect(() => {
+    if (page || !app.me?.owner) return
+    get<{ open: boolean }>('/api/registrations/settings').then((r) => (open = r.open), () => (open = null))
+  })
 
   const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Lisbon']
 </script>
@@ -113,13 +122,13 @@
     <section class="group" aria-labelledby="g-data">
       <Row icon="💾" label={t('Data')} value={t('Export and check balances')} to="data" />
       {#if app.me?.hosted}<Row icon="👤" label={t('Account')} value={t('Privacy and erasing the account')} to="account" />{/if}
-      {#if app.me?.owner}<Row icon="🏡" label={t('New families')} value={t('Who can register')} to="registrations" />{/if}
+      {#if app.me?.owner}<Row icon="🏡" label={t('New families')} value={open === null ? t('Who can register') : open ? t('Registrations open') : t('Registrations closed')} to="registrations" />{/if}
     </section>
 
     <h2 id="g-help">{t('Help')}</h2>
     <section class="group" aria-labelledby="g-help">
       <Row icon="✉️" label={t('Report a problem')} value={t('By email')} to="report" />
-      <Row icon="🎉" label={t('What’s new')} to="news" />
+      <Row icon="🎉" label={t('What’s new')} value={fullDate(NEWS[0].date)} to="news" />
       <Row icon="🚀" label={t('Version')} value={update.ready ? t('Update available') : __APP_VERSION__} warn={update.ready} to="version" />
     </section>
     <SignOut />

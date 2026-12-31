@@ -17,7 +17,10 @@ export function problems({ version, tags, changelog, news, dirty, branch, pushed
   else if (last && compare(now, last) <= 0)
     out.push(`Version ${version} is not newer than the last one published (${last.join('.')}). Raise it: npm version patch --no-git-tag-version (fixes) or minor (new features).`)
   if (!changelog.split('\n').some((l) => l.startsWith(`## ${version} `))) out.push(`CHANGELOG.md has no entry for ${version}.`)
-  if (/version: '([^']+)'/.exec(news)?.[1] !== version) out.push(`The first entry in src/lib/news.ts is not ${version}.`)
+  // The news tell only what people notice, so a fix may have none; a new feature always does.
+  const told = /version: '([^']+)'/.exec(news)?.[1]
+  const first = parts(told ?? '')
+  if (told !== version && !(now?.[2] && first && compare(first, now) < 0)) out.push(`The first entry in src/lib/news.ts is not ${version}.`)
   if (!controller) out.push('Nobody is named on the legal pages. Put XKYTICK_CONTROLLER="your name" in .env.local (SETUP.md).')
   if (dirty) out.push('There are changes to commit.')
   if (branch !== 'main') out.push(`The branch is ${branch || 'detached'}, not main.`)

@@ -135,7 +135,7 @@ describe('Library · families from before', () => {
     return e.state({ deviceId: e.parentSignIn('sub', 'iPhone', 'pt-PT').deviceId, role: 'parent', childId: null }) as ParentState
   }
 
-  it('the app’s routines are recognised, in an upgrade and in a restored copy', () => {
+  it('the app’s routines are recognized, in an upgrade and in a restored copy', () => {
     const { f, s } = old()
     const copy = f.e.exportData()
     f.e.init()

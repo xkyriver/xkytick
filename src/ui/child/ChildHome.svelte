@@ -240,7 +240,7 @@
     width: 100%;
     margin-bottom: 0.5rem;
   }
-  /* The card wears the theme; how the time is going colours its outline, the bar and the label. */
+  /* The card wears the theme; how the time is going colors its outline, the bar and the label. */
   .task {
     text-align: center;
     padding: 1.25rem 1rem 1.5rem;

@@ -65,10 +65,10 @@ export function pointsFor(decision: Decision, t: number, d: number, v: number): 
 /** The decision that matches the proposal, so the parent can confirm it with one tap. */
 export const proposedDecision = (t: number, d: number): Decision => (t <= d ? 'approve' : 'reject')
 
-/** Share of the time left, 0..1, used for the colour of the child's bar. */
+/** Share of the time left, 0..1, used for the color of the child's bar. */
 export const fractionLeft = (t: number, d: number): number => (d > 0 ? remainingMs(t, d) / d : 0)
 
-/** Colour band (UX): green above 50 %, yellow between 20 % and 50 % inclusive, red below 20 %. */
+/** Color band (UX): green above 50 %, yellow between 20 % and 50 % inclusive, red below 20 %. */
 export function band(t: number, d: number): 'green' | 'yellow' | 'red' | 'late' {
   if (t > d) return 'late'
   const f = fractionLeft(t, d)

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The same line in every XKYRIVER app. Only the word «xkyriver» has the app's colour.
+  // The same line in every XKYRIVER app. Only the word «xkyriver» has the app's color.
   import { i18n, t } from '../../lib/i18n/index.svelte'
 
   const legal = $derived(i18n.lang === 'pt-PT' ? '/pt' : '')

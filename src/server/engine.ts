@@ -337,7 +337,7 @@ function stableJson(v: unknown): string {
   return JSON.stringify(v)
 }
 
-export function normaliseCode(code: string): string {
+export function normalizeCode(code: string): string {
   return code.toUpperCase().replace(/[^A-Z0-9]/g, '')
 }
 
@@ -467,7 +467,7 @@ export class Engine {
   }
 
   /**
-   * Signs the authorised parent in on a new device. The first sign-in binds
+   * Signs the authorized parent in on a new device. The first sign-in binds
    * the family to the Google account's stable id; any other account is
    * refused afterwards, even with an allowed address (the Worker checks the
    * address list first).
@@ -507,7 +507,7 @@ export class Engine {
     const now = this.now()
     const failures = one<{ n: number }>(this.db, 'SELECT COUNT(*) AS n FROM pair_failures WHERE at > ?', now - PAIR_FAIL_WINDOW_MS)!.n
     if (failures >= PAIR_FAIL_MAX) throw new DomainError('tooManyAttempts')
-    const hash = sha256(normaliseCode(code))
+    const hash = sha256(normalizeCode(code))
     const inv = one<{ id: string; child_id: string; expires_at: number; consumed_at: number | null; cancelled_at: number | null }>(
       this.db,
       'SELECT id, child_id, expires_at, consumed_at, cancelled_at FROM invites WHERE code_hash = ?',

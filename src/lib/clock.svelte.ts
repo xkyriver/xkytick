@@ -1,7 +1,7 @@
 // Server time on this device. Each API answer carries the server's instant;
 // with the round trip and the monotonic clock (performance.now) the client
 // estimates the server time without trusting the phone's wall clock. After a
-// suspension or a jump of the wall clock, the next answer resynchronises.
+// suspension or a jump of the wall clock, the next answer resynchronizes.
 // Seconds pass locally: nothing here talks to the server once per second.
 
 interface Sample {

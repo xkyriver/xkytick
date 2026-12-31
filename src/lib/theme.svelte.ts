@@ -1,4 +1,4 @@
-// The look the child chose, kept on this device. It changes only colours and
+// The look the child chose, kept on this device. It changes only colors and
 // drawings: times, points and rules look and work the same in every theme.
 
 /** For older children. */

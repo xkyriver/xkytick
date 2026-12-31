@@ -2,6 +2,18 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.16.1 (2026-12-31)
+
+### Added
+- The privacy policy and the terms have a share card, in both languages.
+- In Settings, «What's new» shows the date of the last news, and «New families» whether registrations are open.
+
+### Changed
+- The top of the landing page has the same slogan as its title and share card.
+- American spelling everywhere in English («Organize», «colors», «canceled»).
+- In Settings, the choices of appearance and language are read whole in both languages, and the languages are called «Português» and «English».
+- The icon's file is now `favicon.svg`, as in every XKYRIVER app. The drawing is the same.
+
 ## 0.16.0 (2026-12-31)
 
 ### Added

@@ -1,10 +1,10 @@
-// Rasterises public/icon.svg into the PNG icons the manifest and iOS need.
+// Rasterizes public/favicon.svg into the PNG icons the manifest and iOS need.
 // Uses a locally installed Chromium through playwright-core (no download).
 // Usage: CHROMIUM=/path/to/chromium node scripts/icons.mjs
 import { chromium } from 'playwright-core'
 import { readFile, writeFile } from 'node:fs/promises'
 
-const svg = await readFile(new URL('../public/icon.svg', import.meta.url), 'utf8')
+const svg = await readFile(new URL('../public/favicon.svg', import.meta.url), 'utf8')
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
 const page = await browser.newPage()
 

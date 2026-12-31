@@ -10,7 +10,7 @@ const row = (k: string): Row => (k === k.toUpperCase() ? { key: k, kind: 'group'
 const rows = (s: string) => [...s].map(row)
 const keys = (r: Row[] | null) => r && r.map((x) => x.key).join('')
 
-describe('Shelf · organising', () => {
+describe('Shelf · organizing', () => {
   it('moves an entry anywhere, across groups', () => {
     expect(keys(moveRow(rows('abGcd'), 0, 5))).toBe('bGcda')
     expect(keys(moveRow(rows('abGcd'), 4, 0))).toBe('dabGc')

@@ -8,7 +8,7 @@ import type { CommandRequest, Lang, MeResponse } from '../src/lib/protocol'
 import { deviceKindOf } from '../src/lib/devices'
 import { SECURITY_HEADERS } from '../src/lib/security'
 import { TERMS_VERSION } from '../src/lib/terms'
-import { normaliseCode } from '../src/server/engine'
+import { normalizeCode } from '../src/server/engine'
 import { clearOAuthState, clearSession, clearSignup, googleCallback, googleStart, hasSession, needsRenewal, readSession, readSignup, sessionCookie, signupCookie, sourceOf } from './auth'
 import type { Reply } from './db'
 import { DirectoryObject } from './directory'
@@ -233,7 +233,7 @@ async function api(req: Request, env: Env, path: string): Promise<Response> {
   if (path === '/api/pair' && req.method === 'POST') {
     const b = await body<{ code?: string; lang?: string }>(req)
     if (!b || typeof b.code !== 'string' || b.code.length > 40) return fail('badRequest', 400)
-    const found = await directory(env).findCode(normaliseCode(b.code), await sourceOf(req, env))
+    const found = await directory(env).findCode(normalizeCode(b.code), await sourceOf(req, env))
     if ('error' in found) return fail(found.error.code, found.status)
     const name = found.ok || undefined
     const r = await family(env, name).pair(b.code, deviceLabel(req), langOf(b.lang, req))

@@ -698,7 +698,7 @@ const childPart = (build) =>
       assert.ok((await button('Já terminei!').evaluate((e) => e.getBoundingClientRect().bottom)) <= 734, 'the button to finish is below the first screen')
       await shot('task')
 
-      // The card wears each theme's colour, and every state of the time stays readable on it.
+      // The card wears each theme's color, and every state of the time stays readable on it.
       for (const colorScheme of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme })
         const poor = await page.evaluate(() => {
@@ -1019,7 +1019,7 @@ const firstPart = (build) =>
     }
   })
 
-const organisePart = (build) =>
+const organizePart = (build) =>
   part(build, 1, async (lab) => {
     step('the parent orders saved tasks and keeps them in groups, by finger and by buttons')
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
@@ -1044,7 +1044,7 @@ const organisePart = (build) =>
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(lab.url)
       const button = (name) => page.getByRole('button', { name })
-      const shot = (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/organise-${n}.png` }) : null)
+      const shot = (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/organize-${n}.png` }) : null)
       const fits = async (what) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what} is wider than the phone`)
       const order = () => page.locator('[data-row]').evaluateAll((all) => all.map((e) => e.querySelector('.line select')?.selectedOptions[0].text ?? e.querySelector('.name').textContent.replace(/^\S+ /, '')))
       const startList = () => page.locator('.starts .start').evaluateAll((all) => all.map((e) => e.querySelector('span').textContent.replace(/^[▶▸▾] /, '')))
@@ -1054,7 +1054,7 @@ const organisePart = (build) =>
 
       await button(/Organizar/).tap()
       await page.getByRole('heading', { name: 'Organizar tarefas' }).waitFor()
-      await fits('the organise screen')
+      await fits('the organize screen')
 
       // A finger drags the last row, held near the top edge until the page scrolls to the first.
       const cdp = await ctx.newCDPSession(page)
@@ -1154,7 +1154,7 @@ const organisePart = (build) =>
       await until('the task from a group running', async () => (await state()).children[0].active?.state === 'running')
       assert.ok(!JSON.stringify(await child.read('/api/state')).includes('Escola'), 'the child received the groups')
 
-      step('a group left without tasks goes from Today and stays in Organise')
+      step('a group left without tasks goes from Today and stays in Organize')
       const [school] = (await state()).settings.shelf.groups
       for (const [kind, id] of school.items.map((x) => x.split(':'))) await parent.cmd(kind === 'task' ? { type: 'archiveTemplate', id } : { type: 'archiveRoutine', id })
       await until('the empty group gone', async () => (await page.locator('.group').count()) === 0)
@@ -1382,7 +1382,7 @@ const settingsPart = (build) =>
       step('language and time zone change in the list')
       await page.getByLabel('Fuso horário', { exact: true }).selectOption('Atlantic/Azores')
       await until('the zone kept', async () => (await parent.read('/api/state')).settings.zone === 'Atlantic/Azores')
-      await page.getByLabel('Idioma', { exact: true }).selectOption('en-US')
+      await page.getByLabel('Língua', { exact: true }).selectOption('en-US')
       await page.getByRole('link', { name: /Devices/ }).waitFor()
       await page.getByLabel('Language', { exact: true }).selectOption('pt-PT')
       await line(/Aparelhos/).tap()
@@ -1728,12 +1728,17 @@ const familiesPart = (build) =>
       const mine = await open('/app/#/settings', owner)
       await mine.getByRole('link', { name: /New families/ }).waitFor()
       assert.equal(await mine.getByText('Privacy and erasing the account').count(), 0)
+      await mine.getByRole('link', { name: /New families.*Registrations open/ }).waitFor()
+      await mine.getByRole('link', { name: /What’s new.*\d\d\/\d\d\/\d{4}/ }).waitFor()
+      await shot(mine, 'settings-owner')
       await mine.getByRole('link', { name: /New families/ }).click()
       await mine.getByText('2 of 50 families').waitFor()
       await shot(mine, 'registrations')
       await mine.getByRole('button', { name: 'Close registrations' }).click()
       await mine.getByRole('button', { name: 'Open registrations' }).waitFor()
       assert.deepEqual(await owner.read('/api/registrations'), { open: false })
+      await mine.goBack()
+      await mine.getByRole('link', { name: /New families.*Registrations closed/ }).waitFor()
       assert.deepEqual(wrong, [])
     } finally {
       await browser.close()
@@ -1850,7 +1855,7 @@ const waitingPart = (build) =>
     }
   })
 
-const PARTS = { waiting: waitingPart, families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, library: libraryPart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
+const PARTS = { waiting: waitingPart, families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organize: organizePart, library: libraryPart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

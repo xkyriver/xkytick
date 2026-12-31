@@ -1,6 +1,6 @@
 /* Landing page (/ and /pt/). The sections of the other XKYRIVER pages, in
    XkyTick's own place: the logo's sky above, the moon's ground below. The app
-   itself (/app/) has its own styles (src/app.css), with the same colours. */
+   itself (/app/) has its own styles (src/app.css), with the same colors. */
 
 :root {
   color-scheme: light;

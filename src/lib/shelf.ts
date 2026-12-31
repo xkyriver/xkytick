@@ -30,7 +30,7 @@ export function arrange(shelf: Shelf | undefined, library: { templates: Template
   return { loose: [...loose, ...left.values()], groups }
 }
 
-// While organising, everything is one list: an entry belongs to the group whose
+// While organizing, everything is one list: an entry belongs to the group whose
 // heading comes before it, so moving a row is all there is to do.
 export type Row = { key: string; kind: 'entry'; entry: Entry } | { key: string; kind: 'group'; name: string }
 

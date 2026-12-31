@@ -1,6 +1,6 @@
 # XkyTick · Setup, configuration, tests and recovery
 
-This file covers running XkyTick locally, configuring it without exposing secrets, testing it, publishing it once the owner authorises that, and recovering from failures. The product rules are in [REQUIREMENTS.md](REQUIREMENTS.md). The evidence for each acceptance criterion is in [VERIFICATION.md](VERIFICATION.md).
+This file covers running XkyTick locally, configuring it without exposing secrets, testing it, publishing it once the owner authorizes that, and recovering from failures. The product rules are in [REQUIREMENTS.md](REQUIREMENTS.md). The evidence for each acceptance criterion is in [VERIFICATION.md](VERIFICATION.md).
 
 ## What runs where
 
@@ -124,7 +124,7 @@ Generate the production VAPID pair with `npm run vapid` on the owner's machine. 
 ### Google sign-in for the parent
 
 1. In Google Cloud Console, create an OAuth client of type "Web application".
-2. Authorised redirect URI: `https://<test-domain>/auth/callback`.
+2. Authorized redirect URI: `https://<test-domain>/auth/callback`.
 3. Scopes: `openid` and `email` only.
 4. Put the client id in `GOOGLE_CLIENT_ID` and the secret in `GOOGLE_CLIENT_SECRET`.
 5. Put the allowed parent addresses in `ALLOWED_PARENT_EMAILS`.
@@ -169,7 +169,7 @@ All test data is fictional ("Pip", "Juno", fake push endpoints). No test sends a
 
 ## Publishing QA
 
-QA shares no data, secret or key with production. The QA build shows a banner on every screen and installs as "XkyTick QA". First time only, once authorised:
+QA shares no data, secret or key with production. The QA build shows a banner on every screen and installs as "XkyTick QA". First time only, once authorized:
 
 1. In Google Cloud Console, create a separate OAuth client with the redirect URI `https://xkytick-qa.xkyriver.com/auth/callback`. Put its id in `env.qa.vars.GOOGLE_CLIENT_ID` of `wrangler.jsonc`.
 2. Generate a new pair with `npm run vapid`. Put the public key in `env.qa.vars.VAPID_PUBLIC_KEY`.
@@ -184,7 +184,7 @@ Always pass `--env qa` to any other Wrangler command meant for QA; without it th
 
 ## Publishing production
 
-Publishing requires the owner's explicit authorisation. The route is the custom domain in `wrangler.jsonc`; `workers_dev` is `false`, so there is no other address. For another installation:
+Publishing requires the owner's explicit authorization. The route is the custom domain in `wrangler.jsonc`; `workers_dev` is `false`, so there is no other address. For another installation:
 
 1. Set the route for the agreed host in `wrangler.jsonc`, for example `"routes": [{ "pattern": "<host>", "custom_domain": true }]`.
 2. Set the four secrets and the public vars listed above.
@@ -199,9 +199,9 @@ Publishing requires the owner's explicit authorisation. The route is the custom 
 Every publication has its own number, MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features.
 
 1. Run `npm version patch --no-git-tag-version` or `npm version minor --no-git-tag-version`.
-2. Add the version to `CHANGELOG.md` and, in plain words and both languages, to the top of `src/lib/news.ts`.
+2. Add the version to `CHANGELOG.md` and, in plain words and both languages, to the top of `src/lib/news.ts`. A fix that nobody notices in the app stays out of the news.
 
-`npm run deploy` runs `npm run verify` first and stops if a check fails. It also stops before building if the number is not newer than the last tag, if either entry is missing, if nobody is named on the legal pages, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
+`npm run deploy` runs `npm run verify` first and stops if a check fails. It also stops before building if the number is not newer than the last tag, if the changelog entry is missing (or the news, for a new feature), if nobody is named on the legal pages, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
 
 Everything stays inside the Workers Free plan: Durable Objects with SQLite storage, static assets and Web Push are free at this family's usage. Do not enable paid plans. Check usage in the Cloudflare dashboard after the first week.
 

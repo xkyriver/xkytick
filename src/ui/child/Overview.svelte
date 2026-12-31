@@ -51,7 +51,7 @@
 
 {#snippet outcome(r: ResultView)}
   {#if r.decision === 'void'}
-    <p>{t('The task was cancelled. Your points stayed the same.')}</p>
+    <p>{t('The task was canceled. Your points stayed the same.')}</p>
   {:else if r.decision === 'neutral'}
     <p>{t('No points this time. Your points stayed the same.')}</p>
   {:else}

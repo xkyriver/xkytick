@@ -11,7 +11,7 @@
   import { arrange, type Entry } from '../../lib/shelf'
   import { TASKS, taskDefaults } from '../../lib/catalogue'
   import TaskPicker from './TaskPicker.svelte'
-  import Organise from './Organise.svelte'
+  import Organize from './Organize.svelte'
   import { act, errorText, feedback } from './act.svelte'
 
   // Groups left open stay so on this device.
@@ -34,8 +34,8 @@
     }
   }
 
-  let organising = $state(false)
-  function organise() {
+  let organizing = $state(false)
+  function organize() {
     open = false
     shown = null
     feedback.message = null
@@ -44,7 +44,7 @@
   let card: HTMLElement
   /** Both screens are long: start each from its title. */
   async function show(on: boolean) {
-    organising = on
+    organizing = on
     await tick()
     if (card.getBoundingClientRect().top < 0) card.scrollIntoView()
   }
@@ -172,15 +172,15 @@
 
 <section class="card start-card" bind:this={card} aria-labelledby="start-h">
   <div class="spread top">
-    <h2 id="start-h">{organising ? t('Organise tasks') : t('Start or schedule a task')}</h2>
-    {#if !organising && s.templates.length + s.routines.length > 1}<button onclick={organise}>⇅ {t('Organise')}</button>{/if}
+    <h2 id="start-h">{organizing ? t('Organize tasks') : t('Start or schedule a task')}</h2>
+    {#if !organizing && s.templates.length + s.routines.length > 1}<button onclick={organize}>⇅ {t('Organize')}</button>{/if}
   </div>
-  {#if organising}
-    <Organise onClose={() => show(false)} />
+  {#if organizing}
+    <Organize onClose={() => show(false)} />
   {:else}
     {#if s.templates.length || s.routines.length}
       {#if shelf.loose.length}{@render entries(shelf.loose)}{/if}
-      <!-- An empty group has nothing to start; it stays in Organise, to be filled or removed. -->
+      <!-- An empty group has nothing to start; it stays in Organize, to be filled or removed. -->
       {#each shelf.groups.filter((g) => g.entries.length) as g (g.id)}
         <section class="group" aria-label={g.name}>
           <button class="heading" aria-expanded={unfolded.includes(g.id)} onclick={() => fold(g.id)}>

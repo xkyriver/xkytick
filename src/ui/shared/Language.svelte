@@ -13,5 +13,5 @@
 </script>
 
 <select id="lang" value={i18n.lang} onchange={(e) => changeLang((e.currentTarget as HTMLSelectElement).value as Lang)}>
-  {#each LANGS as l (l)}<option value={l}>{l === 'pt-PT' ? 'Português (Portugal)' : 'English (US)'}</option>{/each}
+  {#each LANGS as l (l)}<option value={l}>{l === 'pt-PT' ? 'Português' : 'English'}</option>{/each}
 </select>

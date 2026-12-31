@@ -15,7 +15,7 @@ const contrast = (a: string, b: string) => {
   return (high + 0.05) / (low + 0.05)
 }
 
-describe.each([['light', light], ['dark', dark]])('colours in %s mode', (_, c) => {
+describe.each([['light', light], ['dark', dark]])('colors in %s mode', (_, c) => {
   it.each([
     ['ink', 'bg'], ['ink', 'card'], ['muted', 'bg'], ['muted', 'card'], ['brand', 'bg'], ['brand', 'card'], ['brand-ink', 'brand'],
     ['green', 'card'], ['yellow', 'card'], ['red', 'card'], ['green', 'green-bg'], ['yellow', 'yellow-bg'], ['red', 'red-bg'], ['late', 'late-bg'],

@@ -1,5 +1,5 @@
-/* XkyTick: calm, high-contrast, large targets (≥ 44 × 44 CSS px). Colour is
-   always paired with text and shape. The colours come from the logo: night blue,
+/* XkyTick: calm, high-contrast, large targets (≥ 44 × 44 CSS px). Color is
+   always paired with text and shape. The colors come from the logo: night blue,
    violet and gold. Green, yellow and red only say how a task or its points are. */
 
 :root {
@@ -55,7 +55,7 @@
   }
 }
 
-/* Chosen by the parent (lib/appearance.svelte.ts). The same dark colours as above: a test compares them. */
+/* Chosen by the parent (lib/appearance.svelte.ts). The same dark colors as above: a test compares them. */
 :root[data-appearance='light'] {
   color-scheme: light;
 }

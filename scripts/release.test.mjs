@@ -8,6 +8,12 @@ describe('publication guard', () => {
   it('accepts a newer version, compared by number and not by text', () => {
     expect(problems(good)).toEqual([])
   })
+  it('lets a fix go without news, but not with news of a later version', () => {
+    const fix = { ...good, version: '0.10.1', changelog: '## 0.10.1 (2027-01-02)\n' }
+    expect(problems(fix)).toEqual([])
+    expect(problems({ ...fix, news: "{ version: '0.11.0' }" })).toHaveLength(1)
+    expect(problems({ ...fix, news: '' })).toHaveLength(1)
+  })
   it('refuses the same or an older version', () => {
     expect(problems({ ...good, tags: ['v0.10.0'] })).toHaveLength(1)
     expect(problems({ ...good, tags: ['v1.0.0', 'v0.2.0'] })).toHaveLength(1)

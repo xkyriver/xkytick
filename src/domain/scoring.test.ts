@@ -67,7 +67,7 @@ describe('active time', () => {
   })
 })
 
-describe('C09 · colour bands', () => {
+describe('C09 · color bands', () => {
   const d = 100_000
   it('51 % green, 50 % and 20 % yellow, 19 % red, then late', () => {
     expect(band(d - 51_000, d)).toBe('green')

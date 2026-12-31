@@ -11,7 +11,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
 addEventListener('error', (e) => noteProblem(e.error))
 addEventListener('unhandledrejection', (e) => noteProblem(e.reason))
 
-// Before the first screen, so it does not change colour once open.
+// Before the first screen, so it does not change color once open.
 showAppearance(appearance.choice)
 
 // Older iPhones: the pinch gesture has its own event.

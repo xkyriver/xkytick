@@ -1,6 +1,6 @@
 // Regression tests for the independent review of 19 December 2026
 // (problems 2, 3, 5–10). Each case reproduces a divergence the reviewer
-// observed in version 0.1.0 and states the expected behaviour.
+// observed in version 0.1.0 and states the expected behavior.
 
 import { describe, expect, it } from 'vitest'
 import { Engine, type Actor } from './engine'

@@ -1,5 +1,5 @@
 // Light, dark or like the device: the parent's choice, kept on this device.
-// app.css has the colours of each. The child's screens have their own themes
+// app.css has the colors of each. The child's screens have their own themes
 // and always follow the device.
 
 export const APPEARANCES = ['auto', 'light', 'dark'] as const
