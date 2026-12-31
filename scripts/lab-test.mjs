@@ -347,7 +347,10 @@ const updatePart = (build) =>
       await googleSignIn(lab, parent)
       const { child, childId } = await pairChild(parent, lab.url, 'brumor', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
-      const { entry } = await (await fetch(`${lab.url}/version.json`)).json()
+      const answer = await fetch(`${lab.url}/version.json`)
+      const { entry, version: named, build: built } = await answer.json()
+      assert.equal(answer.headers.get('Cache-Control'), 'no-store')
+      assert.ok(named === JSON.parse(readFileSync('package.json', 'utf8')).version && built, 'version.json does not name the version')
       assert.ok((await (await fetch(`${lab.url}/app/`)).text()).includes(entry), 'version.json does not name the published script')
       let published = entry
       const open = async (who) => {
@@ -377,7 +380,7 @@ const updatePart = (build) =>
       await button(desk).waitFor()
       await phone.waitForTimeout(500)
       assert.equal(await button(phone).count(), 0, 'the update interrupted a task')
-      await desk.getByRole('button', { name: 'Mais tarde' }).click()
+      await desk.getByRole('button', { name: 'Agora não' }).click()
       assert.equal(await button(desk).count(), 0)
       const { version, id } = (await parent.read('/api/state')).children[0].active
       await parent.cmd({ type: 'cancel', taskId: id, version })
@@ -424,7 +427,8 @@ const layoutPart = (build) =>
           await page.getByText(ready, { exact: false }).first().waitFor()
           const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
           if (extra > 0) failures.push(`${who} ${route} is ${extra} px too wide`)
-          if (await page.locator('textarea, input:not([type]), input[type=text], [contenteditable]').count()) failures.push(`${who} ${route} has a field for free text`)
+          // The problem report is the one place to write: it leaves only by the parent's own email.
+          if (route !== '/settings/report' && (await page.locator('textarea, input:not([type]), input[type=text], [contenteditable]').count())) failures.push(`${who} ${route} has a field for free text`)
           const outside = await page.evaluate(() =>
             [...document.querySelectorAll('.card')].flatMap((card) => {
               const edge = card.getBoundingClientRect().right
@@ -449,7 +453,7 @@ const layoutPart = (build) =>
 
       await Promise.all([
         visit(phone, 'child', [['/', 'Olá,'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/theme', 'Dinossauros'], ['/exchange', 'Cada ponto vale'], ['/settings', 'XkyTick 0.']]),
-        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'O que tirares passa'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Browser'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
+        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'O que tirares passa'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Browser'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'XkyTick 0.'], ['/settings/news', 'Novidades'], ['/settings/report', 'Incluir detalhes']]),
       ])
 
       await desk.getByRole('link', { name: 'XkyTick', exact: true }).click()
@@ -943,7 +947,7 @@ const firstPart = (build) =>
           await page.setViewportSize({ width: 390, height: 844 })
           await page.evaluate(() => (location.hash = '#/settings/version'))
           await page.getByText(`XkyTick ${version}`).waitFor()
-          await page.locator('summary', { hasText: 'Novidades' }).click()
+          await page.evaluate(() => (location.hash = '#/settings/news'))
           await page.getByRole('heading', { name: new RegExp(`^${version.replaceAll('.', '\\.')} · \\d+`) }).waitFor()
           await page.getByText('Esta lista de novidades, nas Definições.').waitFor()
           if (process.env.LAB_SHOTS) await page.locator('section', { hasText: 'Novidades' }).last().screenshot({ path: `${process.env.LAB_SHOTS}/news.png` })
@@ -1234,7 +1238,7 @@ const settingsPart = (build) =>
       await line(/Aparelhos/).waitFor()
       await shot('list')
       const height = await page.evaluate(() => document.documentElement.scrollHeight)
-      assert.ok(height <= 812 * 1.53, `the list is ${height} px tall`)
+      assert.ok(height <= 812 * 1.95, `the list is ${height} px tall`)
       assert.equal(await page.getByRole('radio').count() + (await page.getByRole('checkbox').count()), 0, 'forms are still in the list')
       for (const [name, value] of [[/Crianças/, 'Rebito'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
         assert.ok((await line(name).textContent()).includes(value), `${name} does not say ${value}`)
@@ -1270,6 +1274,41 @@ const settingsPart = (build) =>
       await shot('pending')
       await page.locator('.settings').getByRole('button', { name: 'Confirmar', exact: true }).tap()
       await line(/3 aparelhos/).waitFor()
+
+      step('light or dark is chosen on this device; one notice after an update; the footer')
+      const ground = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
+      const DARK = 'rgb(15, 18, 41)'
+      const LIGHT = 'rgb(245, 245, 252)'
+      assert.equal(await ground(), LIGHT)
+      await page.getByLabel('Aparência', { exact: true }).selectOption('dark')
+      assert.equal(await ground(), DARK)
+      await page.reload()
+      await line(/Aparelhos/).waitFor()
+      assert.equal(await ground(), DARK, 'the choice was lost')
+      await shot('dark')
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.getByLabel('Aparência', { exact: true }).selectOption('light')
+      assert.equal(await ground(), LIGHT, 'the device won over the choice')
+      await page.getByLabel('Aparência', { exact: true }).selectOption('auto')
+      assert.equal(await ground(), DARK)
+      await page.emulateMedia({ colorScheme: 'light' })
+      const notice = page.getByText('O XkyTick tem novidades.')
+      assert.equal(await notice.count(), 0, 'a new device was told what is new')
+      const old = () => page.evaluate(() => localStorage.setItem('xkytick.newsSeen', '0.1.0'))
+      await old()
+      await page.reload()
+      await notice.waitFor()
+      await shot('notice')
+      await page.getByRole('button', { name: 'Ver novidades' }).tap()
+      await page.getByRole('heading', { name: 'Novidades' }).waitFor()
+      await notice.waitFor({ state: 'detached' })
+      await page.reload()
+      await page.getByRole('heading', { name: 'Novidades' }).waitFor()
+      assert.equal(await notice.count(), 0, 'the notice came twice')
+      await back.tap()
+      await line(/Aparelhos/).waitFor()
+      assert.match(await page.locator('footer').textContent(), /XkyTick v[\d.]+ by xkyriver on xion/)
+      assert.deepEqual(await page.locator('footer a').evaluateAll((all) => all.map((a) => a.getAttribute('href'))), ['#/settings/report', '/pt/privacy/', '/pt/terms/', 'https://github.com/xkyriver/xkytick'])
 
       step('language and time zone change in the list')
       await page.getByLabel('Fuso horário', { exact: true }).selectOption('Atlantic/Azores')
@@ -1328,7 +1367,7 @@ const settingsPart = (build) =>
       const asked = []
       form.on('request', (r) => asked.push(`${r.url()} ${r.postData() ?? ''}`))
       await form.goto(`${lab.url}/#/settings`)
-      await form.getByRole('link', { name: /Reportar um problema/ }).tap()
+      await form.getByRole('link', { name: /Reportar um problema Por email/ }).tap()
       const send = form.getByRole('button', { name: 'Abrir no Gmail' })
       assert.ok(await send.isDisabled(), 'an empty report can be sent')
       await form.getByLabel('O que aconteceu').fill('O relógio parou-zzz')
@@ -1435,6 +1474,24 @@ const landingPart = (build) =>
           assert.equal(await p.evaluate(() => localStorage.getItem('xkytick.lang')), 'en-US')
         }),
       ])
+
+      step('the public pages have the same footer, in their language')
+      for (const [path, names] of [
+        ['pt/', ['Abrir a app', 'Reportar um problema', 'Privacidade', 'Termos', 'Código-fonte', 'English', 'Mais apps da XKYRIVER']],
+        ['', ['Open the app', 'Report a problem', 'Privacy', 'Terms', 'Source code', 'Português', 'More apps by XKYRIVER']],
+      ])
+        for (const name of ['', 'privacy/', 'terms/']) {
+          const p = await open(`/${path}${name}`)
+          assert.deepEqual(await p.locator('.foot-links a').allTextContents(), names, `/${path}${name}`)
+          assert.ok((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `/${path}${name} is too wide`)
+          if (!name) await p.locator('footer').screenshot({ path: `${process.env.LAB_SHOTS || build.dir}/foot-${path ? 'pt' : 'en'}.png` })
+          const other = await p.locator('.foot-links [data-set-lang]').getAttribute('href')
+          assert.equal((await parent.call('GET', other)).status, 200)
+          await p.context().close()
+        }
+      const [robots, map] = await Promise.all(['/robots.txt', '/sitemap.xml'].map(async (p) => (await parent.call('GET', p)).text()))
+      assert.match(robots, /Disallow: \/app\//)
+      for (const [, at] of map.matchAll(/<loc>https:\/\/xkytick\.xkyriver\.com(.*?)<\/loc>/g)) assert.equal((await fetch(lab.url + at)).status, 200, `the site map lists ${at}`)
 
       step('landing: the two screens to try, on a narrow phone')
       const page = await open('/pt/')

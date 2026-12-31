@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /app/
+
+Sitemap: https://xkytick.xkyriver.com/sitemap.xml

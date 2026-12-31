@@ -11,10 +11,10 @@
 {#if update.ready && !update.snoozed && !busy}
   <div class="page update">
     <div class="banner spread" role="status">
-      <span>{t('A new version is ready. Your data is kept.')}</span>
+      <span>{t('A new version is available.')}</span>
       <span class="row">
         <button class="primary" onclick={applyUpdate}>{t('Update')}</button>
-        {#if !child}<button class="link" onclick={snoozeUpdate}>{t('Later')}</button>{/if}
+        {#if !child}<button class="link" onclick={snoozeUpdate}>{t('Not now')}</button>{/if}
       </span>
     </div>
   </div>

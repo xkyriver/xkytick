@@ -7,6 +7,10 @@
   import type { NoticeView, ParentState } from '../../lib/protocol'
   import { act } from './act.svelte'
   import { selection } from './selection.svelte'
+  import { appearance, showAppearance } from '../../lib/appearance.svelte'
+  import { NEWS } from '../../lib/news'
+  import { markSeen, toTell } from '../../lib/news-seen'
+  import { update } from '../../lib/update.svelte'
   import Guardian from '../shared/Guardian.svelte'
 
   import Today from './Today.svelte'
@@ -14,6 +18,7 @@
   import Agenda from './Agenda.svelte'
   import LedgerPage from './LedgerPage.svelte'
   import Settings from './Settings.svelte'
+  import Footer from './Footer.svelte'
   import Progress from '../shared/Progress.svelte'
 
   /**
@@ -31,6 +36,18 @@
   // Keep a valid selected child.
   $effect(() => {
     if (s.children.length && !s.children.some((c) => c.id === selection.childId)) selection.childId = s.children[0].id
+  })
+
+  $effect(() => showAppearance(appearance.choice))
+
+  // After an update with something new, one notice, once on each device.
+  let news = $state(toTell(NEWS, (app.state as ParentState).devices.find((d) => d.current)?.createdAt ?? Date.now()))
+  function newsSeen() {
+    markSeen(NEWS)
+    news = []
+  }
+  $effect(() => {
+    if (news.length && route.path === '/settings/news') newsSeen()
   })
 
   const inSettings = $derived(route.path === '/settings' || route.path.startsWith('/settings/'))
@@ -103,6 +120,15 @@
       </span>
     </div>
   {/if}
+  {#if news.length && !update.ready}
+    <div class="banner spread small" role="status">
+      <span>{t('XkyTick has something new.')}</span>
+      <span class="row">
+        <button onclick={() => go('/settings/news')}>{t('See what’s new')}</button>
+        <button class="link" onclick={newsSeen}>{t('Close')}</button>
+      </span>
+    </div>
+  {/if}
   <!-- The settings already ask for the confirmation themselves. -->
   {#each s.notices.filter((n) => !(inSettings && n.kind === 'devicePending')) as n (n.id)}
     <div class="banner spread small" role="status">
@@ -151,6 +177,7 @@
   {/if}
   {/key}
 </main>
+<Footer />
 
 <style>
   /* The logo's sky, up to the edge of the screen under a notch. */

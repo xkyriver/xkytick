@@ -33,7 +33,7 @@ Se o pai avaliar às 08:30, a proposta mantém-se em −2. Se a criança tivesse
 | [Notificações](NOTIFICATIONS.md) | Implementar a comunicação e testar as limitações do iPhone X |
 | [Modelo de dados](DATABASE.md) | Preservar os tempos, avaliações, correções e saldos |
 | [33 critérios de aceitação](ACCEPTANCE_CRITERIA.md) | Rever o comportamento com testes e ensaios físicos |
-| [Instruções para o agente](AGENTS.md) | Preparar o trabalho e a entrega para revisão |
+| [Instruções para o agente](CLAUDE.md) | Preparar o trabalho e a entrega para revisão |
 | [Instalação e recuperação](SETUP.md) | Correr localmente, configurar sem segredos, testar, publicar e recuperar |
 | [Verificação](VERIFICATION.md) | Mapa A01–C11 para testes e evidências, resultados e matriz física pendente |
 | [Decisões de implementação](DECISIONS.md) | Escolhas feitas, desvios e o que falta decidir pelo proprietário |

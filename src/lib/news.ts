@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.14.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Escolhe claro, escuro ou igual ao aparelho, em Definições → Aparência.', 'Depois de uma atualização com algo novo, a app avisa-te uma vez. A lista está em Definições → Novidades.', 'No fundo de cada ecrã tens a versão, «Reportar um problema», a privacidade, os termos e o código-fonte.'],
+      'en-US': ['Choose light, dark or like the device, in Settings → Appearance.', 'After an update with something new, the app tells you once. The list is in Settings → What’s new.', 'At the end of every screen you have the version, “Report a problem”, privacy, terms and the source code.'],
+    },
+  },
+  {
     version: '0.13.0',
     date: '2026-12-31',
     news: {

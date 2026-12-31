@@ -34,7 +34,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-appearance='light']) {
     --bg: #0f1229;
     --card: #1a1e40;
     --ink: #f0f1fb;
@@ -53,6 +53,31 @@
     --late-bg: #3a1530;
     --focus: #8ab4ff;
   }
+}
+
+/* Chosen by the parent (lib/appearance.svelte.ts). The same dark colours as above: a test compares them. */
+:root[data-appearance='light'] {
+  color-scheme: light;
+}
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+  --bg: #0f1229;
+  --card: #1a1e40;
+  --ink: #f0f1fb;
+  --muted: #b0b3d3;
+  --line: #343a6b;
+  --brand: #bda6ff;
+  --brand-ink: #180f40;
+  --star: #ffd23f;
+  --green: #6fd38e;
+  --green-bg: #133220;
+  --yellow: #f2c14e;
+  --yellow-bg: #3a2d08;
+  --red: #ff8a80;
+  --red-bg: #3d1512;
+  --late: #f29ad6;
+  --late-bg: #3a1530;
+  --focus: #8ab4ff;
 }
 
 /* Panning only: no pinch or double-tap zoom (iPhone may ignore the viewport tag). */

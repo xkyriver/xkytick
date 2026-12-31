@@ -1,7 +1,7 @@
 {
   "name": "xkytick",
   "private": true,
-  "version": "0.13.0",
+  "version": "0.14.0",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -18,7 +18,7 @@
     "verify": "node scripts/verify.mjs",
     "build:qa": "vite build --mode qa",
     "deploy:qa": "vite build --mode qa && wrangler deploy --env qa",
-    "deploy": "node scripts/release.mjs check && vite build && wrangler deploy --env=\"\" && node scripts/release.mjs tag"
+    "deploy": "node scripts/release.mjs check && npm run verify && vite build && wrangler deploy --env=\"\" && node scripts/release.mjs tag"
   },
   "dependencies": {
     "@pushforge/builder": "^2.0.5",

@@ -26,8 +26,8 @@ export const SECURITY_HEADERS: [name: string, value: string][] = [
   ['Referrer-Policy', 'no-referrer'],
   ['X-Frame-Options', 'DENY'],
   // The camera reads the pairing code.
-  ['Permissions-Policy', 'camera=(self), microphone=(), geolocation=()'],
+  ['Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()'],
 ]
 
-/** The same list as Cloudflare reads it, for every file it serves by itself. */
-export const headersFile = (): string => `/*\n${SECURITY_HEADERS.map(([name, value]) => `  ${name}: ${value}\n`).join('')}`
+/** The same list as Cloudflare reads it, for every file it serves by itself. The version is never kept: open apps ask for it. */
+export const headersFile = (): string => `/*\n${SECURITY_HEADERS.map(([name, value]) => `  ${name}: ${value}\n`).join('')}/version.json\n  Cache-Control: no-store\n`

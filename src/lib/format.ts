@@ -34,15 +34,13 @@ export function timeWithSeconds(instant: number, zone: string): string {
   return new Intl.DateTimeFormat(locale(), { timeZone: zone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).format(instant)
 }
 
+/** 31/12/2026, 14:05: the same order in both languages, as in every XKYRIVER app. */
 export function dateTime(instant: number, zone: string): string {
-  return new Intl.DateTimeFormat(locale(), { timeZone: zone, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(instant)
+  return new Intl.DateTimeFormat('en-GB', { timeZone: zone, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(instant)
 }
 
-/** Day, month and year of a YYYY-MM-DD date. */
-export function fullDate(date: string): string {
-  const [y, m, d] = date.split('-').map(Number)
-  return new Intl.DateTimeFormat(locale(), { timeZone: 'UTC', dateStyle: 'medium' }).format(Date.UTC(y, m - 1, d))
-}
+/** DD/MM/YYYY from a YYYY-MM-DD date. */
+export const fullDate = (date: string): string => date.split('-').reverse().join('/')
 
 export function dayLabel(date: string): string {
   const [y, m, d] = date.split('-').map(Number)

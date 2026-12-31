@@ -42,13 +42,13 @@ function controller(name: string): Plugin {
   return { name: 'xkytick-controller', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%CONTROLLER%', () => text) } }
 }
 
-/** Names the main script of this build, so an open app can tell a newer one was published. */
+/** The version published, and its main script, which tells an open app that a newer one was published. */
 function versionFile(): Plugin {
   return {
     name: 'xkytick-version',
     generateBundle(_, bundle) {
       const entry = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.name === 'app')
-      if (entry) this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ entry: `/${entry.fileName}` }) })
+      if (entry) this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, build: build(), entry: `/${entry.fileName}` }) })
     },
   }
 }

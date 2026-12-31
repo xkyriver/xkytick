@@ -16,9 +16,11 @@
   import AlertsSetup from '../shared/AlertsSetup.svelte'
   import Language from '../shared/Language.svelte'
   import Account from './settings/Account.svelte'
+  import Appearance from './settings/Appearance.svelte'
   import Children from './settings/Children.svelte'
   import Data from './settings/Data.svelte'
   import Devices from './settings/Devices.svelte'
+  import News from './settings/News.svelte'
   import Points from './settings/Points.svelte'
   import Registrations from './settings/Registrations.svelte'
   import Reminders from './settings/Reminders.svelte'
@@ -27,7 +29,7 @@
   import SignOut from './settings/SignOut.svelte'
   import { resetModes } from './settings/modes'
 
-  const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, report: Report, version: Version }
+  const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, report: Report, news: News, version: Version }
   /** Screens that only some families have. */
   const EXTRA: Record<string, Component> = { ...(app.me?.hosted ? { account: Account } : {}), ...(app.me?.owner ? { registrations: Registrations } : {}) }
 
@@ -102,16 +104,22 @@
 
     <h2 id="g-device">{t('This device')}</h2>
     <section class="group" aria-labelledby="g-device">
-      <Row icon="🔔" label={t('Alerts and sound')} value={push ? t('Alerts allowed') : permission() === 'denied' ? t('Alerts blocked') : t('Alerts off')} warn={!push} to="alerts" />
+      <Row icon="🌓" label={t('Appearance')} control="appearance"><Appearance /></Row>
       <Row icon="💬" label={t('Language')} control="lang"><Language /></Row>
+      <Row icon="🔔" label={t('Alerts and sound')} value={push ? t('Alerts allowed') : permission() === 'denied' ? t('Alerts blocked') : t('Alerts off')} warn={!push} to="alerts" />
     </section>
 
-    <h2 id="g-app">{t('App')}</h2>
-    <section class="group" aria-labelledby="g-app">
+    <h2 id="g-data">{t('Data and account')}</h2>
+    <section class="group" aria-labelledby="g-data">
       <Row icon="💾" label={t('Data')} value={t('Export and check balances')} to="data" />
       {#if app.me?.hosted}<Row icon="👤" label={t('Account')} value={t('Privacy and erasing the account')} to="account" />{/if}
       {#if app.me?.owner}<Row icon="🏡" label={t('New families')} value={t('Who can register')} to="registrations" />{/if}
+    </section>
+
+    <h2 id="g-help">{t('Help')}</h2>
+    <section class="group" aria-labelledby="g-help">
       <Row icon="✉️" label={t('Report a problem')} value={t('By email')} to="report" />
+      <Row icon="🎉" label={t('What’s new')} to="news" />
       <Row icon="🚀" label={t('Version')} value={update.ready ? t('Update available') : __APP_VERSION__} warn={update.ready} to="version" />
     </section>
     <SignOut />

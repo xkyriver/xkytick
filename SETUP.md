@@ -201,7 +201,7 @@ Every publication has its own number, MAJOR.MINOR.PATCH: PATCH for fixes, MINOR 
 1. Run `npm version patch --no-git-tag-version` or `npm version minor --no-git-tag-version`.
 2. Add the version to `CHANGELOG.md` and, in plain words and both languages, to the top of `src/lib/news.ts`.
 
-`npm run deploy` stops before building if the number is not newer than the last tag, if either entry is missing, if nobody is named on the legal pages, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
+`npm run deploy` runs `npm run verify` first and stops if a check fails. It also stops before building if the number is not newer than the last tag, if either entry is missing, if nobody is named on the legal pages, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
 
 Everything stays inside the Workers Free plan: Durable Objects with SQLite storage, static assets and Web Push are free at this family's usage. Do not enable paid plans. Check usage in the Cloudflare dashboard after the first week.
 

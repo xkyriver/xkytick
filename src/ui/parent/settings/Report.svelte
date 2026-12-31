@@ -16,8 +16,6 @@
     live: app.live,
     alerts: permission(),
   })
-  // A phone has its own mail program ready; on a computer Gmail is the safer guess.
-  const phone = matchMedia('(pointer: coarse)').matches
 
   let message = $state('')
   let include = $state(true)
@@ -63,8 +61,8 @@
     </details>
   {/if}
   <div class="row">
-    <button class={{ primary: phone }} disabled={!message.trim()} onclick={() => email(mailto)}>{t('Open the email app')}</button>
-    <button class={{ primary: !phone }} disabled={!message.trim()} onclick={() => email(gmail)}>{t('Open in Gmail')}</button>
+    <button class="primary" disabled={!message.trim()} onclick={() => email(gmail)}>{t('Open in Gmail')}</button>
+    <button disabled={!message.trim()} onclick={() => email(mailto)}>{t('Other email app')}</button>
     <button class="link" disabled={!message.trim()} onclick={copy}>{t('Copy report')}</button>
   </div>
   {#if said}<p class="banner" role="status">{said}</p>{/if}

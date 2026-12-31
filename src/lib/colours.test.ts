@@ -26,6 +26,11 @@ describe.each([['light', light], ['dark', dark]])('colours in %s mode', (_, c) =
   })
 })
 
+it('dark is the same when chosen and when the device asks for it', () => {
+  const block = (start: string) => css.slice(css.indexOf(start)).split('}')[0].match(/--[\w-]+: [^;]+;/g)
+  expect(block(":root[data-appearance='dark']")).toEqual(block('@media (prefers-color-scheme: dark)'))
+})
+
 it('white reads along the whole top bar', () => {
   const stops = /--sky: .*?(#\w{6}), (#\w{6})/.exec(css)!.slice(1)
   for (const s of stops) expect(contrast('#ffffff', s)).toBeGreaterThanOrEqual(4.5)

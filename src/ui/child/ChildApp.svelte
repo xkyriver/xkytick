@@ -12,6 +12,7 @@
   import Exchange from './Exchange.svelte'
   import Themes from './Themes.svelte'
   import GuardianPage from './GuardianPage.svelte'
+  import { showAppearance } from '../../lib/appearance.svelte'
   import { isHunter, look } from '../../lib/theme.svelte'
   import { clock } from '../../lib/clock.svelte'
   import { moodAfter } from '../../lib/mood'
@@ -34,6 +35,8 @@
   // The characters show on the overview and while choosing a theme. During a task
   // there is no room for them: one of them sits on the task card (ChildHome).
   const onStage = $derived(look.theme !== 'plain' && !!s.child && (route.path === '/theme' || ((!active || waiting) && !PAGES.includes(route.path))))
+  // The parent's light or dark choice is not for the child's themes.
+  $effect(() => showAppearance('auto'))
   let confirmLeave = $state(false)
   let leaveProblem = $state<string | null>(null)
   let leaving = $state(false)
