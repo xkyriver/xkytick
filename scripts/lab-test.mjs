@@ -1822,11 +1822,14 @@ const waitingPart = (build) =>
           assert.ok((await words()).length >= 2, `${route} looked frozen`)
         }),
         (async () => {
-          const { page } = await open(child, '/api/me', 4000, { reducedMotion: 'reduce' })
+          const { page } = await open(child, '/api/me', 5000, { reducedMotion: 'reduce', still: true })
           await page.locator('.loading').waitFor()
-          const style = (sel) => page.locator(sel).evaluate((e) => [getComputedStyle(e).animationName === 'none', getComputedStyle(e).animationDuration])
-          assert.deepEqual(await style('.loading .spin'), [false, '4s'])
-          assert.equal((await style('.loading .word'))[0], true, 'the words moved with reduced motion')
+          await page.clock.runFor(1600)
+          // Read in one go: each phrase is a new element, and one already gone has no style.
+          const [spin, word] = await page.evaluate(() => ['.spin', '.word'].map((c) => getComputedStyle(document.querySelector(`.loading ${c}`))).map((s) => [s.animationName, s.animationDuration]))
+          assert.match(spin[0], /spin/)
+          assert.equal(spin[1], '4s')
+          assert.equal(word[0], 'none', 'the words moved with reduced motion')
         })(),
       ])
 
