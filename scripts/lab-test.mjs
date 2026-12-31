@@ -67,11 +67,11 @@ async function googleSignIn(lab, who, { state } = {}) {
 const signedInAs = (ctx, lab, who) =>
   ctx.addCookies(who.cookie().split('; ').map((c) => ({ name: c.slice(0, c.indexOf('=')), value: c.slice(c.indexOf('=') + 1), url: lab.url })))
 
-async function pairChild(parent, base, nickname, opening) {
-  const { childId } = await parent.cmd({ type: 'createChild', nickname, avatar: '🦊', opening })
+async function pairChild(parent, base, guardian, opening) {
+  const { childId } = await parent.cmd({ type: 'createChild', guardian, opening })
   const { code } = await parent.cmd({ type: 'createInvite', childId })
   const child = client(base)
-  assert.equal((await child.call('POST', '/api/pair', { code, lang: 'pt-PT', label: 'Lab phone' })).status, 200)
+  assert.equal((await child.call('POST', '/api/pair', { code, lang: 'pt-PT' })).status, 200)
   const device = (await parent.read('/api/state')).devices.find((d) => d.childId === childId)
   await parent.cmd({ type: 'confirmDevice', deviceId: device.id })
   return { child, childId, deviceId: device.id }
@@ -114,12 +114,12 @@ const alertsPart = (build) =>
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
       step('alerts: start, 30 s, time up and tap reach the right device, on real alarms')
-      const { child, childId, deviceId } = await pairChild(parent, lab.url, 'Pip', 5)
+      const { child, childId, deviceId } = await pairChild(parent, lab.url, 'zaruk', 5)
       const phone = lab.pushDevice('child')
       const desk = lab.pushDevice('parent')
       assert.equal((await child.call('POST', '/api/push', { subscription: phone.subscription })).status, 200)
       assert.equal((await parent.call('POST', '/api/push', { subscription: desk.subscription })).status, 200)
-      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 40_000, value: 2 } })
+      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', durationMs: 40_000, value: 2 } })
       const got = (device, kind) => lab.pushes.find((p) => p.device === device && p.message.kind === kind)
       const start = await until('start alert', () => got('child', 'start'))
       assert.ok(!JSON.stringify(start.message).includes('Brush teeth'), 'the lock screen must not name the task')
@@ -182,9 +182,9 @@ const restorePart = (build) =>
   part(build, 2, async (lab, other) => {
     const parent = client(lab.url)
     await googleSignIn(lab, parent)
-    const { childId } = await pairChild(parent, lab.url, 'Juno', 5)
+    const { childId } = await pairChild(parent, lab.url, 'mirelva', 5)
     step('export and restore into a new installation keep the balance and the history')
-    await parent.cmd({ type: 'startTask', childId, task: { name: 'Get dressed', icon: '👕', durationMs: 300_000, value: 2 } })
+    await parent.cmd({ type: 'startTask', childId, task: { name: 'Get dressed', durationMs: 300_000, value: 2 } })
     const copy = await parent.read('/api/export')
     const newParent = client(other.url)
     assert.equal(await googleSignIn(other, newParent), '')
@@ -201,7 +201,7 @@ const sessionPart = (build) =>
     step('a session in use is renewed, so the child’s phone is never signed out by time')
     const parent = client(lab.url)
     await googleSignIn(lab, parent)
-    const { deviceId } = await pairChild(parent, lab.url, 'Mara', 0)
+    const { deviceId } = await pairChild(parent, lab.url, 'nevira', 0)
     const me = (cookie) => fetch(`${lab.url}/api/me`, { headers: { Cookie: cookie } })
     const renewed = (r) => r.headers.getSetCookie().find((c) => /^xkt_session=[^;]/.test(c))
     const fresh = await me(lab.sessionEnding(deviceId, 179))
@@ -224,7 +224,7 @@ const screenPart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { child, childId } = await pairChild(parent, lab.url, 'Lia', 5)
+      const { child, childId } = await pairChild(parent, lab.url, 'onduri', 5)
       const open = async (who, path) => {
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 } })
         await signedInAs(ctx, lab, who)
@@ -266,8 +266,8 @@ const screenPart = (build) =>
 
       step('the screen stays on through the whole task, whatever else changes')
       const locks = () => phone.evaluate(() => window.labLocks.size)
-      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 600_000, value: 2 } })
-      await phone.getByRole('heading', { name: 'Brush teeth' }).waitFor()
+      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', durationMs: 600_000, value: 2 } })
+      await phone.getByRole('heading', { name: 'Lavar os dentes' }).waitFor()
       await expect('screen lock at the start', async () => (await locks()) === 1)
       const held = []
       for (let i = 0; i < 4; i++) {
@@ -325,7 +325,7 @@ const updatePart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { child, childId } = await pairChild(parent, lab.url, 'Noa', 5)
+      const { child, childId } = await pairChild(parent, lab.url, 'brumor', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
       const { entry } = await (await fetch(`${lab.url}/version.json`)).json()
       assert.ok((await (await fetch(`${lab.url}/app/`)).text()).includes(entry), 'version.json does not name the published script')
@@ -348,8 +348,8 @@ const updatePart = (build) =>
       await desk.getByRole('heading', { name: 'Iniciar ou agendar tarefa' }).waitFor()
       assert.equal((await button(phone).count()) + (await button(desk).count()), 0, 'the current version offered an update')
 
-      await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', icon: '🪥', durationMs: 600_000, value: 2 } })
-      await phone.getByRole('heading', { name: 'Brush teeth' }).waitFor()
+      await parent.cmd({ type: 'startTask', childId, task: { name: 'Brush teeth', durationMs: 600_000, value: 2 } })
+      await phone.getByRole('heading', { name: 'Lavar os dentes' }).waitFor()
       published = '/assets/index-newer.js'
       const seen = phone.waitForResponse('**/version.json')
       await Promise.all([back(phone), back(desk)])
@@ -383,9 +383,9 @@ const layoutPart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { child, childId } = await pairChild(parent, lab.url, 'Bartolomeu', 5)
+      const { child, childId } = await pairChild(parent, lab.url, 'mirelva', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
-      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Preparar a mochila da escola', icon: '🎒', durationMs: 600_000, value: 2 } })
+      const { taskId } = await parent.cmd({ type: 'startTask', childId, task: { name: 'Escolher a roupa de amanhã', durationMs: 600_000, value: 2 } })
       const { version } = (await parent.read('/api/state')).children[0].active
       await parent.cmd({ type: 'evaluate', taskId, version, decision: 'approve', note: '', expectedPoints: 2 })
       const failures = []
@@ -404,6 +404,7 @@ const layoutPart = (build) =>
           await page.getByText(ready, { exact: false }).first().waitFor()
           const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
           if (extra > 0) failures.push(`${who} ${route} is ${extra} px too wide`)
+          if (await page.locator('textarea, input:not([type]), input[type=text], input[type=search], [contenteditable]').count()) failures.push(`${who} ${route} has a field for free text`)
           const outside = await page.evaluate(() =>
             [...document.querySelectorAll('.card')].flatMap((card) => {
               const edge = card.getBoundingClientRect().right
@@ -427,7 +428,7 @@ const layoutPart = (build) =>
 
       await Promise.all([
         visit(phone, 'child', [['/', 'Olá,'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/theme', 'Dinossauros'], ['/exchange', 'Cada ponto vale'], ['/settings', 'XkyTick 0.']]),
-        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Lab phone'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
+        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Browser'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
       ])
 
       await desk.getByRole('link', { name: 'XkyTick', exact: true }).click()
@@ -453,10 +454,10 @@ const oneTapPart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { child, childId } = await pairChild(parent, lab.url, 'Ivo', 5)
+      const { child, childId } = await pairChild(parent, lab.url, 'rebito', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
-      const teeth = { name: 'Lavar os dentes', icon: '🪥', durationMs: 180_000, value: 1 }
-      const dress = { name: 'Vestir', icon: '👕', durationMs: 300_000, value: 2 }
+      const teeth = { name: 'Lavar os dentes', durationMs: 180_000, value: 1 }
+      const dress = { name: 'Vestir', durationMs: 300_000, value: 2 }
       await parent.cmd({ type: 'saveTemplate', ...dress })
       await parent.cmd({ type: 'saveRoutine', name: 'Antes da escola', steps: [teeth, dress] })
       const now = async () => (await parent.read('/api/state')).children[0]
@@ -504,7 +505,7 @@ const oneTapPart = (build) =>
       await shot('review')
       await fits('the one-tap review')
       await page.getByText('Juntar uma nota').click()
-      await page.getByLabel('Nota para a criança', { exact: false }).fill('Boa!')
+      await page.getByLabel('Nota para a criança', { exact: false }).selectOption({ label: 'Boa!' })
       await button(/Aprovar/).click()
       await page.getByText('Vestir: aprovada, +2.').waitFor()
       const after = await now()
@@ -544,8 +545,8 @@ const childPart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { child, childId } = await pairChild(parent, lab.url, 'Rita', 5)
-      const steps = [['Pequeno-almoço', '🥣'], ['Lavar os dentes', '🪥'], ['Vestir', '👕'], ['Preparar a mochila', '🎒']].map(([name, icon]) => ({ name, icon, durationMs: 300_000, value: 2 }))
+      const { child, childId } = await pairChild(parent, lab.url, 'oruna', 5)
+      const steps = [['Pequeno-almoço', '🥣'], ['Lavar os dentes', '🪥'], ['Vestir', '👕'], ['Preparar a mochila', '🎒']].map(([name]) => ({ name, durationMs: 300_000, value: 2 }))
       const { routineId } = await parent.cmd({ type: 'saveRoutine', name: 'Manhã', steps })
       const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 } })
       await signedInAs(ctx, lab, child)
@@ -557,7 +558,13 @@ const childPart = (build) =>
       const button = (name) => page.getByRole('button', { name })
       const shot = async (n) => (process.env.LAB_SHOTS ? page.screenshot({ path: `${process.env.LAB_SHOTS}/c-${n}.png` }) : null)
 
-      await page.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await page.getByRole('heading', { name: 'Olá, Oruna!' }).waitFor()
+      await page.getByRole('button', { name: 'O meu guardião: Oruna' }).click()
+      await page.getByText('Oruna leva uma lanterna', { exact: false }).waitFor()
+      assert.equal(await page.locator('.guardian svg').count(), 9, 'a guardian has no drawing')
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the guardian’s page is wider than the phone')
+      if (process.env.LAB_SHOTS) await page.screenshot({ path: `${process.env.LAB_SHOTS}/c-guardian.png`, fullPage: true })
+      await page.getByRole('button', { name: 'Voltar' }).click()
       await page.getByText('Nada marcado. Aproveita!').waitFor()
       await shot('empty')
 
@@ -661,7 +668,7 @@ const childPart = (build) =>
       assert.equal(await home().count(), 0, 'a running task can be left')
       await button('Já terminei!').click()
       await home().click()
-      await page.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await page.getByRole('heading', { name: 'Olá, Oruna!' }).waitFor()
       await page.locator('.stage').waitFor()
       const low = await page.locator('.doors').evaluate((e) => e.getBoundingClientRect().bottom)
       assert.ok(low <= 734, `the overview with a task to check needs scrolling on an iPhone X (${Math.round(low)} px)`)
@@ -678,10 +685,11 @@ const childPart = (build) =>
       await button('Já terminei!').waitFor()
       await button('Já terminei!').click()
       await home().click()
-      await page.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await page.getByRole('heading', { name: 'Olá, Oruna!' }).waitFor()
 
-      await review('approve', 2, 'Muito bem!')
-      await page.getByText('Boa, muito bem!').waitFor()
+      await review('approve', 2, 'Ficou muito bem feito.')
+      await page.getByText('A lua sorriu para ti!').waitFor()
+      await page.getByText('Ficou muito bem feito.', { exact: false }).waitFor()
       await page.getByText('+2', { exact: true }).waitFor()
       await page.getByText('Feitas hoje: 2').waitFor()
       await page.getByText('Vestir. Os teus pais iniciam-na.').waitFor()
@@ -741,7 +749,7 @@ const childPart = (build) =>
       await signedInAs(phone, lab, child)
       const touch = await phone.newPage()
       await touch.goto(lab.url)
-      await touch.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await touch.getByRole('heading', { name: 'Olá, Oruna!' }).waitFor()
       const cdp = await phone.newCDPSession(touch)
       const fingers = (k) => [{ x: 180 - k, y: 400, id: 0 }, { x: 190 + k, y: 400, id: 1 }]
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(20) })
@@ -777,7 +785,7 @@ const exchangePart = (build) =>
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
-      const { child, childId } = await pairChild(parent, lab.url, 'Rita', 9)
+      const { child, childId } = await pairChild(parent, lab.url, 'oruna', 9)
       const open = async (who, height) => {
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height } })
         await signedInAs(ctx, lab, who)
@@ -846,8 +854,8 @@ const exchangePart = (build) =>
       assert.ok(bottom <= 812, `the overview needs scrolling on an iPhone X (${Math.round(bottom)} px)`)
       await shot(phone, 'home')
 
-      await desk.getByText('Rita trocou 3 pontos por 30 min.').waitFor()
-      await desk.locator('.banner', { hasText: 'Rita trocou' }).getByRole('button', { name: 'Abrir' }).click()
+      await desk.getByText('Oruna trocou 3 pontos por 30 min.').waitFor()
+      await desk.locator('.banner', { hasText: 'Oruna trocou' }).getByRole('button', { name: 'Abrir' }).click()
       await desk.getByRole('button', { name: 'Troca por 30 min' }).click()
       await shot(desk, 'undo')
       await desk.getByRole('button', { name: 'Desfazer a troca' }).click()
@@ -892,12 +900,23 @@ const firstPart = (build) =>
           })
           await page.goto(`${lab.url}/#/settings/children`)
           await page.getByRole('button', { name: /Adicionar/ }).click()
-          await page.getByLabel('Alcunha').fill('Pip')
+          await page.getByRole('radio', { name: /Zaruk/ }).click()
+          await page.getByText('Zaruk nasceu numa ilha', { exact: false }).waitFor()
+          if (!i && process.env.LAB_SHOTS) {
+            await page.setViewportSize({ width: 375, height: 812 })
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the guardians are wider than the phone')
+            await page.screenshot({ path: `${process.env.LAB_SHOTS}/guardians.png`, fullPage: true })
+          }
           await page.getByRole('button', { name: 'Criar', exact: true }).click()
           await page.getByText('Perfil criado.').waitFor()
           await page.waitForTimeout(600)
           assert.equal(await page.getByText('Perfil criado.').count(), 1, 'the confirmation vanished')
           if (i) return
+          await page.evaluate(() => (location.hash = '#/'))
+          await page.getByRole('button', { name: /Nova tarefa/ }).click()
+          await page.getByLabel('Tarefa', { exact: true }).selectOption({ label: '🪥 Lavar os dentes' })
+          assert.equal(await page.locator('textarea, input:not([type]), input[type=text]').count(), 0, 'a new task has a field for free text')
+          if (process.env.LAB_SHOTS) await page.screenshot({ path: `${process.env.LAB_SHOTS}/new-task.png`, fullPage: true })
           // The version on screen is the one in package.json, with its news in the parent's language.
           const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
           await page.setViewportSize({ width: 390, height: 844 })
@@ -921,14 +940,14 @@ const organisePart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { child } = await pairChild(parent, lab.url, 'Ivo', 5)
+      const { child } = await pairChild(parent, lab.url, 'rebito', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
       const state = () => parent.read('/api/state')
       for (const x of (await state()).templates) await parent.cmd({ type: 'archiveTemplate', id: x.id })
       for (const x of (await state()).routines) await parent.cmd({ type: 'archiveRoutine', id: x.id })
-      const icons = { 'Arrumar brinquedos': '🧸', 'Dar comida ao gato': '🐈', 'Fazer a cama': '🛏️', 'Fazer os trabalhos de casa': '📚', 'Lavar os dentes': '🪥', 'Ler um livro': '📖', 'Pôr a mesa': '🍽️', 'Preparar a mochila': '🎒', 'Tomar banho': '🛁', 'Vestir': '👕' }
-      for (const [name, icon] of Object.entries(icons)) await parent.cmd({ type: 'saveTemplate', name, icon, durationMs: 300_000, value: 1 })
-      await parent.cmd({ type: 'saveRoutine', name: 'Manhã de escola', steps: [{ name: 'Vestir', icon: '👕', durationMs: 300_000, value: 1 }] })
+      const names = ['Arrumar os brinquedos', 'Dar comida ao animal', 'Fazer a cama', 'Trabalhos de casa', 'Lavar os dentes', 'Ler um livro', 'Pôr a mesa', 'Preparar a mochila', 'Tomar banho', 'Vestir']
+      for (const name of names) await parent.cmd({ type: 'saveTemplate', name, durationMs: 300_000, value: 1 })
+      await parent.cmd({ type: 'saveRoutine', name: 'Antes da escola', steps: [{ name: 'Vestir', durationMs: 300_000, value: 1 }] })
 
       const phone = { locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
       const ctx = await browser.newContext(phone)
@@ -941,11 +960,11 @@ const organisePart = (build) =>
       const button = (name) => page.getByRole('button', { name })
       const shot = (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/organise-${n}.png` }) : null)
       const fits = async (what) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what} is wider than the phone`)
-      const order = () => page.locator('[data-row]').evaluateAll((all) => all.map((e) => e.querySelector('input')?.value ?? e.querySelector('.name').textContent.replace(/^\S+ /, '')))
+      const order = () => page.locator('[data-row]').evaluateAll((all) => all.map((e) => e.querySelector('.line select')?.selectedOptions[0].text ?? e.querySelector('.name').textContent.replace(/^\S+ /, '')))
       const startList = () => page.locator('.starts .start').evaluateAll((all) => all.map((e) => e.querySelector('span').textContent.replace(/^[▶▸▾] /, '')))
       await button(/▶ 👕 Vestir/).waitFor()
       const before = await startList()
-      assert.equal(before[0], 'Manhã de escola')
+      assert.equal(before[0], 'Antes da escola')
 
       await button(/Organizar/).tap()
       await page.getByRole('heading', { name: 'Organizar tarefas' }).waitFor()
@@ -982,36 +1001,36 @@ const organisePart = (build) =>
       step('groups: created, filled, moved whole; nothing is kept without a name')
       await button(/Novo grupo/).tap()
       assert.ok(await button('Guardar', { exact: true }).isDisabled(), 'a group without a name could be saved')
-      await page.keyboard.type('Escola')
+      await page.locator('select:focus').selectOption({ label: 'Escola' })
       await button(/Novo grupo/).tap()
-      await page.keyboard.type('Casa')
+      await page.locator('select:focus').selectOption({ label: 'Casa' })
       const into = async (name, group) => {
         await page.locator('.name', { hasText: name }).tap()
         await page.getByLabel('Grupo', { exact: true }).selectOption({ label: group })
         await page.locator('.name', { hasText: name }).tap()
       }
-      for (const n of ['Preparar a mochila', 'Fazer os trabalhos de casa', 'Manhã de escola']) await into(n, 'Escola')
-      for (const n of ['Pôr a mesa', 'Fazer a cama', 'Arrumar brinquedos']) await into(n, 'Casa')
+      for (const n of ['Preparar a mochila', 'Trabalhos de casa', 'Antes da escola']) await into(n, 'Escola')
+      for (const n of ['Pôr a mesa', 'Fazer a cama', 'Arrumar os brinquedos']) await into(n, 'Casa')
       await button('Opções de Casa').tap()
       await button('Subir').tap()
       await page.locator('.name', { hasText: 'Fazer a cama' }).tap()
       await button('Subir').tap()
       await shot('groups')
       await fits('the groups')
-      const want = ['Vestir', 'Dar comida ao gato', 'Lavar os dentes', 'Ler um livro', 'Tomar banho', 'Casa', 'Fazer a cama', 'Pôr a mesa', 'Arrumar brinquedos', 'Escola', 'Preparar a mochila', 'Fazer os trabalhos de casa', 'Manhã de escola']
+      const want = ['Vestir', 'Dar comida ao animal', 'Lavar os dentes', 'Ler um livro', 'Tomar banho', 'Casa', 'Fazer a cama', 'Pôr a mesa', 'Arrumar os brinquedos', 'Escola', 'Preparar a mochila', 'Trabalhos de casa', 'Antes da escola']
       assert.deepEqual(await order(), want)
       assert.equal((await state()).settings.shelf.rev, 0, 'something was kept before Save')
       await button('Guardar', { exact: true }).tap()
 
       step('the start list shows it, opens groups, remembers them, and still starts with one tap')
       await button(/Organizar/).waitFor()
-      assert.deepEqual(await startList(), ['👕 Vestir', '🐈 Dar comida ao gato', '🪥 Lavar os dentes', '📖 Ler um livro', '🛁 Tomar banho'])
+      assert.deepEqual(await startList(), ['👕 Vestir', '🥫 Dar comida ao animal', '🪥 Lavar os dentes', '📖 Ler um livro', '🚿 Tomar banho'])
       await shot('closed')
       await button(/Escola/).tap()
       await button(/▶ 📚/).waitFor()
       await page.reload()
       await button(/▶ 📚/).waitFor()
-      assert.equal(await button(/▶ 🛏️/).count(), 0, 'a closed group opened by itself')
+      assert.equal(await button(/▶ 🛌/).count(), 0, 'a closed group opened by itself')
       await shot('open')
       await fits('the grouped start list')
       const other = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
@@ -1019,7 +1038,7 @@ const organisePart = (build) =>
       const desk = await other.newPage()
       await desk.goto(lab.url)
       await desk.getByRole('button', { name: /Casa/ }).click()
-      await desk.getByRole('button', { name: /▶ 🛏️/ }).waitFor()
+      await desk.getByRole('button', { name: /▶ 🛌/ }).waitFor()
 
       step('a change made meanwhile on another device is not overwritten')
       await button(/Organizar/).tap()
@@ -1061,7 +1080,7 @@ const settingsPart = (build) =>
     try {
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
-      const { childId } = await pairChild(parent, lab.url, 'Ivo', 5)
+      const { childId } = await pairChild(parent, lab.url, 'rebito', 5)
       await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
       const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
       await signedInAs(ctx, lab, parent)
@@ -1078,7 +1097,7 @@ const settingsPart = (build) =>
       const height = await page.evaluate(() => document.documentElement.scrollHeight)
       assert.ok(height <= 812 * 1.35, `the list is ${height} px tall`)
       assert.equal(await page.getByRole('radio').count() + (await page.getByRole('checkbox').count()), 0, 'forms are still in the list')
-      for (const [name, value] of [[/Crianças/, 'Ivo'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
+      for (const [name, value] of [[/Crianças/, 'Rebito'], [/Aparelhos/, '2 aparelhos'], [/Pontos ao longo/, 'Acumular sempre'], [/Trocar pontos/, '1 ponto = 5'], [/Lembretes/, '2\u00a0min · 30\u00a0s'], [/Avisos e som/, 'Avisos'], [/Versão/, '0.']])
         assert.ok((await line(name).textContent()).includes(value), `${name} does not say ${value}`)
 
       step('a change shows in the list; the phone’s Back leaves one screen at a time')
@@ -1103,12 +1122,12 @@ const settingsPart = (build) =>
       const code = (await page.locator('.code').textContent()).replace(/\s/g, '')
       await shot('pair')
       const tablet = client(lab.url)
-      assert.equal((await tablet.call('POST', '/api/pair', { code, label: 'Lab tablet', lang: 'pt-PT' })).status, 200)
-      await page.getByText('Lab tablet', { exact: false }).first().waitFor()
+      assert.equal((await tablet.call('POST', '/api/pair', { code, lang: 'pt-PT' })).status, 200)
+      await page.getByText('O aparelho «Browser»', { exact: false }).waitFor()
       await page.locator('.code').waitFor({ state: 'detached' })
       await back.tap()
       await line(/À espera da tua confirmação/).waitFor()
-      assert.equal(await page.getByText('Lab tablet').count(), 1, 'the confirmation is asked twice')
+      assert.equal(await page.getByText('Browser').count(), 1, 'the confirmation is asked twice')
       await shot('pending')
       await page.locator('.settings').getByRole('button', { name: 'Confirmar', exact: true }).tap()
       await line(/3 aparelhos/).waitFor()
@@ -1120,7 +1139,7 @@ const settingsPart = (build) =>
       await page.getByRole('link', { name: /Devices/ }).waitFor()
       await page.getByLabel('Language', { exact: true }).selectOption('pt-PT')
       await line(/Aparelhos/).tap()
-      await page.getByText('Lab tablet').waitFor()
+      await page.getByText('Browser').first().waitFor()
       await shot('devices')
 
       const wide = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
@@ -1149,7 +1168,7 @@ const landingPart = (build) =>
       assert.ok(r.status === 404 && text.includes('Page not found'), `${p} answered ${r.status}`)
     }
     await googleSignIn(lab, parent)
-    const { child } = await pairChild(parent, lab.url, 'Rita', 5)
+    const { child } = await pairChild(parent, lab.url, 'oruna', 5)
     const home = await child.call('GET', '/')
     const opened = await home.text()
     assert.equal(home.headers.get('Vary'), 'Cookie')
@@ -1197,7 +1216,7 @@ const landingPart = (build) =>
 
       step('without a network the phone still opens the app, never the landing page')
       const phone = await open('/', { locale: 'pt-PT' }, (ctx) => signedInAs(ctx, lab, child))
-      await phone.getByRole('heading', { name: 'Olá, Rita!' }).waitFor()
+      await phone.getByRole('heading', { name: 'Olá, Oruna!' }).waitFor()
       await phone.evaluate(() => navigator.serviceWorker.ready.then(() => undefined))
       await phone.reload()
       await phone.goto(`${lab.url}/pt/`)
@@ -1230,7 +1249,7 @@ const familiesPart = (build) =>
 
     step('families: closed until the owner opens them; nothing exists before the terms are accepted')
     const { who: owner } = await as('owner')
-    const own = await pairChild(owner, lab.url, 'Juno', 7)
+    const own = await pairChild(owner, lab.url, 'mirelva', 7)
     assert.match((await as('ana')).hash, /error=signupsClosed/)
     assert.deepEqual(await owner.read('/api/registrations'), { open: false })
     assert.equal(await status(own.child, 'POST', settings, { open: true }), 404, 'a child opened registrations')
@@ -1250,12 +1269,12 @@ const familiesPart = (build) =>
     step('families: each one sees and changes only its own')
     const { who: rui } = await as('rui')
     assert.equal(await status(rui, 'POST', '/auth/signup', accept), 200)
-    const kid = await pairChild(ana, lab.url, 'Pip', 5)
-    const other = await pairChild(rui, lab.url, 'Mara', 3)
-    const { taskId } = await ana.cmd({ type: 'startTask', childId: kid.childId, task: { name: 'Get dressed', icon: '👕', durationMs: 300_000, value: 2 } })
+    const kid = await pairChild(ana, lab.url, 'zaruk', 5)
+    const other = await pairChild(rui, lab.url, 'nevira', 3)
+    const { taskId } = await ana.cmd({ type: 'startTask', childId: kid.childId, task: { name: 'Get dressed', durationMs: 300_000, value: 2 } })
     for (const who of [owner, rui, own.child, other.child]) {
       const state = JSON.stringify(await who.read('/api/state'))
-      assert.ok(!state.includes(kid.childId) && !state.includes('Pip') && !state.includes(taskId), 'a family saw another')
+      assert.ok(!state.includes(kid.childId) && !state.includes('zaruk') && !state.includes(taskId), 'a family saw another')
       for (const path of [`/api/ledger?child=${kid.childId}`, `/api/history?child=${kid.childId}`, `/api/task?id=${taskId}`, `/api/stats?child=${kid.childId}`]) {
         const r = await who.call('GET', path)
         assert.ok(r.status === 404 || r.status === 403, `${path} answered ${r.status}`)
@@ -1277,7 +1296,7 @@ const familiesPart = (build) =>
     step('families: a registered family gets its alerts')
     const phone = lab.pushDevice('hosted')
     assert.equal(await status(other.child, 'POST', '/api/push', { subscription: phone.subscription }), 200)
-    await rui.cmd({ type: 'startTask', childId: other.childId, task: { name: 'Tidy up', icon: '🧸', durationMs: 300_000, value: 1 } })
+    await rui.cmd({ type: 'startTask', childId: other.childId, task: { name: 'Tidy the bedroom', durationMs: 300_000, value: 1 } })
     await until('start alert', () => lab.pushes.find((p) => p.device === 'hosted' && p.message.kind === 'start'))
 
     step('families: the screens, from accepting the terms to erasing everything')

@@ -97,12 +97,12 @@ describe('Review 8 · indicators cover only the requested days (R08)', () => {
 describe('Review 9 · an edited note shows in both profiles (B02)', () => {
   it('the child history shows the current note; points unchanged', () => {
     const { f, t, childId, C } = running()
-    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve', note: 'before' })
+    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve', note: 'Boa!' })
     const balance = f.e.balance(childId)
-    f.ok(f.P, { type: 'editNote', childId, taskId: t.id, version: f.versionOf(t.id), note: 'after' })
+    f.ok(f.P, { type: 'editNote', childId, taskId: t.id, version: f.versionOf(t.id), note: 'Excelente trabalho!' })
     const row = f.e.ledger(C, childId, null).rows.find((r) => r.origin === `task:${t.id}`)!
-    expect(row.note).toBe('after')
-    expect(f.childOf(childId).lastResult?.note).toBe('after')
+    expect(row.note).toBe('Excellent work!')
+    expect(f.childOf(childId).lastResult?.note).toBe('Excelente trabalho!')
     expect(f.e.balance(childId)).toBe(balance)
   })
 })
@@ -110,14 +110,14 @@ describe('Review 9 · an edited note shows in both profiles (B02)', () => {
 describe('Review 5 · editing only the reason of a corrected adjustment keeps the balance (B02)', () => {
   it('every line of an adjustment exposes the current total, so a note-only edit changes nothing', () => {
     const f = family()
-    const { childId } = f.addChild('Juno', 5)
-    const { adjustmentId } = f.ok(f.P, { type: 'adjust', childId, delta: 5, note: 'Manual 5' })
-    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: 1, delta: 7, note: 'Manual 7' })
+    const { childId } = f.addChild('mirelva', 5)
+    const { adjustmentId } = f.ok(f.P, { type: 'adjust', childId, delta: 5, note: 'settle' })
+    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: 1, delta: 7, note: 'bonus' })
     expect(f.e.balance(childId)).toBe(12)
     const rows = f.e.ledger(f.P, childId, null).rows.filter((r) => r.origin === `adj:${adjustmentId}`)
     expect(rows.map((r) => r.currentValue)).toEqual([7, 7])
     // What the edit form sends after changing only the reason, from either line:
-    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: rows[0].currentRevision!, delta: rows[0].currentValue!, note: 'reason only' })
+    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: rows[0].currentRevision!, delta: rows[0].currentValue!, note: 'agreed' })
     expect(f.e.balance(childId)).toBe(12)
     f.ok(f.P, { type: 'voidAdjustment', childId, adjustmentId, revision: 3 })
     expect(f.e.balance(childId)).toBe(5)
@@ -192,16 +192,16 @@ describe('Review · scheduling with "also update the saved task" is one operatio
 describe('Review 2.2 · an old form cannot undo a newer correction (B02)', () => {
   it('an adjustment edit stating an old revision is refused with the current values', () => {
     const f = family()
-    const { childId } = f.addChild('Juno', 5)
-    const { adjustmentId } = f.ok(f.P, { type: 'adjust', childId, delta: 7, note: 'Manual' })
+    const { childId } = f.addChild('mirelva', 5)
+    const { adjustmentId } = f.ok(f.P, { type: 'adjust', childId, delta: 7, note: 'settle' })
     // The form opens at revision 1; another session changes the total to 9.
-    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: 1, delta: 9, note: 'From the computer' })
+    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: 1, delta: 9, note: 'bonus' })
     expect(f.e.balance(childId)).toBe(14)
-    const stale = f.e.execute(f.P, 'stale-form-key-1', { type: 'editAdjustment', childId, adjustmentId, revision: 1, delta: 7, note: 'reason only' })
-    expect(stale).toMatchObject({ error: { code: 'entryChanged', params: { revision: 2, value: 9, note: 'From the computer' } } })
+    const stale = f.e.execute(f.P, 'stale-form-key-1', { type: 'editAdjustment', childId, adjustmentId, revision: 1, delta: 7, note: 'agreed' })
+    expect(stale).toMatchObject({ error: { code: 'entryChanged', params: { revision: 2, value: 9, note: 'bonus' } } })
     expect(f.e.balance(childId)).toBe(14)
     expect(f.err(f.P, { type: 'voidAdjustment', childId, adjustmentId, revision: 1 })).toBe('entryChanged')
-    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: 2, delta: 9, note: 'reason only' })
+    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId, revision: 2, delta: 9, note: 'agreed' })
     expect(f.e.balance(childId)).toBe(14)
   })
 
@@ -212,7 +212,7 @@ describe('Review 2.2 · an old form cannot undo a newer correction (B02)', () =>
     f.ok(f.P, { type: 'reviseEvaluation', childId, taskId: t.id, version: seen, decision: 'reject' })
     const balance = f.e.balance(childId)
     expect(f.err(f.P, { type: 'reviseEvaluation', childId, taskId: t.id, version: seen, decision: 'approve' })).toBe('entryChanged')
-    expect(f.err(f.P, { type: 'editNote', childId, taskId: t.id, version: seen, note: 'old form' })).toBe('entryChanged')
+    expect(f.err(f.P, { type: 'editNote', childId, taskId: t.id, version: seen, note: 'talk' })).toBe('entryChanged')
     expect(f.err(f.P, { type: 'voidEvaluation', childId, taskId: t.id, version: seen })).toBe('entryChanged')
     expect(f.e.balance(childId)).toBe(balance)
   })
@@ -275,7 +275,7 @@ describe('Review 2.7 · an incomplete copy is refused (B07)', () => {
   const dumpWith = () => {
     const f = family()
     const { childId } = f.addChild()
-    f.ok(f.P, { type: 'adjust', childId, delta: 7, note: 'credit' })
+    f.ok(f.P, { type: 'adjust', childId, delta: 7, note: 'bonus' })
     return JSON.parse(JSON.stringify(f.e.exportData()))
   }
   const restoreInto = (dump: unknown) => {
@@ -319,22 +319,22 @@ describe('Review 2.7 · an incomplete copy is refused (B07)', () => {
 describe('Review 3.1 · a correction names the child on screen (A11, B02)', () => {
   it('an entry of another child is refused and no balance moves', () => {
     const f = family()
-    const nina = f.addChild('Nina', 5).childId
-    const tom = f.addChild('Tom', 7).childId
-    const { adjustmentId } = f.ok(f.P, { type: 'adjust', childId: nina, delta: 9, note: 'Nina +9' })
+    const nina = f.addChild('nevira', 5).childId
+    const tom = f.addChild('brumor', 7).childId
+    const { adjustmentId } = f.ok(f.P, { type: 'adjust', childId: nina, delta: 9, note: 'extrahelp' })
     // The form of Nina's entry, sent while the screen shows Tom.
-    expect(f.err(f.P, { type: 'editAdjustment', childId: tom, adjustmentId, revision: 1, delta: 10, note: 'Nina +9' })).toBe('wrongChild')
+    expect(f.err(f.P, { type: 'editAdjustment', childId: tom, adjustmentId, revision: 1, delta: 10, note: 'extrahelp' })).toBe('wrongChild')
     expect(f.err(f.P, { type: 'voidAdjustment', childId: tom, adjustmentId, revision: 1 })).toBe('wrongChild')
     expect([f.e.balance(nina), f.e.balance(tom)]).toEqual([14, 7])
   })
 
   it('the same holds for review corrections', () => {
     const { f, t, childId } = running()
-    const other = f.addChild('Tom', 7).childId
+    const other = f.addChild('brumor', 7).childId
     f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve' })
     const v = f.versionOf(t.id)
     expect(f.err(f.P, { type: 'reviseEvaluation', childId: other, taskId: t.id, version: v, decision: 'reject' })).toBe('wrongChild')
-    expect(f.err(f.P, { type: 'editNote', childId: other, taskId: t.id, version: v, note: 'x' })).toBe('wrongChild')
+    expect(f.err(f.P, { type: 'editNote', childId: other, taskId: t.id, version: v, note: 'good' })).toBe('wrongChild')
     expect(f.err(f.P, { type: 'voidEvaluation', childId: other, taskId: t.id, version: v })).toBe('wrongChild')
     expect(f.e.balance(other)).toBe(7)
   })
@@ -343,7 +343,7 @@ describe('Review 3.1 · a correction names the child on screen (A11, B02)', () =
 describe('Review 3.2 · a copy missing a review or a task line is refused (B07)', () => {
   const evaluatedDump = () => {
     const { f, t, childId } = running()
-    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve', note: 'original' })
+    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve', note: 'Boa!' })
     return { f, dump: JSON.parse(JSON.stringify(f.e.exportData())) }
   }
   const restore = (dump: unknown, now: number) => {
@@ -369,8 +369,8 @@ describe('Review 3.2 · a copy missing a review or a task line is refused (B07)'
 
   it('with a ledger line whose entry belongs to another child', () => {
     const f = family()
-    const a = f.addChild('Nina', 5).childId
-    const b = f.addChild('Tom', 7).childId
+    const a = f.addChild('nevira', 5).childId
+    const b = f.addChild('brumor', 7).childId
     f.ok(f.P, { type: 'adjust', childId: a, delta: 2, note: '' })
     const dump = JSON.parse(JSON.stringify(f.e.exportData()))
     const adj = dump.tables.adjustments.find((x: { kind: string }) => x.kind === 'manual')
@@ -406,12 +406,12 @@ describe('Review 3.2 · a copy missing a review or a task line is refused (B07)'
 describe('Review 3.3 · two note edits from the same version do not overwrite each other (B02, B03)', () => {
   it('the second is refused and the newer note stays; no points move', () => {
     const { f, t, childId } = running()
-    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve', note: 'original' })
+    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: f.active(childId).version, decision: 'approve', note: 'Boa!' })
     const seen = f.versionOf(t.id)
     const balance = f.e.balance(childId)
-    f.ok(f.P, { type: 'editNote', childId, taskId: t.id, version: seen, note: 'newer' })
-    expect(f.run(f.P, { type: 'editNote', childId, taskId: t.id, version: seen, note: 'stale' })).toMatchObject({ error: { code: 'entryChanged' } })
-    expect(f.childOf(childId).lastResult?.note).toBe('newer')
+    f.ok(f.P, { type: 'editNote', childId, taskId: t.id, version: seen, note: 'Excelente trabalho!' })
+    expect(f.run(f.P, { type: 'editNote', childId, taskId: t.id, version: seen, note: 'talk' })).toMatchObject({ error: { code: 'entryChanged' } })
+    expect(f.childOf(childId).lastResult?.note).toBe('Excelente trabalho!')
     expect(f.e.balance(childId)).toBe(balance)
   })
 })

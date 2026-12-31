@@ -44,7 +44,7 @@ Uma barra representa a fração restante, limitada a zero em atraso. Usar ícone
 ## Ecrãs do pai
 
 - **Hoje** com criança selecionada, tarefa atual, tempo, início, prazo, estado da ligação, receção e abertura. Acesso direto a pausar, retomar, ajustar, reiniciar, cancelar e avaliar. Mostrar o efeito de encurtar o prazo antes de confirmar.
-- **Criar e reutilizar** com nome, ícone, duração, um valor único para ganhar ou perder, pré-visualização e escolha entre agora e data/hora. Separar «Só desta vez» e «Guardar modelo». Ordenar tarefas da rotina por botões além de arrastar.
+- **Criar e reutilizar** com uma tarefa da lista (ou «Missão N»), duração, um valor único para ganhar ou perder, pré-visualização e escolha entre agora e data/hora. Separar «Só desta vez» e «Guardar modelo». Ordenar tarefas da rotina por botões além de arrastar.
 - **Avaliar** com duração prevista, tempo efetivo, hora do toque, eventual incerteza de rede, cálculo discriminado, nota visível ao filho, decisão e saldo resultante. Nunca aplicar uma decisão ao abrir a notificação. Se outra sessão já avaliou, mostrar a decisão atual.
 - **Extrato** com data, tarefa ou motivo, resultado, movimento e saldo após o movimento. Abrir para ver detalhes e correções. Só o pai edita, apaga ou faz ajustes. Apresentar o impacto antes de confirmar.
 - **Progresso** com filtros de período e tarefa. Disponibilizar explicações e alternativa textual aos gráficos.
@@ -54,4 +54,4 @@ Uma barra representa a fração restante, limitada a zero em atraso. Usar ícone
 
 A criança vê uma barra por dia durante sete dias, um símbolo diferente para dias sem tarefas e uma frase concreta, como «Esta semana acabaste 4 em 5 a tempo. Na anterior foram 3 em 5.» Comparar proporções em períodos equivalentes. Com poucos dados ou sem registos, evitar conclusões. Usar o tempo confirmado para medir pontualidade, independentemente da decisão do pai.
 
-Interface, textos de acessibilidade, mensagens de erro, formatos e notificações em pt-PT e en-US por dispositivo. Exemplos de pares de tradução são «Já terminei!» / “I’m done!”, «Falta» / “Time left” e «Em pausa» / “Paused”. Não traduzir automaticamente nomes e notas introduzidos pela família.
+Interface, textos de acessibilidade, mensagens de erro, formatos e notificações em pt-PT e en-US por dispositivo. Exemplos de pares de tradução são «Já terminei!» / “I’m done!”, «Falta» / “Time left” e «Em pausa» / “Paused”. As tarefas, as notas e os guardiões vêm de listas com os dois idiomas: cada aparelho lê-os no seu.

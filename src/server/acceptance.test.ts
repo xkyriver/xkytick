@@ -231,27 +231,27 @@ describe('A10 · four decisions in separate tasks', () => {
       const t = f.active(childId)
       return f.ok(f.P, { type: 'evaluate', taskId: t.id, version: t.version, decision, note }).points
     }
-    expect(decide('approve', 5 * MIN, false, 'Early and well done')).toBe(2)
-    expect(decide('reject', 8 * MIN, true, 'Not finished')).toBe(-2)
-    expect(decide('neutral', 25 * MIN, true, 'Phone call')).toBe(0)
-    expect(decide('approve', 15 * MIN, true, 'Fair exception')).toBe(2)
+    expect(decide('approve', 5 * MIN, false, 'Nice one!')).toBe(2)
+    expect(decide('reject', 8 * MIN, true, 'One part is still missing.')).toBe(-2)
+    expect(decide('neutral', 25 * MIN, true, 'The time was not right.')).toBe(0)
+    expect(decide('approve', 15 * MIN, true, 'I saw your effort.')).toBe(2)
     const rows = f.e.ledger(C, childId, null).rows
     expect(rows.slice(0, 4).map((r) => [r.delta, r.note])).toEqual([
-      [2, 'Fair exception'],
-      [0, 'Phone call'],
-      [-2, 'Not finished'],
-      [2, 'Early and well done'],
+      [2, 'I saw your effort.'],
+      [0, 'The time was not right.'],
+      [-2, 'One part is still missing.'],
+      [2, 'Nice one!'],
     ])
     expect(f.childState(C).child!.balance).toBe(7)
-    expect(f.childState(C).child!.lastResult!.note).toBe('Fair exception')
+    expect(f.childState(C).child!.lastResult!.note).toBe('I saw your effort.')
   })
 })
 
 describe('A11 · two start orders and two children', () => {
   it('one open task per child; profiles do not see or affect each other', () => {
     const f = family()
-    const a = f.addChild('Pip')
-    const b = f.addChild('Juno')
+    const a = f.addChild('zaruk')
+    const b = f.addChild('mirelva')
     f.ok(f.P, { type: 'startTask', childId: a.childId, task: breakfast })
     expect(f.err(f.P, { type: 'startTask', childId: a.childId, task: teeth })).toBe('childBusy')
     f.ok(f.P, { type: 'startTask', childId: b.childId, task: teeth })
@@ -274,7 +274,7 @@ describe('A12 · scheduled task meets a paused or pending one', () => {
     if (state === 'paused') f.ok(f.P, { type: 'pause', taskId: t.id, version: t.version })
     else tap(f, C, t)
     f.advanceTo(START + 6 * MIN)
-    expect(f.active(childId).name).toBe('Breakfast')
+    expect(f.active(childId).name).toBe('Pequeno-almoço')
     expect(f.active(childId).state).toBe(state)
     const s = f.parentState().schedules[0]
     expect(s.state).toBe('conflict')
@@ -299,7 +299,7 @@ describe('A13 · scheduled routine with both apps closed', () => {
     f.e.runDue()
     f.flush()
     const t = f.active(childId)
-    expect(t.name).toBe('Breakfast')
+    expect(t.name).toBe('Pequeno-almoço')
     expect(t.startedAt).toBe(START + 30 * MIN)
     expect(T(t, f.now)).toBe(20_000)
     expect(f.sentKinds(C.deviceId)).toContain('start')
@@ -309,11 +309,11 @@ describe('A13 · scheduled routine with both apps closed', () => {
     f.ok(f.P, { type: 'evaluate', taskId: a.id, version: a.version, decision: 'approve' })
     expect(f.childOf(childId).active).toBeNull()
     const ready = f.childOf(childId).ready
-    expect(ready.map((r) => r.name)).toEqual(['Brush teeth'])
+    expect(ready.map((r) => r.name)).toEqual(['Lavar os dentes'])
     f.advance(10 * MIN)
     expect(f.childOf(childId).active).toBeNull()
     f.ok(f.P, { type: 'startReady', taskId: ready[0].id })
-    expect(f.active(childId).name).toBe('Brush teeth')
+    expect(f.active(childId).name).toBe('Lavar os dentes')
   })
 })
 
@@ -330,7 +330,7 @@ describe('A14 · «Avaliar e iniciar a próxima» repeated after a network failu
     const r2 = f.ok(f.P, cmd, 'retry-key-0001')
     expect(r2).toEqual(r1)
     expect(f.err(f.P, cmd)).toBe('wrongState')
-    expect(f.active(childId).name).toBe('Brush teeth')
+    expect(f.active(childId).name).toBe('Lavar os dentes')
     expect(f.e.ledger(f.P, childId, null).rows.filter((r) => r.kind === 'task')).toHaveLength(1)
     f.advance(MIN)
     let t = f.active(childId)
@@ -372,9 +372,9 @@ describe('B01 · negative balance compensated by a credit', () => {
   it('−3 then +5 gives +2, with the balance after each line and no automatic consequence', () => {
     const f = family({ opening: 2 })
     const { childId, C } = f.addChild()
-    f.ok(f.P, { type: 'adjust', childId, delta: -5, note: 'Debit' })
+    f.ok(f.P, { type: 'adjust', childId, delta: -5, note: 'settle' })
     expect(f.childOf(childId).balance).toBe(-3)
-    f.ok(f.P, { type: 'adjust', childId, delta: 5, note: 'Credit' })
+    f.ok(f.P, { type: 'adjust', childId, delta: 5, note: 'bonus' })
     const rows = f.e.ledger(C, childId, null).rows
     expect(rows.map((r) => r.balanceAfter)).toEqual([2, -3, 2])
     expect(f.childState(C).child!.balance).toBe(2)
@@ -390,8 +390,8 @@ describe('B02 · the DATABASE.md extract example', () => {
     f.advance(5 * MIN)
     const t = f.active(childId)
     f.ok(f.P, { type: 'evaluate', taskId: t.id, version: t.version, decision: 'approve' })
-    const adj = f.ok(f.P, { type: 'adjust', childId, delta: -1, note: 'Manual' }).adjustmentId
-    f.ok(f.P, { type: 'reviseEvaluation', childId, taskId: t.id, version: f.versionOf(t.id), decision: 'reject', reason: 'Checked again' })
+    const adj = f.ok(f.P, { type: 'adjust', childId, delta: -1, note: 'settle' }).adjustmentId
+    f.ok(f.P, { type: 'reviseEvaluation', childId, taskId: t.id, version: f.versionOf(t.id), decision: 'reject', reason: 'checked' })
     const voidCmd = { type: 'voidEvaluation', childId, taskId: t.id, version: f.versionOf(t.id) } as const
     f.ok(f.P, voidCmd, 'void-key-0001')
     const balances = () => f.e.ledger(C, childId, null).rows.map((r) => r.balanceAfter).reverse()
@@ -399,7 +399,7 @@ describe('B02 · the DATABASE.md extract example', () => {
     expect(f.e.ledger(f.P, childId, null).rows.map((r) => r.delta).reverse()).toEqual([5, 2, -1, -4, 2])
     f.ok(f.P, voidCmd, 'void-key-0001')
     expect(f.err(f.P, { ...voidCmd, version: f.versionOf(t.id) })).toBe('alreadyVoided')
-    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId: adj, revision: 1, delta: -1, note: 'Manual, explained' })
+    f.ok(f.P, { type: 'editAdjustment', childId, adjustmentId: adj, revision: 1, delta: -1, note: 'mistake' })
     expect(balances()).toEqual([5, 7, 6, 2, 4])
     const stats = f.e.stats(f.P, childId, '2026-12-21', '2026-12-21').stats
     expect(stats.approval.den).toBe(0)
@@ -437,7 +437,7 @@ describe('B04 · reset modes across boundaries with the apps closed', () => {
     const f = family({ start: Date.UTC(2026, 2, 27, 20, 0), opening: 5 })
     const { childId } = f.addChild()
     f.ok(f.P, { type: 'setPolicy', mode: 'daily', base: 0 })
-    f.ok(f.P, { type: 'adjust', childId, delta: 3, note: 'x' })
+    f.ok(f.P, { type: 'adjust', childId, delta: 3, note: 'good' })
     f.advanceTo(Date.UTC(2026, 2, 30, 9, 0))
     f.e.runDue()
     f.e.runDue()
@@ -535,7 +535,7 @@ describe('B07 · restore a fictional copy into an isolated installation', () => 
     const { childId } = f.addChild()
     f.ok(f.P, { type: 'startTask', childId, task: breakfast })
     f.advance(3 * MIN)
-    f.ok(f.P, { type: 'adjust', childId, delta: 4, note: 'Gift' })
+    f.ok(f.P, { type: 'adjust', childId, delta: 4, note: 'bonus' })
     f.ok(f.P, { type: 'schedule', childId, kind: 'task', task: teeth, date: '2026-12-21', time: '09:00' })
     const dump = JSON.parse(JSON.stringify(f.e.exportData()))
     expect(JSON.stringify(dump)).not.toContain('web.push.apple.com')
@@ -764,7 +764,7 @@ describe('C06 · a reminder and a balance reset at the same instant', () => {
 describe('C07 · refused access', () => {
   it('expired, consumed and wrong codes; revoked device; another Google account', () => {
     const f = family()
-    const childId = f.ok(f.P, { type: 'createChild', nickname: 'Pip', avatar: '🦊', opening: 0 }).childId
+    const childId = f.ok(f.P, { type: 'createChild', guardian: 'zaruk', opening: 0 }).childId
     const code = f.ok(f.P, { type: 'createInvite', childId }).code
     expect(() => f.e.pair('WRONGCODE', 'x', 'en-US')).toThrow('codeInvalid')
     f.jump(5 * 60_000 + 1)
@@ -791,14 +791,14 @@ describe('C07 · refused access', () => {
 
   it('too many wrong codes stop every open invitation', () => {
     const f = family()
-    const childId = f.ok(f.P, { type: 'createChild', nickname: 'Pip', avatar: '🦊', opening: 0 }).childId
+    const childId = f.ok(f.P, { type: 'createChild', guardian: 'zaruk', opening: 0 }).childId
     const code = f.ok(f.P, { type: 'createInvite', childId }).code
     for (let i = 0; i < 10; i++) expect(() => f.e.pair(`BAD${i}XXXXX`, 'x', 'en-US')).toThrow()
     expect(() => f.e.pair(code, 'x', 'en-US')).toThrow('tooManyAttempts')
   })
   it('the invitation code is stored only as a hash and not kept in the command log', () => {
     const f = family()
-    const childId = f.ok(f.P, { type: 'createChild', nickname: 'Pip', avatar: '🦊', opening: 0 }).childId
+    const childId = f.ok(f.P, { type: 'createChild', guardian: 'zaruk', opening: 0 }).childId
     const code = f.ok(f.P, { type: 'createInvite', childId }).code as string
     const dump = JSON.stringify([f.db.all('SELECT * FROM invites'), f.db.all('SELECT * FROM commands')])
     expect(dump).not.toContain(code)

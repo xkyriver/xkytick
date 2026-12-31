@@ -2,6 +2,17 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.9.0 – 2026-12-31
+
+### Added
+- The Guardians of the Hours: eight invented characters, each with a drawing and a story. Each child goes by one, reads its story and is congratulated by it after an approved task. Two children of a family cannot share one.
+- A list of about 75 tasks by category, 30 numbered missions for anything else, and lists of routines, groups and notes.
+
+### Changed
+- Nothing is typed freely any more, on the screen or on the server. Tasks, notes and guardians show in the language of each device, the history included.
+- Names, notes and device names written before are converted or erased, also when an older copy is restored. Balances, times and decisions stay the same. This cannot be undone.
+- Privacy policy, terms and home page say so.
+
 ## 0.8.2 – 2026-12-31
 
 ### Fixed

@@ -5,6 +5,7 @@
 // from the request body.
 
 import type { CommandRequest, Lang, MeResponse } from '../src/lib/protocol'
+import { deviceKindOf } from '../src/lib/devices'
 import { TERMS_VERSION } from '../src/lib/terms'
 import { normaliseCode } from '../src/server/engine'
 import { clearOAuthState, clearSession, clearSignup, googleCallback, googleStart, hasSession, needsRenewal, readSession, readSignup, sessionCookie, signupCookie, sourceOf } from './auth'
@@ -101,17 +102,7 @@ function sameOrigin(req: Request): boolean {
 const langOf = (v: unknown, req: Request): Lang =>
   v === 'pt-PT' || v === 'en-US' ? v : (req.headers.get('Accept-Language') ?? '').toLowerCase().startsWith('pt') ? 'pt-PT' : 'en-US'
 
-function deviceLabel(req: Request, given: unknown): string {
-  if (typeof given === 'string' && given.trim()) return given.trim().slice(0, 40)
-  const ua = req.headers.get('User-Agent') ?? ''
-  if (/iPhone/.test(ua)) return 'iPhone'
-  if (/iPad/.test(ua)) return 'iPad'
-  if (/Android/.test(ua)) return 'Android'
-  if (/Mac OS X/.test(ua)) return 'Mac'
-  if (/Windows/.test(ua)) return 'Windows'
-  if (/Linux/.test(ua)) return 'Linux'
-  return 'Browser'
-}
+const deviceLabel = (req: Request): string => deviceKindOf(req.headers.get('User-Agent') ?? '')
 
 const SECURITY_HEADERS: [string, string][] = [
   ['X-Content-Type-Options', 'nosniff'],
@@ -190,7 +181,7 @@ async function auth(req: Request, env: Env, path: string): Promise<Response> {
       if (open) headers.push(['Set-Cookie', await signupCookie(req, r.sub, env)])
       return new Response(null, { status: 302, headers })
     }
-    const s = await family(env, name).parentSignIn(r.sub, deviceLabel(req, null), langOf(null, req), r.own ? { rebind: env.PARENT_REBIND === 'true' } : { hosted: true })
+    const s = await family(env, name).parentSignIn(r.sub, deviceLabel(req), langOf(null, req), r.own ? { rebind: env.PARENT_REBIND === 'true' } : { hosted: true })
     if ('error' in s) {
       start.hash = `/start?error=${encodeURIComponent(s.error.code)}`
       return new Response(null, { status: 302, headers: [['Location', start.toString()], ['Set-Cookie', clearOAuthState(req)]] })
@@ -214,7 +205,7 @@ async function auth(req: Request, env: Env, path: string): Promise<Response> {
     if (b?.adult !== true || b.terms !== TERMS_VERSION) return fail('termsRequired', 400)
     const name = await directory(env).register(sub, TERMS_VERSION, await sourceOf(req, env), maxFamilies(env))
     if ('error' in name) return reply(name)
-    const s = await family(env, name.ok).parentSignIn(sub, deviceLabel(req, null), langOf(b.lang, req), { hosted: true })
+    const s = await family(env, name.ok).parentSignIn(sub, deviceLabel(req), langOf(b.lang, req), { hosted: true })
     if ('error' in s) return fail(s.error.code, s.status)
     return json({ ok: true }, 200, [['Set-Cookie', clearSignup(req)], ['Set-Cookie', await sessionCookie(req, s.ok.deviceId, name.ok, env)]])
   }
@@ -229,8 +220,8 @@ async function auth(req: Request, env: Env, path: string): Promise<Response> {
   // Local development only (DEV_LOGIN=true in .dev.vars): parent session without Google.
   if (path === '/auth/dev' && req.method === 'POST' && dev(env)) {
     if (!sameOrigin(req)) return fail('forbidden', 403)
-    const b = await body<{ lang?: string; label?: string }>(req)
-    const s = await family(env).parentSignIn('dev-parent', deviceLabel(req, b?.label), langOf(b?.lang, req))
+    const b = await body<{ lang?: string }>(req)
+    const s = await family(env).parentSignIn('dev-parent', deviceLabel(req), langOf(b?.lang, req))
     if ('error' in s) return fail(s.error.code, s.status)
     return json({ ok: true }, 200, [['Set-Cookie', await sessionCookie(req, s.ok.deviceId, undefined, env)]])
   }
@@ -246,12 +237,12 @@ async function api(req: Request, env: Env, path: string): Promise<Response> {
 
   // Pairing: the child's installed app has no session yet.
   if (path === '/api/pair' && req.method === 'POST') {
-    const b = await body<{ code?: string; label?: string; lang?: string }>(req)
+    const b = await body<{ code?: string; lang?: string }>(req)
     if (!b || typeof b.code !== 'string' || b.code.length > 40) return fail('badRequest', 400)
     const found = await directory(env).findCode(normaliseCode(b.code), await sourceOf(req, env))
     if ('error' in found) return fail(found.error.code, found.status)
     const name = found.ok || undefined
-    const r = await family(env, name).pair(b.code, deviceLabel(req, b.label), langOf(b.lang, req))
+    const r = await family(env, name).pair(b.code, deviceLabel(req), langOf(b.lang, req))
     if ('error' in r) return fail(r.error.code, r.status)
     return json({ ok: true }, 200, [['Set-Cookie', await sessionCookie(req, r.ok.deviceId, name, env)]])
   }

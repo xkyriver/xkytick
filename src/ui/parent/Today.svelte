@@ -11,6 +11,7 @@
   import { clock } from '../../lib/clock.svelte'
   import { exchangeToday } from '../../lib/exchange'
   import { go } from '../../lib/router.svelte'
+  import Guardian from '../shared/Guardian.svelte'
 
   const s = $derived(app.state as ParentState)
   const child = $derived(s.children.find((c) => c.id === selection.childId) ?? s.children[0])
@@ -20,7 +21,7 @@
 
 {#if child}
   <div class="spread">
-    <h1>{child.avatar} {child.nickname}</h1>
+    <h1><Guardian id={child.guardian} size="2.6rem" round /> {child.nickname}</h1>
     <span class="balance"><span class="star">★</span> <strong class="num">{child.balance}</strong> {child.balance === 1 ? t('point') : t('points')}</span>
   </div>
   <Feedback />

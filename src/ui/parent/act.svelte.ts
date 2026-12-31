@@ -42,7 +42,10 @@ export function errorText(e: unknown): string {
     case 'shelfChanged':
       return t('The order was changed on another device in the meantime. The list now shows it: make your changes again.')
     case 'nameInvalid':
-      return t('Write a name (up to 60 characters).')
+    case 'noteInvalid':
+      return t('Choose from the list. If it does not show, reload the page.')
+    case 'guardianTaken':
+      return t('Another child already has this guardian. Choose another one.')
     case 'minutesInvalid':
       return t('Each point must be worth 1 to 240 minutes.')
     case 'daysRequired':

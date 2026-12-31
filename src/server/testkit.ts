@@ -2,6 +2,7 @@
 // a simulated push provider and fictional profiles. No network, no real time.
 
 import type { ChildState, Command, ParentState, PushSubscriptionJSON, StepParams } from '../lib/protocol'
+import { GUARDIAN_IDS, type GuardianId } from '../lib/guardians'
 import { Engine, type Actor, type OutgoingPush, type PushOutcome } from './engine'
 import { nodeDb } from './sqlite-node'
 import { activeMs, pointsFor } from '../domain/scoring'
@@ -14,9 +15,9 @@ export type TestCommand = Exclude<Command, Evaluate> | (Omit<Evaluate, 'expected
 /** Monday 21 December 2026, 08:00 in Lisbon (UTC in winter). */
 export const START = Date.UTC(2026, 11, 21, 8, 0)
 
-export const breakfast: StepParams = { name: 'Breakfast', icon: '🥣', durationMs: 10 * MIN, value: 2 }
-export const teeth: StepParams = { name: 'Brush teeth', icon: '🪥', durationMs: 3 * MIN, value: 1 }
-export const dress: StepParams = { name: 'Get dressed', icon: '👕', durationMs: 5 * MIN, value: 2 }
+export const breakfast: StepParams = { name: 'breakfast', durationMs: 10 * MIN, value: 2 }
+export const teeth: StepParams = { name: 'teeth', durationMs: 3 * MIN, value: 1 }
+export const dress: StepParams = { name: 'dress', durationMs: 5 * MIN, value: 2 }
 
 let subCounter = 0
 export const fakeSub = (): PushSubscriptionJSON => ({
@@ -109,8 +110,9 @@ export function family(opts: { start?: number; opening?: number; childLang?: 'pt
     now += ms
   }
 
-  function addChild(nickname = 'Pip', opening = opts.opening ?? 5, lang = opts.childLang ?? 'en-US') {
-    const childId = ok(P, { type: 'createChild', nickname, avatar: '🦊', opening }).childId as string
+  const freeGuardian = (): GuardianId => GUARDIAN_IDS.find((g) => !(e.state(P) as ParentState).children.some((c) => c.guardian === g))!
+  function addChild(guardian = freeGuardian(), opening = opts.opening ?? 5, lang = opts.childLang ?? 'en-US') {
+    const childId = ok(P, { type: 'createChild', guardian, opening }).childId as string
     const code = ok(P, { type: 'createInvite', childId }).code as string
     const dev = e.pair(code, 'Phone', lang)
     ok(P, { type: 'confirmDevice', deviceId: dev.deviceId })

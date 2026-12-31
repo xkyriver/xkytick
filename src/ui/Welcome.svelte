@@ -52,7 +52,7 @@
 <form class="card stack" onsubmit={create}>
   <h2>{t('Create your family')}</h2>
   <p>{t('You get a space of your own, with sample tasks to start from. Then you add each child and pair their device with a code.')}</p>
-  <p class="small muted">{t('XkyTick keeps the nicknames, tasks and points you enter. It never asks for a child’s real name, email or birthday: use a nickname.')}</p>
+  <p class="small muted">{t('XkyTick keeps the tasks, times and points of your family. Nothing is typed: each child goes by one of our guardians, and tasks and notes come from a list.')}</p>
   {#if error}<p class="banner" role="alert">{errorText(error)}</p>{/if}
   <label class="check"><input type="checkbox" bind:checked={adult} required /> <span>{t('I am an adult and I am responsible for the children I will add.')}</span></label>
   <label class="check"><input type="checkbox" bind:checked={terms} required /> <span>{t('I accept the terms and I have read the privacy policy.')}</span></label>

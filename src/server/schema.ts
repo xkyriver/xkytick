@@ -1,9 +1,12 @@
 // Versioned schema of one family's SQLite database (DATABASE.md). Instants are
 // UTC epoch milliseconds; points are signed integers on movements and one
-// positive magnitude on tasks. Add a new entry to MIGRATIONS for every change;
+// positive magnitude on tasks. Since schema 4 names and notes are ids of the
+// lists in src/lib/catalogue.ts and guardians.ts (`children.nickname` is the
+// guardian; `icon` and `avatar` are empty: they come from the lists). Add a new entry to MIGRATIONS for every change;
 // never edit an applied one.
 
 import type { Db } from './db'
+import { convertTexts } from './texts'
 
 const V1 = `
 CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -301,7 +304,10 @@ CREATE INDEX tasks_closed ON tasks (child_id, closed_at) WHERE state IN ('evalua
 CREATE INDEX notices_open ON notices (at) WHERE dismissed_at IS NULL;
 `
 
-export const MIGRATIONS: string[] = [V1, V2, V3]
+/** Nothing typed is kept any more (texts.ts). This one cannot be undone. */
+const V4 = convertTexts
+
+export const MIGRATIONS: (string | ((db: Db) => void))[] = [V1, V2, V3, V4]
 
 export function schemaVersion(db: Db): number {
   const t = db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'")
@@ -316,7 +322,9 @@ export function migrate(db: Db): number {
   while (v < MIGRATIONS.length) {
     const next = v + 1
     db.tx(() => {
-      db.run(MIGRATIONS[v])
+      const m = MIGRATIONS[v]
+      if (typeof m === 'string') db.run(m)
+      else m(db)
       db.run("INSERT INTO meta (k, v) VALUES ('schema', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", String(next))
     })
     v = next

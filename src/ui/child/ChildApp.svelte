@@ -11,12 +11,13 @@
   import Stage from './theme/Stage.svelte'
   import Exchange from './Exchange.svelte'
   import Themes from './Themes.svelte'
+  import GuardianPage from './GuardianPage.svelte'
   import { isHunter, look } from '../../lib/theme.svelte'
   import { clock } from '../../lib/clock.svelte'
   import { moodAfter } from '../../lib/mood'
   import { applyUpdate, update } from '../../lib/update.svelte'
 
-  const PAGES = ['/history', '/progress', '/exchange', '/settings']
+  const PAGES = ['/history', '/progress', '/exchange', '/settings', '/guardian']
   const s = $derived(app.state as ChildState)
   const active = $derived(s.child?.active ?? null)
   const turn = $derived(active ? `${active.id}:${active.attempt}:${active.round}` : '')
@@ -59,6 +60,9 @@
   {:else if route.path === '/exchange'}
     <div class="card spread head"><h1>{t('Exchange points')}</h1><button onclick={() => go('/')}>{t('Back')}</button></div>
     <Exchange />
+  {:else if route.path === '/guardian'}
+    <div class="card spread head"><h1>{t('My guardian')}</h1><button onclick={() => go('/')}>{t('Back')}</button></div>
+    <GuardianPage id={s.child.guardian} />
   {:else if route.path === '/theme'}
     <div class="card spread head"><h1>{t('Themes')}</h1><button onclick={() => go('/')}>{t('Back')}</button></div>
     <Themes />

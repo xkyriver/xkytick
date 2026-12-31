@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.9.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Cada criança tem agora um guardião, com desenho e história. Podes mudá-lo em Definições → Crianças.', 'Tarefas, rotinas, grupos e notas escolhem-se de listas, e cada aparelho mostra-os na sua língua. Para o que não está na lista, há missões numeradas.', 'Já não se escreve texto livre. Os nomes que não estão na lista passaram a «Missão N», e as notas antigas escritas por ti foram apagadas. Pontos e tempos ficaram iguais.'],
+      'en-US': ['Each child now has a guardian, with a drawing and a story. You can change it in Settings → Children.', 'Tasks, routines, groups and notes are chosen from lists, and each device shows them in its own language. For anything not listed there are numbered missions.', 'Nothing is typed freely any more. Names not in the list became “Mission N”, and old notes you had typed were erased. Points and times are the same.'],
+    },
+  },
+  {
     version: '0.8.2',
     date: '2026-12-31',
     news: {

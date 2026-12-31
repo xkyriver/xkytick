@@ -5,14 +5,18 @@
   import { clock as fmt } from '../../../lib/format'
   import { qrSvg } from '../../../lib/qr'
   import type { ParentState } from '../../../lib/protocol'
+  import { GUARDIAN_IDS, type GuardianId } from '../../../lib/guardians'
   import { act } from '../act.svelte'
+  import Guardian from '../../shared/Guardian.svelte'
+  import GuardianPicker from './GuardianPicker.svelte'
 
   const s = $derived(app.state as ParentState)
   const childName = (id: string | null) => s.children.find((c) => c.id === id)?.nickname ?? ''
 
   // Children
-  let newChild = $state<{ nickname: string; avatar: string; opening: number } | null>(null)
-  let editChild = $state<{ id: string; nickname: string; avatar: string } | null>(null)
+  let newChild = $state<{ guardian: GuardianId | null; opening: number } | null>(null)
+  let editChild = $state<{ id: string; guardian: GuardianId | null } | null>(null)
+  const taken = (except?: string) => s.children.filter((c) => c.id !== except).map((c) => c.guardian)
 
   // Pairing
   let invite = $state<{ childId: string; code: string; expiresAt: number } | null>(null)
@@ -29,40 +33,36 @@
 </script>
 
 <section class="card" aria-labelledby="kids-h">
-  <div class="spread"><h2 id="kids-h">{t('Children')}</h2><button onclick={() => (newChild = { nickname: '', avatar: '🙂', opening: 0 })}>＋ {t('Add child')}</button></div>
-  <p class="small muted">{t('Use a nickname. No email, birth date or other personal data is needed.')}</p>
+  <div class="spread"><h2 id="kids-h">{t('Children')}</h2><button disabled={s.children.length >= GUARDIAN_IDS.length} onclick={() => ((newChild = { guardian: null, opening: 0 }), (editChild = null))}>＋ {t('Add child')}</button></div>
+  <p class="small muted">{t('Each child goes by one of our guardians. No name, email or birth date is ever asked for or kept.')}</p>
   {#each s.children as c (c.id)}
     <div class="spread item">
-      <span>{c.avatar} <strong>{c.nickname}</strong> <span class="muted small"><span class="star">★</span> {c.balance}</span></span>
+      <span><Guardian id={c.guardian} size="2.75rem" round /> <strong>{c.nickname}</strong> <span class="muted small"><span class="star">★</span> {c.balance}</span></span>
       <span class="row">
         <button class="primary" onclick={() => pairFor(c.id)}>{t('Pair a device')}</button>
-        <button onclick={() => (editChild = { id: c.id, nickname: c.nickname, avatar: c.avatar })}>{t('Edit')}</button>
+        <button onclick={() => ((editChild = { id: c.id, guardian: c.guardian }), (newChild = null))}>{t('Change guardian')}</button>
         {#if s.settings.policy.mode === 'manual'}<button onclick={() => act({ type: 'resetNow', childId: c.id }, t('Balance reset.'))}>{t('Reset balance now')}</button>{/if}
       </span>
     </div>
   {/each}
   {#if newChild}
     <div class="card">
-      <div class="field-row">
-        <div style="flex: 0 0 5rem"><label for="nc-a">{t('Avatar')}</label><input id="nc-a" bind:value={newChild.avatar} maxlength="8" /></div>
-        <div><label for="nc-n">{t('Nickname')}</label><input id="nc-n" bind:value={newChild.nickname} maxlength="30" /></div>
-      </div>
+      <h3>{t('Choose the guardian together')}</h3>
+      <GuardianPicker bind:value={newChild.guardian} taken={taken()} />
       <label for="nc-o">{t('Starting points')}</label>
       <input id="nc-o" type="number" step="1" bind:value={newChild.opening} />
       <div class="row" style="margin-top: 0.5rem">
-        <button class="primary" disabled={!newChild.nickname.trim()} onclick={async () => { const r = await act({ type: 'createChild', nickname: newChild!.nickname, avatar: newChild!.avatar, opening: Math.round(Number(newChild!.opening)) }, t('Profile created.')); if (r) newChild = null }}>{t('Create')}</button>
+        <button class="primary" disabled={!newChild.guardian} onclick={async () => { const r = await act({ type: 'createChild', guardian: newChild!.guardian!, opening: Math.round(Number(newChild!.opening)) }, t('Profile created.')); if (r) newChild = null }}>{t('Create')}</button>
         <button onclick={() => (newChild = null)}>{t('Cancel')}</button>
       </div>
     </div>
   {/if}
   {#if editChild}
     <div class="card">
-      <div class="field-row">
-        <div style="flex: 0 0 5rem"><label for="ec-a">{t('Avatar')}</label><input id="ec-a" bind:value={editChild.avatar} maxlength="8" /></div>
-        <div><label for="ec-n">{t('Nickname')}</label><input id="ec-n" bind:value={editChild.nickname} maxlength="30" /></div>
-      </div>
+      <h3>{t('Change guardian')}</h3>
+      <GuardianPicker bind:value={editChild.guardian} taken={taken(editChild.id)} />
       <div class="row" style="margin-top: 0.5rem">
-        <button class="primary" onclick={async () => { const r = await act({ type: 'updateChild', childId: editChild!.id, nickname: editChild!.nickname, avatar: editChild!.avatar }, t('Saved.')); if (r) editChild = null }}>{t('Save')}</button>
+        <button class="primary" onclick={async () => { const r = await act({ type: 'updateChild', childId: editChild!.id, guardian: editChild!.guardian! }, t('Saved.')); if (r) editChild = null }}>{t('Save')}</button>
         <button onclick={() => (editChild = null)}>{t('Cancel')}</button>
       </div>
     </div>

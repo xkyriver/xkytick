@@ -4,20 +4,24 @@ Modelo lógico proposto para SQLite dentro do objeto de cada família. Os nomes 
 
 ## Diretório
 
-Desde a 0.8.0, um objeto separado (`src/server/directory.ts`) indica a família de cada conta Google e de cada código de emparelhamento aberto, ambos guardados só como resumo criptográfico. Não tem alcunhas, tarefas nem emails. Os dados abaixo existem à parte em cada família.
+Desde a 0.8.0, um objeto separado (`src/server/directory.ts`) indica a família de cada conta Google e de cada código de emparelhamento aberto, ambos guardados só como resumo criptográfico. Não tem perfis, tarefas nem emails. Os dados abaixo existem à parte em cada família.
+
+## Sem texto livre
+
+A partir da migração 4, as colunas `name`, `note`, `reason`, `label` e `nickname` guardam só identificadores das listas em `src/lib/catalogue.ts` e `src/lib/guardians.ts`, e `icon` e `avatar` ficam vazias. O servidor recusa o que não está nas listas e devolve os textos na língua de cada aparelho. A migração, também aplicada a cada cópia restaurada, converte os dados antigos sem mexer em saldos, tempos ou decisões: os nomes que não estão na lista passam a «Missão N», «Rotina N» ou «Grupo N», e as notas escritas desaparecem. **Não tem volta.** Um identificador publicado nunca muda de significado nem sai da lista.
 
 ## Entidades
 
 | Registo | Campos e relações principais | Garantia |
 | --- | --- | --- |
-| Família e perfil | Identificador da família, identidade autorizada do pai, zona, crianças com alcunha e avatar | Um administrador, dados segregados por criança |
+| Família e perfil | Identificador da família, identidade autorizada do pai, zona, crianças com um guardião da lista, único na família | Um administrador, dados segregados por criança |
 | Dispositivo e sessão | Perfil, papel, instalação, validade, revogação, idioma, subscrição e estado técnico | Depois da troca de conta, só se enviam novos eventos do perfil atual |
 | Convite | Criança, resumo do segredo, expiração, tentativas, consumo, confirmação do pai | Consumo atómico de um único uso |
-| Modelo | Nome, ícone, duração, valor, versão, arquivado | Alterar ou apagar o modelo não altera tarefas anteriores |
+| Modelo | Tarefa da lista, duração, valor, versão, arquivado | Alterar ou apagar o modelo não altera tarefas anteriores |
 | Rotina e etapas | Ordem única por rotina, referência e cópia dos parâmetros, execução da rotina, posição | Cada etapa arranca no máximo uma vez por execução |
-| Arrumação | Dentro das definições da família: revisão, entradas soltas por ordem e grupos com nome e entradas por ordem | Só organiza o ecrã do pai. Uma revisão antiga é recusada. Entradas apagadas são ignoradas e as novas ficam soltas |
+| Arrumação | Dentro das definições da família: revisão, entradas soltas por ordem e grupos com nome da lista e entradas por ordem | Só organiza o ecrã do pai. Uma revisão antiga é recusada. Entradas apagadas são ignoradas e as novas ficam soltas |
 | Agenda | Destinatário, data local, zona, instante resolvido, tarefa ou rotina, estado | Uma ocorrência consumida não volta a iniciar |
-| Tarefa atribuída | Criança, origem, cópia de nome, ícone, duração inicial e atual, valor, estado, versão, tentativa | Uma única tarefa em curso, pausada ou pendente por criança, com índice único parcial |
+| Tarefa atribuída | Criança, origem, tarefa da lista, duração inicial e atual, valor, estado, versão, tentativa | Uma única tarefa em curso, pausada ou pendente por criança, com índice único parcial |
 | Tentativa e segmentos | Início e fim de cada período ativo, causa da paragem, revisão de prazo, declaração, hora de receção, confiança da hora | Nunca somar pausas. Só a tentativa atual pode ser declarada. Conservar anteriores como reiniciadas |
 | Avaliação e revisões | Tarefa, tentativa, tempo fixado, parâmetros usados, versão da regra, proposta, decisão, nota, autor, instante, motivo de correção | Uma decisão em vigor. Revisões ligadas à original. Nota partilhada |
 | Política e período | Modo de reinício, base, zona, início, fim e identificador do período | Abrir cada período uma única vez |

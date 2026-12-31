@@ -6,7 +6,9 @@
   import { route } from '../../lib/router.svelte'
   import type { LedgerRow, ParentState, TaskDetail } from '../../lib/protocol'
   import type { Decision } from '../../domain/scoring'
+  import { NOTES } from '../../lib/catalogue'
   import { act, lastRefusal } from './act.svelte'
+  import NotePicker from './NotePicker.svelte'
   import { selection } from './selection.svelte'
   import Ledger from '../shared/Ledger.svelte'
   import Feedback from './Feedback.svelte'
@@ -48,7 +50,7 @@
     detail = d
     const cur = detail.evaluations.at(-1)
     newDecision = cur && cur.decision !== 'void' ? cur.decision : 'approve'
-    newNote = cur?.note ?? ''
+    newNote = NOTES.id(cur?.note) ?? ''
     reason = ''
     confirmVoid = false
   }
@@ -67,7 +69,7 @@
       confirmVoid = false
       // Edit the entry's current total and note, whichever of its lines was opened.
       opening++
-      adj = { id: r.origin.slice(4), childId: child.id, value: r.currentValue ?? r.delta, note: r.note, revision: r.currentRevision ?? 0 }
+      adj = { id: r.origin.slice(4), childId: child.id, value: r.currentValue ?? r.delta, note: NOTES.id(r.note) ?? '', revision: r.currentRevision ?? 0 }
     }
   }
 
@@ -111,7 +113,7 @@
     const e = lastRefusal.error
     if (e?.code === 'entryChanged' && e.params) {
       const p = e.params as { revision: number; value: number; note: string }
-      adj = { id: a.id, childId: a.childId, value: p.value, note: p.note, revision: p.revision }
+      adj = { id: a.id, childId: a.childId, value: p.value, note: NOTES.id(p.note) ?? '', revision: p.revision }
       confirmVoid = false
     }
   }
@@ -126,7 +128,7 @@
         <h2>{t('Give or take points')}</h2>
         <div class="field-row">
           <div><label for="adj-n">{t('Points')}</label><input id="adj-n" type="number" min="1" step="1" bind:value={delta} /></div>
-          <div><label for="adj-note">{t('Reason (visible to the child)')}</label><input id="adj-note" bind:value={note} maxlength="500" /></div>
+          <div><label for="adj-note">{t('Reason (visible to the child)')}</label><NotePicker id="adj-note" bind:value={note} /></div>
         </div>
         <div class="row" style="margin-top: 0.5rem">
           <button class="primary" disabled={!delta} onclick={() => adjust(1)}>＋ {t('Give')}</button>
@@ -169,10 +171,10 @@
               {/each}
             </div>
             <label for="rv-note">{t('Note for the child')}</label>
-            <textarea id="rv-note" bind:value={newNote} maxlength="500"></textarea>
+            <NotePicker id="rv-note" bind:value={newNote} />
             {#if newDecision !== current.decision}
               <label for="rv-reason">{t('Reason for the correction (optional)')}</label>
-              <input id="rv-reason" bind:value={reason} maxlength="500" />
+              <NotePicker id="rv-reason" bind:value={reason} />
             {/if}
             <div class="row" style="margin-top: 0.5rem">
               <button class="primary" onclick={revise}>{t('Save')}</button>
@@ -200,7 +202,7 @@
           <label for="ad-v">{t('Points (total of this entry)')}</label>
           <input id="ad-v" type="number" step="1" bind:value={adj.value} />
           <label for="ad-n">{t('Reason')}</label>
-          <input id="ad-n" bind:value={adj.note} maxlength="500" />
+          <NotePicker id="ad-n" bind:value={adj.note} />
           <div class="row" style="margin-top: 0.5rem">
             <button class="primary" onclick={() => adjustmentAct('edit')}>{t('Save')}</button>
             {#if confirmVoid}

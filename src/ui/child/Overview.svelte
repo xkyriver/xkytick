@@ -4,15 +4,15 @@
   import { app } from '../../lib/store.svelte'
   import { clock } from '../../lib/clock.svelte'
   import { get } from '../../lib/api'
-  import { t } from '../../lib/i18n/index.svelte'
+  import { i18n, t } from '../../lib/i18n/index.svelte'
+  import { GUARDIANS } from '../../lib/guardians'
   import { dateTime, duration, signed, weekdays } from '../../lib/format'
   import { exchangeToday } from '../../lib/exchange'
   import { localDate } from '../../domain/calendar'
   import type { ChildState, ResultView } from '../../lib/protocol'
   import { go } from '../../lib/router.svelte'
-  import { isFresh, moodAfter } from '../../lib/mood'
-  import { look } from '../../lib/theme.svelte'
-  import Mascot from './theme/Mascot.svelte'
+  import { isFresh } from '../../lib/mood'
+  import Guardian from '../shared/Guardian.svelte'
 
   /** A finished task the parent has yet to check; pressing it shows its card again. */
   let { waiting, onReturn }: { waiting: { icon: string; name: string } | null; onReturn: () => void } = $props()
@@ -35,9 +35,8 @@
   const fresh = $derived(!waiting && isFresh(last, clock.now))
   const lateSeconds = $derived(last ? Math.max(0, Math.round((last.activeMs - last.durationMs) / 1000)) : 0)
 
-  const mood = $derived(waiting ? 'hello' : moodAfter(last, clock.now))
   const says = $derived(
-    waiting ? t('You told the parent') : !fresh || !last ? t('No task right now') : last.decision === 'approve' ? t('Well done!') : last.decision === 'reject' ? t('The next one is a new chance.') : t('All good. Nothing changed.'),
+    waiting ? t('You told the parent') : !fresh || !last ? t('No task right now') : last.decision === 'approve' ? GUARDIANS[c.guardian].text[i18n.lang].cheer : last.decision === 'reject' ? t('The next one is a new chance.') : t('All good. Nothing changed.'),
   )
   const next = $derived(c.ready[0] ?? null)
   const rules = $derived(s.settings.exchange)
@@ -65,9 +64,9 @@
 {/snippet}
 
 <section class="card hello">
-  {#if look.theme === 'plain'}<Mascot {mood} size={64} />{/if}
+  <button class={{ me: true, cheer: fresh && last?.decision === 'approve' }} aria-label={t('My guardian: {name}', { name: c.nickname })} onclick={() => go('/guardian')}><Guardian id={c.guardian} size="3.2rem" /></button>
   <div>
-    <h1>{t('Hi, {name}!', { name: c.nickname })} <span aria-hidden="true">{c.avatar}</span></h1>
+    <h1>{t('Hi, {name}!', { name: c.nickname })}</h1>
     <p class="says">{says}</p>
   </div>
   <p class="balance"><span class="star">★</span> <strong class="num">{c.balance}</strong> <span>{c.balance === 1 ? t('point') : t('points')}</span></p>
@@ -157,11 +156,28 @@
     align-items: center;
   }
   .hello {
-    padding: 0.6rem 1rem;
+    padding: 0.45rem 1rem;
   }
   .hello h1 {
     margin: 0;
     font-size: 1.35rem;
+  }
+  .me {
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    border-radius: 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .me.cheer {
+      animation: hop 0.6s ease-in-out 3;
+    }
+  }
+  @keyframes hop {
+    50% {
+      transform: translateY(-8px) rotate(-3deg);
+    }
   }
   .says {
     color: var(--muted);

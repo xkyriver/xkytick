@@ -27,7 +27,7 @@ const restore = (dump: unknown, now: number) => {
 describe('Exchange · points for time', () => {
   it('by default: 5 minutes a point, on Saturday and Sunday only, in the family zone', () => {
     const f = family()
-    const { childId, C } = f.addChild('Pip', 9)
+    const { childId, C } = f.addChild('zaruk', 9)
     expect(f.childState(C).settings.exchange).toEqual({ enabled: true, minutesPerPoint: 5, days: [6, 7] })
     expect(f.err(C, five(1))).toBe('exchangeDay') // Monday
     f.advanceTo(Date.UTC(2026, 11, 25, 23, 59, 59))
@@ -43,7 +43,7 @@ describe('Exchange · points for time', () => {
 
   it('the day is the family day, not the UTC day', () => {
     const f = family({ start: Date.UTC(2026, 6, 3, 22, 30) }) // Friday 23:30 in Lisbon (summer)
-    const { C } = f.addChild('Pip', 5)
+    const { C } = f.addChild('zaruk', 5)
     expect(f.err(C, five(1))).toBe('exchangeDay')
     f.advance(30 * MIN) // still Friday in UTC, already Saturday in Lisbon
     expect(f.ok(C, five(1)).minutes).toBe(5)
@@ -51,7 +51,7 @@ describe('Exchange · points for time', () => {
 
   it('never goes below zero, and refuses odd amounts', () => {
     const f = family({ start: SATURDAY })
-    const { childId, C } = f.addChild('Pip', 2)
+    const { childId, C } = f.addChild('zaruk', 2)
     for (const points of [0, -1, 1.5, '1', null]) expect(f.err(C, { ...five(1), points } as never)).toBe('valueInvalid')
     expect(f.err(C, five(3))).toBe('notEnoughPoints')
     f.ok(C, five(2))
@@ -63,7 +63,7 @@ describe('Exchange · points for time', () => {
 
   it('a repeated request counts once', () => {
     const f = family({ start: SATURDAY })
-    const { childId, C } = f.addChild('Pip', 9)
+    const { childId, C } = f.addChild('zaruk', 9)
     const a = f.ok(C, five(2), 'same-exchange')
     expect(f.ok(C, five(2), 'same-exchange')).toEqual(a)
     expect(f.e.balance(childId)).toBe(7)
@@ -72,7 +72,7 @@ describe('Exchange · points for time', () => {
 
   it('the parent sets availability, rate and days; the child only accepts the rate on screen', () => {
     const f = family()
-    const { C } = f.addChild('Pip', 9)
+    const { C } = f.addChild('zaruk', 9)
     f.ok(f.P, { type: 'setExchange', enabled: true, minutesPerPoint: 10, days: [3, 1, 1] })
     expect(f.parentState().settings.exchange).toEqual({ enabled: true, minutesPerPoint: 10, days: [1, 3] })
     expect(f.err(C, five(2))).toBe('exchangeChanged')
@@ -88,8 +88,8 @@ describe('Exchange · points for time', () => {
 
   it('each profile does only its part', () => {
     const f = family({ start: SATURDAY })
-    const a = f.addChild('Pip', 9)
-    const b = f.addChild('Lia', 9)
+    const a = f.addChild('zaruk', 9)
+    const b = f.addChild('onduri', 9)
     const { exchangeId } = f.ok(a.C, five(2))
     expect(f.err(f.P, five(1))).toBe('forbidden')
     expect(f.err(a.C, { type: 'voidExchange', childId: a.childId, exchangeId })).toBe('forbidden')
@@ -101,7 +101,7 @@ describe('Exchange · points for time', () => {
 
   it('the parent is told, and can undo it once; the ledger shows both lines', () => {
     const f = family({ start: SATURDAY })
-    const { childId, C } = f.addChild('Pip', 9)
+    const { childId, C } = f.addChild('zaruk', 9)
     const { exchangeId } = f.ok(C, five(3))
     f.flush()
     expect(f.sentKinds(f.P.deviceId)).toEqual(['exchanged'])
@@ -122,7 +122,7 @@ describe('Exchange · points for time', () => {
   it('undoing one of a closed period leaves today’s balance alone', () => {
     const f = family({ start: SATURDAY })
     f.ok(f.P, { type: 'setPolicy', mode: 'daily', base: 4 })
-    const { childId, C } = f.addChild('Pip', 9)
+    const { childId, C } = f.addChild('zaruk', 9)
     const { exchangeId } = f.ok(C, five(3))
     f.advance(DAY)
     f.ok(f.P, { type: 'voidExchange', childId, exchangeId })
@@ -133,7 +133,7 @@ describe('Exchange · points for time', () => {
 
   it('goes into the copy, and a copy that does not add up is refused', () => {
     const f = family({ start: SATURDAY })
-    const { childId, C } = f.addChild('Pip', 9)
+    const { childId, C } = f.addChild('zaruk', 9)
     f.ok(C, five(3))
     const undone = f.ok(C, five(1)).exchangeId
     f.ok(f.P, { type: 'voidExchange', childId, exchangeId: undone })
@@ -152,8 +152,8 @@ describe('Exchange · points for time', () => {
 describe('Upgrade · a family from before exchanges', () => {
   it('keeps every line and gets the default rules; its old copies still restore', () => {
     const f = family()
-    const { childId } = f.addChild('Pip', 5)
-    f.ok(f.P, { type: 'adjust', childId, delta: 2, note: 'help' })
+    const { childId } = f.addChild('zaruk', 5)
+    f.ok(f.P, { type: 'adjust', childId, delta: 2, note: 'helped' })
     const dump = JSON.parse(JSON.stringify(f.e.exportData()))
     delete dump.tables.exchanges
     delete dump.settings.exchange
@@ -161,7 +161,7 @@ describe('Upgrade · a family from before exchanges', () => {
 
     // An installation really at schema 1, with the same rows, opened by this version.
     const db = nodeDb()
-    db.run(MIGRATIONS[0])
+    db.run(MIGRATIONS[0] as string)
     db.run("INSERT INTO meta (k, v) VALUES ('schema', '1')")
     db.run('INSERT INTO meta (k, v) VALUES (?, ?)', 'settings', JSON.stringify(dump.settings))
     for (const [table, rows] of Object.entries(dump.tables as Record<string, Record<string, never>[]>))
@@ -202,12 +202,12 @@ describe('Starter library', () => {
     const f = family()
     f.addChild()
     for (const x of f.parentState().templates) f.ok(f.P, { type: 'archiveTemplate', id: x.id })
-    f.addChild('Lia')
+    f.addChild('onduri')
     expect(names(f)[0]).toEqual([])
     const g = family()
     g.ok(g.P, { type: 'saveTemplate', ...teeth })
     g.addChild()
-    expect(names(g)).toEqual([['Brush teeth'], []])
+    expect(names(g)).toEqual([['Lavar os dentes'], []])
   })
 
   it('a change of language does not offer the same entries again', () => {
@@ -218,37 +218,28 @@ describe('Starter library', () => {
     expect(names(f)[0]).toHaveLength(6)
   })
 
-  it('follows the parent’s language, but not over a name the parent changed', () => {
-    const f = family({ parentLang: 'en-US' })
+  it('each device reads every name and note in its own language, the history included', () => {
+    const f = family({ parentLang: 'en-US', childLang: 'pt-PT' })
     const { C, childId } = f.addChild()
-    const id = (name: string) => f.parentState().templates.find((x) => x.name === name)!
-    const mine = id('Homework')
-    f.ok(f.P, { type: 'saveTemplate', id: mine.id, name: 'Maths', icon: mine.icon, durationMs: mine.durationMs, value: mine.value })
     f.ok(f.P, { type: 'startRoutine', childId, routineId: f.parentState().routines.find((x) => x.name === 'Morning')!.id })
-    f.ok(C, { type: 'setLang', lang: 'pt-PT' })
-    expect(names(f)[0]).toContain('Brush teeth') // a child's choice is for its own screen
+    expect([f.active(childId).name, f.active(childId).run!.name]).toEqual(['Breakfast', 'Morning'])
+    expect([f.childState(C).child!.active!.name, f.childState(C).child!.active!.run!.name]).toEqual(['Pequeno-almoço', 'Manhã'])
+    const t = f.active(childId)
+    f.ok(f.P, { type: 'evaluate', taskId: t.id, version: t.version, decision: 'approve', note: 'good' })
+    const read = (who: typeof C) => {
+      const [line] = f.e.ledger(who, childId, null).rows
+      return [line.label, line.note, f.e.history(who, childId)[0].name, f.e.stats(who, childId, '2026-12-21', '2026-12-21').stats.perTemplate[0].name]
+    }
+    expect(read(f.P)).toEqual(['Breakfast', 'Nice one!', 'Breakfast', 'Breakfast'])
+    expect(read(C)).toEqual(['Pequeno-almoço', 'Boa!', 'Pequeno-almoço', 'Pequeno-almoço'])
     f.ok(f.P, { type: 'setLang', lang: 'pt-PT' })
-    expect(names(f)[0].sort()).toEqual(['Arrumar o quarto', 'Lavar os dentes', 'Ler um livro', 'Maths', 'Pôr a mesa', 'Tomar banho'])
-    expect(names(f)[1].sort()).toEqual(['Depois da escola', 'Hora de dormir', 'Manhã'])
-    expect(f.parentState().routines.find((x) => x.name === 'Manhã')!.steps.map((x) => x.name)).toEqual(['Pequeno-almoço', 'Lavar os dentes', 'Vestir', 'Preparar a mochila'])
-    expect(f.active(childId).name).toBe('Breakfast') // what is already under way keeps its name
-    f.ok(f.P, { type: 'setLang', lang: 'en-US' })
-    expect(names(f)[1].sort()).toEqual(['After school', 'Bedtime', 'Morning'])
-  })
-
-  it('a change of language never leaves two entries with the same name', () => {
-    const f = family({ parentLang: 'en-US' })
-    f.addChild()
-    f.ok(f.P, { type: 'saveTemplate', ...teeth, name: 'Lavar os dentes' })
-    f.ok(f.P, { type: 'saveRoutine', name: 'manhã', steps: [teeth] })
-    f.ok(f.P, { type: 'setLang', lang: 'pt-PT' })
-    expect(names(f)[0].filter((x) => /dentes|teeth/i.test(x)).sort()).toEqual(['Brush teeth', 'Lavar os dentes'])
-    expect(names(f)[1].sort()).toEqual(['Depois da escola', 'Hora de dormir', 'Morning', 'manhã'])
+    expect(read(f.P)).toEqual(read(C))
+    expect(names(f)[1]).toEqual(['Depois da escola', 'Hora de dormir', 'Manhã'])
   })
 
   it('on request adds only what is missing', () => {
     const f = family()
-    f.ok(f.P, { type: 'saveTemplate', name: 'lavar os DENTES', icon: '🦷', durationMs: 2 * MIN, value: 3 })
+    f.ok(f.P, { type: 'saveTemplate', name: 'lavar os DENTES', durationMs: 2 * MIN, value: 3 })
     const { C } = f.addChild()
     expect(f.err(C, { type: 'addStarters' })).toBe('forbidden')
     expect(f.ok(f.P, { type: 'addStarters' }).added).toBe(8)

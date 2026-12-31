@@ -1,7 +1,7 @@
 // Interface language per device: European Portuguese ("tu") or US English.
 // Strings are written in English in the code and looked up in PT by that same
-// text, so a missing translation shows English instead of a key. Names and
-// notes typed by the family are never translated.
+// text, so a missing translation shows English instead of a key. Tasks,
+// notes and guardians carry both languages themselves (catalogue.ts, guardians.ts).
 
 import type { Lang } from '../protocol'
 import { PT } from './pt'

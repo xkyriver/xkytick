@@ -4,7 +4,8 @@
   // buttons that do the same, for who cannot drag or uses a screen reader.
   import { tick } from 'svelte'
   import { app } from '../../lib/store.svelte'
-  import { t } from '../../lib/i18n/index.svelte'
+  import { i18n, t } from '../../lib/i18n/index.svelte'
+  import { SHELF_GROUPS } from '../../lib/catalogue'
   import type { ParentState } from '../../lib/protocol'
   import { arrange, blockSize, dissolve, fromRows, groupOf, intoGroup, moveRow, places, step, toRows, type Row } from '../../lib/shelf'
   import { act, lastRefusal } from './act.svelte'
@@ -35,7 +36,7 @@
     const key = crypto.randomUUID()
     draft.rows.push({ key, kind: 'group', name: '' })
     await tick()
-    list.querySelector<HTMLInputElement>(`[data-row="${key}"] input`)?.focus()
+    list.querySelector<HTMLSelectElement>(`[data-row="${key}"] select`)?.focus()
   }
 
   // ── Dragging ──
@@ -104,7 +105,10 @@
       <div class="line">
         <button class="handle" aria-label={t('Drag {name}', { name: label(r) })} tabindex="-1" onpointerdown={(e) => grab(e, i)} onpointermove={follow} onpointerup={() => drop(true)} onpointercancel={() => drop(false)}>⠿</button>
         {#if r.kind === 'group'}
-          <input aria-label={t('Group name')} placeholder={t('Group name')} bind:value={r.name} maxlength="40" />
+          <select aria-label={t('Group name')} bind:value={() => SHELF_GROUPS.id(r.name) ?? '', (id) => (r.name = SHELF_GROUPS.name(id, i18n.lang))}>
+            <option value="" disabled>{t('Group name')}</option>
+            {#each SHELF_GROUPS.ids as x (x)}<option value={x}>{SHELF_GROUPS.name(x, i18n.lang)}</option>{/each}
+          </select>
           <button class="more" aria-expanded={selected === r.key} aria-label={t('Options for {name}', { name: label(r) })} onclick={() => (selected = selected === r.key ? null : r.key)}>⋯</button>
         {:else}
           <button class="name" aria-expanded={selected === r.key} onclick={() => (selected = selected === r.key ? null : r.key)}>{label(r)}</button>
@@ -204,7 +208,7 @@
     padding: 0.4rem 0;
     overflow-wrap: anywhere;
   }
-  .group input {
+  .group select {
     flex: 1;
     min-width: 0;
     font-weight: 700;

@@ -1,3 +1,4 @@
+import { GUARDIAN_IDS } from '../lib/guardians'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Directory, PAIR_TRIES, PAIR_WINDOW_MS, SIGNUPS_PER_DAY } from './directory'
 import { nodeDb } from './sqlite-node'
@@ -102,8 +103,8 @@ describe('limits of one family', () => {
 
   it('profiles in use at a time are limited', () => {
     const f = family()
-    for (let i = 0; i < LIMITS.children; i++) f.ok(f.P, { type: 'createChild', nickname: `Kid ${i}`, avatar: '🦊', opening: 0 })
-    expect(f.err(f.P, { type: 'createChild', nickname: 'One more', avatar: '🦊', opening: 0 })).toBe('tooMany')
+    for (let i = 0; i < LIMITS.children; i++) f.ok(f.P, { type: 'createChild', guardian: GUARDIAN_IDS[i], opening: 0 })
+    expect(f.err(f.P, { type: 'createChild', guardian: 'zaruk', opening: 0 })).toBe('guardianTaken')
   })
 })
 

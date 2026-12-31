@@ -36,10 +36,13 @@ import type {
   TaskDetail,
   TaskView,
 } from '../lib/protocol'
-import { missingStarters, starterName } from '../lib/starters'
+import { NOTES, ROUTINES, SHELF_GROUPS, TASKS, taskIcon } from '../lib/catalogue'
+import { GUARDIANS, isGuardian, type GuardianId } from '../lib/guardians'
+import { missingStarters } from '../lib/starters'
 import { DomainError, one, type Db, type SqlValue } from './db'
 import { EMPTY_SHELF } from '../lib/shelf'
 import { migrate } from './schema'
+import { convertTexts, deviceKind } from './texts'
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
@@ -51,7 +54,8 @@ const NOACK_MAX_MS = 30_000
 /** A tap received within this window of the tap itself counts as confirmed. */
 export const CONFIRM_WINDOW_MS = 5_000
 /** What one family may keep in use at a time; far above what a home needs. */
-export const LIMITS = { children: 12, templates: 300, routines: 100, schedules: 200 }
+/** One child for each guardian. */
+export const LIMITS = { children: 8, templates: 300, routines: 100, schedules: 200 }
 /** For a family that registered by itself: actions in a day, and rows of a restored copy. */
 export const HOSTED_DAILY = 600
 export const HOSTED_IMPORT_ROWS = 20_000
@@ -83,6 +87,8 @@ const TTL: Record<PushKind, number> = {
   test: 300,
 }
 const URGENT: PushKind[] = ['start', 'warn120', 'warn30', 'timeUpChild', 'restarted', 'returned', 'declared']
+
+const MODES: ResetMode[] = ['permanent', 'manual', 'daily', 'weekly', 'monthly']
 
 const DEFAULT_SETTINGS: Settings = {
   zone: 'Europe/Lisbon',
@@ -254,17 +260,18 @@ interface RoutinePayload {
 
 // ── Validation helpers ──────────────────────────────────────────────────────
 
-function text(v: unknown, max: number, code = 'badRequest'): string {
-  if (typeof v !== 'string') throw new DomainError(code)
-  const s = v.trim()
-  if (!s || [...s].length > max) throw new DomainError(code)
-  return s
+/** Names are chosen from a list, by id or in either language; the id is what is kept. */
+function listed(list: typeof TASKS, v: unknown): string {
+  const id = list.id(v)
+  if (!id) throw new DomainError('nameInvalid')
+  return id
 }
 
 function noteText(v: unknown): string {
-  if (v === undefined || v === null) return ''
-  if (typeof v !== 'string' || [...v].length > 500) throw new DomainError('noteInvalid')
-  return v.trim()
+  if (v === undefined || v === null || v === '') return ''
+  const id = NOTES.id(v)
+  if (!id) throw new DomainError('noteInvalid')
+  return id
 }
 
 function int(v: unknown, min: number, max: number, code: string): number {
@@ -276,11 +283,40 @@ export function checkStep(p: unknown): StepParams {
   if (!p || typeof p !== 'object') throw new DomainError('badRequest')
   const s = p as Partial<StepParams>
   return {
-    name: text(s.name, 60, 'nameInvalid'),
-    icon: s.icon === undefined || s.icon === '' ? '⭐' : text(s.icon, 8, 'iconInvalid'),
+    name: listed(TASKS, s.name),
     durationMs: int(s.durationMs, 10_000, 24 * 3600_000, 'durationInvalid'),
     value: int(s.value, 1, 1000, 'valueInvalid'),
     templateId: typeof s.templateId === 'string' ? s.templateId : null,
+  }
+}
+
+/** Columns `convertTexts` rewrites in a restored copy. */
+const READ_TEXTS = new Set(['nickname', 'avatar', 'name', 'icon', 'label', 'note', 'reason', 'steps', 'payload', 'params'])
+
+/** The settings of a restored copy: only the known fields, each one valid or as in a new family. */
+function cleanSettings(v: unknown): Settings {
+  const s = (v && typeof v === 'object' ? v : {}) as Partial<Settings>
+  const d = DEFAULT_SETTINGS
+  const num = (x: unknown, min: number, max: number, or: number) => (typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max ? x : or)
+  const flag = (x: unknown, or: boolean) => (typeof x === 'boolean' ? x : or)
+  const refs = (x: unknown) => (Array.isArray(x) ? x.filter((r) => typeof r === 'string' && /^(task|routine):[\w-]{1,40}$/.test(r)) : [])
+  const groups = Array.isArray(s.shelf?.groups) ? s.shelf.groups.filter((g) => typeof g?.id === 'string' && /^[\w-]{1,40}$/.test(g.id)) : []
+  return {
+    zone: typeof s.zone === 'string' && isValidZone(s.zone) ? s.zone : d.zone,
+    warn120: flag(s.warn120, d.warn120),
+    warn30: flag(s.warn30, d.warn30),
+    policy: {
+      mode: MODES.includes(s.policy?.mode as ResetMode) ? s.policy!.mode : d.policy.mode,
+      base: num(s.policy?.base, -100_000, 100_000, d.policy.base),
+      weekStart: num(s.policy?.weekStart, 1, 7, d.policy.weekStart),
+    },
+    exchange: {
+      enabled: flag(s.exchange?.enabled, d.exchange.enabled),
+      minutesPerPoint: num(s.exchange?.minutesPerPoint, 1, 240, d.exchange.minutesPerPoint),
+      days: Array.isArray(s.exchange?.days) ? s.exchange.days.filter((x) => num(x, 1, 7, 0) > 0) : d.exchange.days,
+    },
+    // Group names go through `convertTexts` with the rest.
+    shelf: { rev: num(s.shelf?.rev, 0, Number.MAX_SAFE_INTEGER, 0), loose: refs(s.shelf?.loose), groups: groups.slice(0, 50).map((g) => ({ id: g.id, name: g.name, items: refs(g.items) })) },
   }
 }
 
@@ -451,7 +487,7 @@ export class Engine {
       this.db.run(
         "INSERT INTO devices (id, role, label, lang, created_at, confirmed_at, last_seen_at) VALUES (?, 'parent', ?, ?, ?, ?, ?)",
         id,
-        label.slice(0, 60) || 'Browser',
+        deviceKind(label),
         lang,
         this.now(),
         this.now(),
@@ -488,14 +524,14 @@ export class Engine {
         "INSERT INTO devices (id, role, child_id, label, lang, created_at, last_seen_at, invite_id) VALUES (?, 'child', ?, ?, ?, ?, ?, ?)",
         id,
         inv.child_id,
-        label.slice(0, 60) || 'Device',
+        deviceKind(label),
         lang,
         now,
         now,
         inv.id,
       )
       this.db.run('UPDATE invites SET consumed_at = ?, device_id = ? WHERE id = ? AND consumed_at IS NULL', now, id, inv.id)
-      this.notice('devicePending', id, inv.child_id, null, { label: label.slice(0, 60) })
+      this.notice('devicePending', id, inv.child_id, null, { label: deviceKind(label) })
       this.bump()
       return { deviceId: id }
     })
@@ -555,7 +591,6 @@ export class Engine {
       case 'setLang':
         if (cmd.lang !== 'pt-PT' && cmd.lang !== 'en-US') throw new DomainError('badRequest')
         this.db.run('UPDATE devices SET lang = ? WHERE id = ?', cmd.lang, actor.deviceId)
-        if (actor.role === 'parent') this.translateStarters(cmd.lang)
         return null
       case 'testPush': {
         const n = this.pushToDevice(actor.deviceId, 'test', `test:${actor.deviceId}:${this.now()}`, {})
@@ -573,10 +608,10 @@ export class Engine {
     }
     switch (cmd.type) {
       case 'createChild':
-        return this.createChild(actor, cmd)
+        return this.createChild(cmd)
       case 'updateChild': {
-        this.child(cmd.childId)
-        this.db.run('UPDATE children SET nickname = ?, avatar = ? WHERE id = ?', text(cmd.nickname, 30, 'nameInvalid'), text(cmd.avatar, 8, 'iconInvalid'), cmd.childId)
+        const c = this.child(cmd.childId)
+        this.db.run('UPDATE children SET nickname = ? WHERE id = ?', this.freeGuardian(cmd.guardian, c.id), c.id)
         return null
       }
       case 'setSettings':
@@ -588,7 +623,7 @@ export class Engine {
       case 'voidExchange':
         return this.voidExchange(cmd)
       case 'addStarters':
-        return this.addStarters(actor)
+        return this.addStarters()
       case 'setShelf':
         return this.setShelf(cmd)
       case 'resetNow':
@@ -706,23 +741,29 @@ export class Engine {
 
   // ── Children, settings, periods ───────────────────────────────────────────
 
-  private child(id: string): { id: string; nickname: string; avatar: string } {
-    const c = one<{ id: string; nickname: string; avatar: string }>(this.db, 'SELECT id, nickname, avatar FROM children WHERE id = ? AND archived_at IS NULL', String(id))
+  private child(id: string): { id: string } {
+    const c = one<{ id: string }>(this.db, 'SELECT id FROM children WHERE id = ? AND archived_at IS NULL', String(id))
     if (!c) throw new DomainError('notFound')
     return c
   }
 
-  private createChild(actor: Actor, cmd: Extract<Command, { type: 'createChild' }>): Record<string, unknown> {
-    const nickname = text(cmd.nickname, 30, 'nameInvalid')
-    const avatar = text(cmd.avatar || '🙂', 8, 'iconInvalid')
+  /** The guardian a child goes by; two children of a family never share one. */
+  private freeGuardian(v: unknown, childId: string | null): GuardianId {
+    if (!isGuardian(v)) throw new DomainError('nameInvalid')
+    if (one(this.db, 'SELECT id FROM children WHERE nickname = ? AND archived_at IS NULL AND id IS NOT ?', v, childId)) throw new DomainError('guardianTaken')
+    return v
+  }
+
+  private createChild(cmd: Extract<Command, { type: 'createChild' }>): Record<string, unknown> {
+    const guardian = this.freeGuardian(cmd.guardian, null)
     const opening = int(cmd.opening ?? 0, -100_000, 100_000, 'valueInvalid')
     this.room('children', 'archived_at IS NULL')
     // A new family starts with something to use; one that already made its own library does not.
     const count = (table: string) => one<{ n: number }>(this.db, `SELECT COUNT(*) AS n FROM ${table}`)!.n
-    if (count('children') + count('templates') + count('routines') === 0) this.addStarters(actor)
+    if (count('children') + count('templates') + count('routines') === 0) this.addStarters()
     const id = this.newId()
     const now = this.now()
-    this.db.run('INSERT INTO children (id, nickname, avatar, created_at) VALUES (?, ?, ?, ?)', id, nickname, avatar, now)
+    this.db.run('INSERT INTO children (id, nickname, avatar, created_at) VALUES (?, ?, ?, ?)', id, guardian, '', now)
     this.openPeriod(id, now)
     const adj = this.newId()
     this.db.run("INSERT INTO adjustments (id, child_id, kind, delta, revision, author, at) VALUES (?, ?, 'opening', ?, 1, 'parent', ?)", adj, id, opening, now)
@@ -745,8 +786,7 @@ export class Engine {
   }
 
   private setPolicy(cmd: Extract<Command, { type: 'setPolicy' }>): null {
-    const modes: ResetMode[] = ['permanent', 'manual', 'daily', 'weekly', 'monthly']
-    if (!modes.includes(cmd.mode)) throw new DomainError('badRequest')
+    if (!MODES.includes(cmd.mode)) throw new DomainError('badRequest')
     const policy: Policy = {
       mode: cmd.mode,
       base: int(cmd.base, -100_000, 100_000, 'valueInvalid'),
@@ -975,42 +1015,13 @@ export class Engine {
 
   // ── Library ───────────────────────────────────────────────────────────────
 
-  /** Adds the ready-made tasks and routines the library does not have, in the parent's language. */
-  private addStarters(actor: Actor): Record<string, unknown> {
+  /** Adds the ready-made tasks and routines the library does not have. */
+  private addStarters(): Record<string, unknown> {
     const names = (table: string) => this.db.all<{ name: string }>(`SELECT name FROM ${table} WHERE archived_at IS NULL`)
-    const add = missingStarters(this.device(actor.deviceId)?.lang ?? 'pt-PT', { templates: names('templates'), routines: names('routines') })
-    for (const x of add.tasks) this.saveTemplate({ type: 'saveTemplate', name: x.name, icon: x.icon, durationMs: x.durationMs, value: x.value })
+    const add = missingStarters({ templates: names('templates'), routines: names('routines') })
+    for (const x of add.tasks) this.saveTemplate({ type: 'saveTemplate', name: x.name, durationMs: x.durationMs, value: x.value })
     for (const r of add.routines) this.saveRoutine({ type: 'saveRoutine', ...r })
     return { added: add.tasks.length + add.routines.length }
-  }
-
-  /**
-   * The ready-made names follow the parent's language, in the library only:
-   * tasks already started, scheduled or in the history keep theirs. One whose
-   * new name the library already has keeps its own, so no two look the same.
-   */
-  private translateStarters(lang: Lang): void {
-    const now = this.now()
-    const renamer = (all: { name: string }[]) => {
-      const taken = new Set(all.map((x) => x.name.trim().toLowerCase()))
-      return (name: string) => {
-        const next = starterName(name, lang)
-        return taken.has(next.toLowerCase()) ? name : next
-      }
-    }
-    const templates = this.db.all<{ id: string; name: string }>('SELECT id, name FROM templates WHERE archived_at IS NULL')
-    const taskName = renamer(templates)
-    for (const x of templates) {
-      const name = taskName(x.name)
-      if (name !== x.name) this.db.run('UPDATE templates SET name = ?, version = version + 1, updated_at = ? WHERE id = ?', name, now, x.id)
-    }
-    const routines = this.db.all<{ id: string; name: string; steps: string }>('SELECT id, name, steps FROM routines WHERE archived_at IS NULL')
-    const routineName = renamer(routines)
-    for (const x of routines) {
-      const name = routineName(x.name)
-      const steps = JSON.stringify((JSON.parse(x.steps) as StepParams[]).map((p) => ({ ...p, name: starterName(p.name, lang) })))
-      if (name !== x.name || steps !== x.steps) this.db.run('UPDATE routines SET name = ?, steps = ?, version = version + 1, updated_at = ? WHERE id = ?', name, steps, now, x.id)
-    }
   }
 
   /** Order and groups of the library. Names of entries that do not exist, or come twice, are dropped. */
@@ -1027,7 +1038,7 @@ export class Engine {
     const loose = take(cmd.loose)
     const groups = cmd.groups.map((g) => {
       if (typeof g?.id !== 'string' || !/^[\w-]{1,40}$/.test(g.id)) throw new DomainError('badRequest')
-      return { id: g.id, name: text(g.name, 40, 'nameInvalid'), items: take(g.items) }
+      return { id: g.id, name: listed(SHELF_GROUPS, g.name), items: take(g.items) }
     })
     if (new Set(groups.map((g) => g.id)).size !== groups.length) throw new DomainError('badRequest')
     s.shelf = { rev: s.shelf.rev + 1, loose, groups }
@@ -1041,16 +1052,15 @@ export class Engine {
     if (cmd.id) {
       const t = one(this.db, 'SELECT id FROM templates WHERE id = ? AND archived_at IS NULL', String(cmd.id))
       if (!t) throw new DomainError('notFound')
-      this.db.run('UPDATE templates SET name = ?, icon = ?, duration_ms = ?, value = ?, version = version + 1, updated_at = ? WHERE id = ?', p.name, p.icon, p.durationMs, p.value, now, cmd.id)
+      this.db.run('UPDATE templates SET name = ?, duration_ms = ?, value = ?, version = version + 1, updated_at = ? WHERE id = ?', p.name, p.durationMs, p.value, now, cmd.id)
       return { templateId: cmd.id }
     }
     this.room('templates', 'archived_at IS NULL')
     const id = this.newId()
     this.db.run(
-      'INSERT INTO templates (id, name, icon, duration_ms, value, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
+      "INSERT INTO templates (id, name, icon, duration_ms, value, version, created_at, updated_at) VALUES (?, ?, '', ?, ?, 1, ?, ?)",
       id,
       p.name,
-      p.icon,
       p.durationMs,
       p.value,
       now,
@@ -1060,7 +1070,7 @@ export class Engine {
   }
 
   private saveRoutine(cmd: Extract<Command, { type: 'saveRoutine' }>): Record<string, unknown> {
-    const name = text(cmd.name, 60, 'nameInvalid')
+    const name = listed(ROUTINES, cmd.name)
     if (!Array.isArray(cmd.steps) || cmd.steps.length < 1 || cmd.steps.length > 20) throw new DomainError('stepsInvalid')
     const steps = cmd.steps.map(checkStep)
     const now = this.now()
@@ -1104,7 +1114,7 @@ export class Engine {
     const id = this.newId()
     this.db.run(
       `INSERT INTO tasks (id, child_id, origin, template_id, schedule_id, run_id, step_index, name, icon, initial_duration_ms, duration_ms, value, state, version, attempt, gen, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', 1, 1, 0, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, 'ready', 1, 1, 0, ?)`,
       id,
       childId,
       extra.origin,
@@ -1113,7 +1123,6 @@ export class Engine {
       extra.runId ?? null,
       extra.stepIndex ?? null,
       p.name,
-      p.icon,
       p.durationMs,
       p.durationMs,
       p.value,
@@ -1312,7 +1321,8 @@ export class Engine {
    * A tap for an older attempt never touches the current one.
    */
   private declare(actor: Actor, cmd: Extract<Command, { type: 'declare' }>): Record<string, unknown> {
-    const id = text(cmd.declarationId, 80, 'badRequest')
+    const id = cmd.declarationId
+    if (typeof id !== 'string' || !/^[\w-]{1,80}$/.test(id)) throw new DomainError('badRequest')
     const prior = one<{ status: string; task_id: string }>(this.db, 'SELECT status, task_id FROM declarations WHERE id = ?', id)
     if (prior) return { status: prior.status, taskId: prior.task_id }
     const t = this.task(cmd.taskId)
@@ -2091,8 +2101,13 @@ export class Engine {
   }
 
   // ── Reads ─────────────────────────────────────────────────────────────────
+  // The database keeps ids of the catalogue; each device reads them in its language.
 
-  private taskView(t: TaskRow): TaskView {
+  private langOf(actor: Actor): Lang {
+    return this.device(actor.deviceId)?.lang ?? 'pt-PT'
+  }
+
+  private taskView(t: TaskRow, lang: Lang): TaskView {
     const sent = one<{ t: number | null }>(
       this.db,
       "SELECT MIN(sent_at) AS t FROM deliveries WHERE task_id = ? AND attempt = ? AND kind IN ('start', 'restarted') AND status = 'sent'",
@@ -2104,14 +2119,14 @@ export class Engine {
       const r = one<{ id: string; name: string; steps: string }>(this.db, 'SELECT id, name, steps FROM runs WHERE id = ?', t.run_id)
       if (r) {
         const steps = JSON.parse(r.steps) as StepParams[]
-        run = { id: r.id, name: r.name, step: (t.step_index ?? 0) + 1, steps: steps.length, icons: steps.map((x) => x.icon) }
+        run = { id: r.id, name: ROUTINES.name(r.name, lang), step: (t.step_index ?? 0) + 1, steps: steps.length, icons: steps.map((x) => taskIcon(x.name)) }
       }
     }
     return {
       id: t.id,
       childId: t.child_id,
-      name: t.name,
-      icon: t.icon,
+      name: TASKS.name(t.name, lang),
+      icon: taskIcon(t.name),
       state: t.state,
       version: t.version,
       attempt: t.attempt,
@@ -2135,14 +2150,14 @@ export class Engine {
     }
   }
 
-  private resultView(t: TaskRow, e: EvalRow): ResultView {
+  private resultView(t: TaskRow, e: EvalRow, lang: Lang): ResultView {
     return {
       taskId: t.id,
-      name: t.name,
-      icon: t.icon,
+      name: TASKS.name(t.name, lang),
+      icon: taskIcon(t.name),
       decision: e.decision,
       points: e.points,
-      note: e.note,
+      note: NOTES.name(e.note, lang),
       activeMs: e.active_ms,
       durationMs: e.duration_ms,
       value: e.value,
@@ -2152,14 +2167,14 @@ export class Engine {
     }
   }
 
-  private scheduleView(s: ScheduleRow): ScheduleView {
+  private scheduleView(s: ScheduleRow, lang: Lang): ScheduleView {
     const p = JSON.parse(s.payload) as StepParams | RoutinePayload
     const first = 'steps' in p ? p.steps[0] : p
     return {
       id: s.id,
       childId: s.child_id,
       kind: s.kind,
-      name: p.name,
+      name: ('steps' in p ? ROUTINES : TASKS).name(p.name, lang),
       localDate: s.local_date,
       localTime: s.local_time,
       zone: s.zone,
@@ -2171,7 +2186,7 @@ export class Engine {
     }
   }
 
-  private childSummary(c: { id: string; nickname: string; avatar: string }): ChildSummary {
+  private childSummary(c: { id: string; nickname: string }, lang: Lang): ChildSummary {
     const active = one<TaskRow>(this.db, `SELECT * FROM tasks WHERE child_id = ? AND state IN ${OPEN}`, c.id)
     const ready = this.db.all<TaskRow>("SELECT * FROM tasks WHERE child_id = ? AND state = 'ready' ORDER BY created_at", c.id)
     const last = one<TaskRow>(
@@ -2180,12 +2195,12 @@ export class Engine {
       c.id,
     )
     let lastResult: ResultView | null = null
-    if (last && last.state === 'evaluated') lastResult = this.resultView(last, this.currentEval(last.id))
+    if (last && last.state === 'evaluated') lastResult = this.resultView(last, this.currentEval(last.id), lang)
     else if (last && last.state === 'cancelled')
       lastResult = {
         taskId: last.id,
-        name: last.name,
-        icon: last.icon,
+        name: TASKS.name(last.name, lang),
+        icon: taskIcon(last.name),
         decision: 'void',
         points: 0,
         note: '',
@@ -2197,15 +2212,17 @@ export class Engine {
         revision: 0,
       }
     const next = one<ScheduleRow>(this.db, "SELECT * FROM schedules WHERE child_id = ? AND state = 'pending' ORDER BY due_at LIMIT 1", c.id)
+    const guardian = c.nickname as GuardianId
     return {
       id: c.id,
-      nickname: c.nickname,
-      avatar: c.avatar,
+      guardian,
+      nickname: GUARDIANS[guardian].name,
+      avatar: GUARDIANS[guardian].sign,
       balance: this.balance(c.id),
-      active: active ? this.taskView(active) : null,
-      ready: ready.map((t) => this.taskView(t)),
+      active: active ? this.taskView(active, lang) : null,
+      ready: ready.map((t) => this.taskView(t, lang)),
       lastResult,
-      nextSchedule: next ? this.scheduleView(next) : null,
+      nextSchedule: next ? this.scheduleView(next, lang) : null,
       exchanges: this.db.all<{ id: string; points: number; minutes: number; at: number }>(
         'SELECT id, points, minutes, at FROM exchanges WHERE child_id = ? AND voided_at IS NULL AND at > ? ORDER BY at',
         c.id,
@@ -2240,26 +2257,36 @@ export class Engine {
   }
 
   private parentState(actor: Actor): ParentState {
-    const children = this.db.all<{ id: string; nickname: string; avatar: string }>('SELECT id, nickname, avatar FROM children WHERE archived_at IS NULL ORDER BY created_at')
+    const children = this.db.all<{ id: string; nickname: string }>('SELECT id, nickname FROM children WHERE archived_at IS NULL ORDER BY created_at')
     const now = this.now()
+    const lang = this.langOf(actor)
+    const settings = this.settings()
+    const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, lang, { numeric: true })
     return {
       role: 'parent',
       version: this.version(),
       serverNow: now,
       deviceId: actor.deviceId,
-      settings: this.settings(),
-      children: children.map((c) => this.childSummary(c)),
+      settings: { ...settings, shelf: { ...settings.shelf, groups: settings.shelf.groups.map((g) => ({ ...g, name: SHELF_GROUPS.name(g.name, lang) })) } },
+      children: children.map((c) => this.childSummary(c, lang)),
       schedules: this.db
         .all<ScheduleRow>("SELECT * FROM schedules WHERE state IN ('pending', 'conflict', 'missed') ORDER BY due_at LIMIT 100")
-        .map((s) => this.scheduleView(s)),
+        .map((s) => this.scheduleView(s, lang)),
       templates: this.db
-        .all<{ id: string; name: string; icon: string; duration_ms: number; value: number; version: number }>(
-          'SELECT * FROM templates WHERE archived_at IS NULL ORDER BY name',
+        .all<{ id: string; name: string; duration_ms: number; value: number; version: number }>(
+          'SELECT * FROM templates WHERE archived_at IS NULL ORDER BY created_at, id',
         )
-        .map((t) => ({ id: t.id, name: t.name, icon: t.icon, durationMs: t.duration_ms, value: t.value, version: t.version })),
+        .map((t) => ({ id: t.id, name: TASKS.name(t.name, lang), icon: taskIcon(t.name), durationMs: t.duration_ms, value: t.value, version: t.version }))
+        .sort(byName),
       routines: this.db
-        .all<{ id: string; name: string; steps: string; version: number }>('SELECT * FROM routines WHERE archived_at IS NULL ORDER BY name')
-        .map((r): RoutineView => ({ id: r.id, name: r.name, steps: JSON.parse(r.steps) as StepParams[], version: r.version })),
+        .all<{ id: string; name: string; steps: string; version: number }>('SELECT * FROM routines WHERE archived_at IS NULL ORDER BY created_at, id')
+        .map((r): RoutineView => ({
+          id: r.id,
+          name: ROUTINES.name(r.name, lang),
+          steps: (JSON.parse(r.steps) as StepParams[]).map((x) => ({ ...x, name: TASKS.name(x.name, lang), icon: taskIcon(x.name) })),
+          version: r.version,
+        }))
+        .sort(byName),
       devices: this.db.all<DeviceRow>('SELECT * FROM devices WHERE revoked_at IS NULL ORDER BY created_at').map((d) => this.deviceView(d, actor.deviceId)),
       notices: this.db
         .all<{ id: string; kind: string; child_id: string | null; task_id: string | null; params: string; at: number }>(
@@ -2279,7 +2306,7 @@ export class Engine {
     const d = this.device(actor.deviceId)!
     const s = this.settings()
     const pending = d.confirmed_at === null
-    const c = pending ? null : one<{ id: string; nickname: string; avatar: string }>(this.db, 'SELECT id, nickname, avatar FROM children WHERE id = ?', actor.childId)
+    const c = pending ? null : one<{ id: string; nickname: string }>(this.db, 'SELECT id, nickname FROM children WHERE id = ?', actor.childId)
     return {
       role: 'child',
       version: this.version(),
@@ -2287,7 +2314,7 @@ export class Engine {
       deviceId: d.id,
       pending,
       settings: { zone: s.zone, warn120: s.warn120, warn30: s.warn30, exchange: s.exchange },
-      child: c ? this.childSummary(c) : null,
+      child: c ? this.childSummary(c, d.lang) : null,
       device: this.deviceView(d, d.id),
     }
   }
@@ -2300,6 +2327,7 @@ export class Engine {
   ledger(actor: Actor, childId: string, before: number | null, limit = 50): LedgerPage {
     const id = this.visibleChild(actor, childId)
     const n = Math.min(Math.max(limit, 1), 200)
+    const lang = this.langOf(actor)
     const rows = this.db.all<{
       seq: number
       at: number
@@ -2330,11 +2358,11 @@ export class Engine {
         at: r.at,
         kind: r.kind === 'manual' && r.origin.startsWith('exchange:') ? 'exchange' : r.kind,
         origin: r.origin,
-        label: r.label,
+        label: /^(close:)?task:/.test(r.origin) ? TASKS.name(r.label, lang) : r.label,
         delta: r.delta,
         balanceAfter: r.balance_after,
         // The entry's current note (notes can be edited later); a deletion line has none.
-        note: r.kind === 'void' ? '' : (current.get(r.origin.replace(/^close:/, ''))?.note ?? r.note),
+        note: r.kind === 'void' ? '' : NOTES.name(current.get(r.origin.replace(/^close:/, ''))?.note ?? r.note, lang),
         voided: voided.has(r.origin) || voided.has(r.origin.replace(/^close:/, '')),
         periodId: r.period_id,
         currentValue: current.get(r.origin)?.value ?? null,
@@ -2348,8 +2376,9 @@ export class Engine {
   taskDetail(actor: Actor, taskId: string): TaskDetail {
     const t = this.task(taskId)
     this.visibleChild(actor, t.child_id)
+    const lang = this.langOf(actor)
     return {
-      task: this.taskView(t),
+      task: this.taskView(t, lang),
       segments: this.db
         .all<{ attempt: number; start_at: number; end_at: number | null; end_cause: string | null }>(
           'SELECT * FROM segments WHERE task_id = ? ORDER BY attempt, start_at',
@@ -2373,7 +2402,7 @@ export class Engine {
         })),
       evaluations: this.db
         .all<EvalRow>('SELECT * FROM evaluations WHERE task_id = ? ORDER BY revision', t.id)
-        .map((e) => ({ ...this.resultView(t, e), proposal: e.proposal, timeBasis: e.time_basis, reason: e.reason })),
+        .map((e) => ({ ...this.resultView(t, e, lang), proposal: e.proposal, timeBasis: e.time_basis, reason: e.reason && NOTES.name(e.reason, lang) })),
       deleted: t.deleted_at !== null,
     }
   }
@@ -2386,13 +2415,14 @@ export class Engine {
       id,
       Math.min(Math.max(limit, 1), 200),
     )
+    const lang = this.langOf(actor)
     return rows.map((t) =>
       t.state === 'evaluated'
-        ? this.resultView(t, this.currentEval(t.id))
+        ? this.resultView(t, this.currentEval(t.id), lang)
         : {
             taskId: t.id,
-            name: t.name,
-            icon: t.icon,
+            name: TASKS.name(t.name, lang),
+            icon: taskIcon(t.name),
             decision: 'void' as const,
             points: 0,
             note: '',
@@ -2416,10 +2446,11 @@ export class Engine {
        WHERE t.child_id = ? AND t.state = 'evaluated' AND t.deleted_at IS NULL AND e.decision <> 'void'`,
       id,
     )
+    const lang = this.langOf(actor)
     const results: ResultRow[] = rows.map((r) => ({
       taskId: r.id,
       key: r.template_id ?? `name:${r.name}`,
-      name: r.name,
+      name: TASKS.name(r.name, lang),
       completedAt: r.completed_at,
       activeMs: r.active_ms,
       durationMs: r.duration_ms,
@@ -2587,7 +2618,7 @@ export class Engine {
     this.db.tx(() => {
       const existing = one<{ n: number }>(this.db, 'SELECT COUNT(*) AS n FROM children')!.n
       if (existing > 0) throw new DomainError('notEmpty')
-      this.setMeta('settings', JSON.stringify(data.settings))
+      this.setMeta('settings', JSON.stringify(cleanSettings(data.settings)))
       try {
         for (const t of Engine.EXPORT_TABLES) {
           // An export always carries every table, even empty: a missing one means a damaged copy.
@@ -2597,9 +2628,12 @@ export class Engine {
           for (const row of rows) {
             const cols = Object.keys(row)
             if (!cols.length || !cols.every((c) => /^[a-z_]+$/.test(c))) throw new DomainError('importInvalid')
+            // Texts people read are converted below; everything else is an id, a code or a date.
+            if (cols.some((c) => typeof row[c] === 'string' && !READ_TEXTS.has(c) && !/^[\w:./+\-[\]",]{0,400}$/.test(row[c] as string))) throw new DomainError('importInvalid')
             this.db.run(`INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`, ...cols.map((c) => row[c]))
           }
         }
+        convertTexts(this.db)
       } catch (e) {
         if (e instanceof DomainError) throw e
         throw new DomainError('importInvalid') // unknown column, broken reference, wrong type

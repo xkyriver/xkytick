@@ -40,9 +40,9 @@ describe('Shelf · organising', () => {
 
 const setup = () => {
   const f = family()
-  const add = (name: string) => `task:${f.ok(f.P, { type: 'saveTemplate', name, icon: '⭐', durationMs: 60_000, value: 1 }).templateId}`
-  const [a, b, c] = ['Alfa', 'Beta', 'Gama'].map(add)
-  const r = `routine:${f.ok(f.P, { type: 'saveRoutine', name: 'Rotina', steps: [{ name: 'x', icon: '⭐', durationMs: 60_000, value: 1 }] }).routineId}`
+  const add = (name: string) => `task:${f.ok(f.P, { type: 'saveTemplate', name, durationMs: 60_000, value: 1 }).templateId}`
+  const [a, b, c] = ['Missão 1', 'Missão 2', 'Missão 3'].map(add)
+  const r = `routine:${f.ok(f.P, { type: 'saveRoutine', name: 'Rotina 1', steps: [{ name: 'teeth', durationMs: 60_000, value: 1 }] }).routineId}`
   const state = () => f.e.state(f.P) as ParentState
   const seen = () => {
     const { loose, groups } = arrange(state().settings.shelf, state())
@@ -61,11 +61,11 @@ describe('Shelf · kept by the server', () => {
   })
   it('a new entry is loose, a removed one disappears, and editing keeps the place', () => {
     const { f, a, b, c, r, add, seen, save } = setup()
-    f.ok(f.P, save([a], [{ id: 'g1', name: 'G', items: [b, c, r] }]))
-    const d = add('Delta')
+    f.ok(f.P, save([a], [{ id: 'g1', name: 'Casa', items: [b, c, r] }]))
+    const d = add('Missão 4')
     f.ok(f.P, { type: 'archiveTemplate', id: c.slice(5) })
-    f.ok(f.P, { type: 'saveTemplate', id: b.slice(5), name: 'Zeta', icon: '⭐', durationMs: 60_000, value: 1 })
-    expect(seen()).toEqual([[a, d], ['G', b, r]])
+    f.ok(f.P, { type: 'saveTemplate', id: b.slice(5), name: 'Mission 9', durationMs: 60_000, value: 1 })
+    expect(seen()).toEqual([[a, d], ['Casa', b, r]])
   })
   it('refuses a second device that did not see the last change', () => {
     const { f, a, b, seen, save } = setup()
@@ -78,24 +78,24 @@ describe('Shelf · kept by the server', () => {
   it('refuses odd input, drops repeated and unknown entries, and is the parent’s only', () => {
     const { f, a, b, state, save } = setup()
     expect(f.err(f.P, save([], [{ id: 'g1', name: ' ', items: [] }]))).toBe('nameInvalid')
-    expect(f.err(f.P, save([], [{ id: 'g1', name: 'A', items: [] }, { id: 'g1', name: 'B', items: [] }]))).toBe('badRequest')
-    expect(f.err(f.P, save([], [{ id: '<x>', name: 'A', items: [] }]))).toBe('badRequest')
+    expect(f.err(f.P, save([], [{ id: 'g1', name: 'Escola', items: [] }, { id: 'g1', name: 'Casa', items: [] }]))).toBe('badRequest')
+    expect(f.err(f.P, save([], [{ id: '<x>', name: 'Escola', items: [] }]))).toBe('badRequest')
     expect(f.err(f.P, { ...save([], []), loose: 'x' } as never)).toBe('badRequest')
-    f.ok(f.P, save([a, a, 'task:none', 7 as never], [{ id: 'g1', name: 'A', items: [a, b] }]))
-    expect(state().settings.shelf).toEqual({ rev: 1, loose: [a], groups: [{ id: 'g1', name: 'A', items: [b] }] })
-    const { C } = f.addChild('Pip', 0)
+    f.ok(f.P, save([a, a, 'task:none', 7 as never], [{ id: 'g1', name: 'Escola', items: [a, b] }]))
+    expect(state().settings.shelf).toEqual({ rev: 1, loose: [a], groups: [{ id: 'g1', name: 'Escola', items: [b] }] })
+    const { C } = f.addChild('zaruk', 0)
     expect(f.err(C, save([], []))).toBe('forbidden')
     expect(JSON.stringify(f.childState(C))).not.toContain('shelf')
   })
   it('goes with a copy of the family, and other settings do not touch it', () => {
-    const { f, a, b, state, save } = setup()
-    f.addChild('Pip', 0)
-    f.ok(f.P, save([b], [{ id: 'g1', name: 'A', items: [a] }]))
+    const { f, a, b, save } = setup()
+    f.addChild('zaruk', 0)
+    f.ok(f.P, save([b], [{ id: 'g1', name: 'Escola', items: [a] }]))
     f.ok(f.P, { type: 'setSettings', warn30: false })
     const e = new Engine(nodeDb(), { now: () => Date.now() })
     e.init()
     e.importData(JSON.parse(JSON.stringify(f.e.exportData())))
-    expect(e.settings().shelf).toEqual(state().settings.shelf)
+    expect(e.settings().shelf).toEqual(f.e.settings().shelf)
     expect(e.settings().shelf.groups[0].items).toEqual([a])
   })
 })

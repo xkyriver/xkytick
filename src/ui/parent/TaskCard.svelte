@@ -6,6 +6,7 @@
   import { lateBlocks, pointsFor, proposal, proposedDecision, type Decision } from '../../domain/scoring'
   import type { ChildSummary, TaskView } from '../../lib/protocol'
   import { act } from './act.svelte'
+  import NotePicker from './NotePicker.svelte'
 
   let { task, child, zone }: { task: TaskView; child: ChildSummary; zone: string } = $props()
 
@@ -159,7 +160,7 @@
     {/if}
     <details class="note">
       <summary class="small">{t('Add a note for the child')}</summary>
-      <textarea aria-label={t('Note for the child (optional)')} bind:value={note} maxlength="500"></textarea>
+      <NotePicker label={t('Note for the child (optional)')} bind:value={note} />
     </details>
   {/if}
 
@@ -233,7 +234,7 @@
         {/each}
       </fieldset>
       <label for="note-{task.id}">{t('Note for the child (optional)')}</label>
-      <textarea id="note-{task.id}" bind:value={note} maxlength="500"></textarea>
+      <NotePicker id="note-{task.id}" bind:value={note} />
       <p class="small">{t('Points after the decision: {a} → {b}', { a: child.balance, b: child.balance + points })}</p>
       <div class="row">
         {#if task.run && !isLast}

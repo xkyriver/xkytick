@@ -3,6 +3,7 @@
 
 import type { Segment, Decision } from '../domain/scoring'
 import type { ResetMode } from '../domain/calendar'
+import type { GuardianId } from './guardians'
 import type { Stats } from '../domain/stats'
 
 export type { Segment, Decision, ResetMode, Stats }
@@ -18,8 +19,10 @@ export interface WireError {
 }
 
 export interface StepParams {
+  /** An entry of the catalogue: sent as its id, read in the device's language. */
   name: string
-  icon: string
+  /** Comes from the catalogue: views fill it in, commands leave it out. */
+  icon?: string
   durationMs: number
   value: number
   templateId?: string | null
@@ -103,6 +106,8 @@ export interface ScheduleView {
 
 export interface ChildSummary {
   id: string
+  guardian: GuardianId
+  /** The guardian's name and sign, ready to show. */
   nickname: string
   avatar: string
   balance: number
@@ -271,16 +276,17 @@ export interface StatsResponse {
   stats: Stats
 }
 
+// Names, notes and reasons are ids of the catalogue ('' for no note); any other text is refused.
 export type Command =
   // Family and children
-  | { type: 'createChild'; nickname: string; avatar: string; opening: number }
-  | { type: 'updateChild'; childId: string; nickname: string; avatar: string }
+  | { type: 'createChild'; guardian: GuardianId; opening: number }
+  | { type: 'updateChild'; childId: string; guardian: GuardianId }
   | { type: 'setSettings'; zone?: string; warn120?: boolean; warn30?: boolean }
   | { type: 'setPolicy'; mode: ResetMode; base: number; weekStart?: number }
   | { type: 'resetNow'; childId: string }
   | ({ type: 'setExchange' } & ExchangeRules)
   // Library
-  | { type: 'saveTemplate'; id?: string; name: string; icon: string; durationMs: number; value: number }
+  | { type: 'saveTemplate'; id?: string; name: string; durationMs: number; value: number }
   | { type: 'archiveTemplate'; id: string }
   | { type: 'saveRoutine'; id?: string; name: string; steps: StepParams[] }
   | { type: 'archiveRoutine'; id: string }

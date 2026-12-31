@@ -9,6 +9,8 @@
   import { clock } from '../../lib/clock.svelte'
   import type { ParentState, RoutineView, StepParams, TemplateView } from '../../lib/protocol'
   import { arrange, type Entry } from '../../lib/shelf'
+  import { TASKS, taskDefaults } from '../../lib/catalogue'
+  import TaskPicker from './TaskPicker.svelte'
   import Organise from './Organise.svelte'
   import { act, errorText, feedback } from './act.svelte'
 
@@ -53,8 +55,8 @@
   const shelf = $derived(arrange(s.settings.shelf, s))
 
   let picked = $state<TemplateView | null>(null)
+  /** The catalogue's id. */
   let name = $state('')
-  let icon = $state('⭐')
   let mins = $state(10)
   let value = $state(1)
   let saveTemplate = $state(false)
@@ -70,8 +72,7 @@
   function pick(tpl: TemplateView | null) {
     picked = tpl
     open = true
-    name = tpl?.name ?? ''
-    icon = tpl?.icon ?? '⭐'
+    name = TASKS.id(tpl?.name) ?? ''
     mins = tpl ? tpl.durationMs / 60000 : 10
     value = tpl?.value ?? 1
     saveTemplate = false
@@ -81,8 +82,16 @@
     if (!date) date = localDate(clock.now, s.settings.zone)
   }
 
-  const params = $derived<StepParams>({ name, icon, durationMs: Math.round(Number(mins) * 60_000), value: Number(value), templateId: picked?.id ?? null })
-  const changed = $derived(!!picked && (picked.name !== name || picked.icon !== icon || picked.durationMs !== params.durationMs || picked.value !== params.value))
+  /** A saved task keeps its own time and points when only the name changes. */
+  function suggest() {
+    if (picked) return
+    const d = taskDefaults(name)
+    mins = d.minutes
+    value = d.points
+  }
+
+  const params = $derived<StepParams>({ name, durationMs: Math.round(Number(mins) * 60_000), value: Number(value), templateId: picked?.id ?? null })
+  const changed = $derived(!!picked && (TASKS.id(picked.name) !== name || picked.durationMs !== params.durationMs || picked.value !== params.value))
 
   /** Starts a saved task or a routine as it is, with one tap. */
   async function startNow(cmd: Parameters<typeof act>[0], message: string) {
@@ -97,7 +106,7 @@
   /** The routine whose steps are open: tapping one shows it before starting. */
   let shown = $state<string | null>(null)
   const total = (r: RoutineView) => r.steps.reduce((sum, x) => sum + x.durationMs, 0) / 60_000
-  const asSaved = (tpl: TemplateView): StepParams => ({ name: tpl.name, icon: tpl.icon, durationMs: tpl.durationMs, value: tpl.value, templateId: tpl.id })
+  const asSaved = (tpl: TemplateView): StepParams => ({ name: tpl.name, durationMs: tpl.durationMs, value: tpl.value, templateId: tpl.id })
 
   async function submit() {
     busy = true
@@ -191,9 +200,9 @@
     {#if open}
       <div class="form">
         <div class="field-row">
-          <div style="flex: 0 0 5rem"><label for="st-icon">{t('Icon')}</label><input id="st-icon" bind:value={icon} maxlength="8" /></div>
-          <div><label for="st-name">{t('Name')}</label><input id="st-name" bind:value={name} maxlength="60" /></div>
+          <div><label for="st-name">{t('Task')}</label><TaskPicker id="st-name" bind:value={name} onpick={suggest} /></div>
         </div>
+        <p class="small muted">{t('Is it not on the list? Use one of the missions and agree on what it is.')}</p>
         <div class="field-row">
           <div><label for="st-min">{t('Minutes')}</label><input id="st-min" type="number" min="0.5" step="0.5" bind:value={mins} /></div>
           <div><label for="st-val">{t('Points (win or lose)')}</label><input id="st-val" type="number" min="1" step="1" bind:value={value} /></div>
@@ -223,7 +232,7 @@
         </fieldset>
         {#if when === 'now' && busyChild}<p class="small points-neg">{t('The child already has an open task. Finish or cancel it first.')}</p>{/if}
         <div class="row">
-          <button class="primary" onclick={submit} disabled={busy || !name.trim() || !(Number(mins) > 0) || !(Number(value) >= 1) || (when === 'now' && busyChild) || (when === 'later' && (!date || !time || (!!ambiguous && choice === null)))}>
+          <button class="primary" onclick={submit} disabled={busy || !name || !(Number(mins) > 0) || !(Number(value) >= 1) || (when === 'now' && busyChild) || (when === 'later' && (!date || !time || (!!ambiguous && choice === null)))}>
             {when === 'now' ? t('Start') : t('Schedule this')}
           </button>
           <button onclick={() => (open = false)}>{t('Close')}</button>

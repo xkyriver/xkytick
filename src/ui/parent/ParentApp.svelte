@@ -6,6 +6,7 @@
   import { duration, timeOfDay } from '../../lib/format'
   import type { NoticeView, ParentState } from '../../lib/protocol'
   import { selection } from './selection.svelte'
+  import Guardian from '../shared/Guardian.svelte'
 
   import Today from './Today.svelte'
   import Library from './Library.svelte'
@@ -104,7 +105,7 @@
   {#if s.children.length > 1 && !inSettings && route.path !== '/library'}
     <div class="row" role="radiogroup" aria-label={t('Child')} style="margin-bottom: 1rem">
       {#each s.children as c (c.id)}
-        <button role="radio" aria-checked={selection.childId === c.id} class={{ primary: selection.childId === c.id }} onclick={() => chooseChild(c.id)}>{c.avatar} {c.nickname}</button>
+        <button role="radio" aria-checked={selection.childId === c.id} class={{ primary: selection.childId === c.id }} onclick={() => chooseChild(c.id)}><Guardian id={c.guardian} size="1.9rem" round /> {c.nickname}</button>
       {/each}
     </div>
   {/if}
@@ -117,7 +118,7 @@
   {#if s.children.length === 0 && !inSettings}
     <div class="card stack">
       <h1>{t('Welcome')}</h1>
-      <p>{t('Create the child’s profile and pair their device to begin.')}</p>
+      <p>{t('Choose the child’s guardian and pair their device to begin.')}</p>
       <button class="primary" onclick={() => go('/settings/children')}>{t('Create profile')}</button>
     </div>
   {:else if route.path === '/library'}
