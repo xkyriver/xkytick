@@ -2,6 +2,14 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.13.0 – 2026-12-31
+
+### Added
+- «Report a problem» in the parent's Settings: an email the parent sends from Gmail or their own email app, with technical details they can see and leave out. The app keeps nothing of it. The landing and legal pages link to the support address, and the privacy policy explains what a report carries.
+
+### Changed
+- The installed app's `id` is `/app/`, as in the other XKYRIVER apps. An Android phone that installed it before may treat it as another app; families, tasks and points are not affected.
+
 ## 0.12.2 – 2026-12-31
 
 ### Security

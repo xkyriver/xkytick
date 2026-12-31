@@ -22,11 +22,12 @@
   import Points from './settings/Points.svelte'
   import Registrations from './settings/Registrations.svelte'
   import Reminders from './settings/Reminders.svelte'
+  import Report from './settings/Report.svelte'
   import Row from './settings/Row.svelte'
   import SignOut from './settings/SignOut.svelte'
   import { resetModes } from './settings/modes'
 
-  const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, version: Version }
+  const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, report: Report, version: Version }
   /** Screens that only some families have. */
   const EXTRA: Record<string, Component> = { ...(app.me?.hosted ? { account: Account } : {}), ...(app.me?.owner ? { registrations: Registrations } : {}) }
 
@@ -110,6 +111,7 @@
       <Row icon="💾" label={t('Data')} value={t('Export and check balances')} to="data" />
       {#if app.me?.hosted}<Row icon="👤" label={t('Account')} value={t('Privacy and erasing the account')} to="account" />{/if}
       {#if app.me?.owner}<Row icon="🏡" label={t('New families')} value={t('Who can register')} to="registrations" />{/if}
+      <Row icon="✉️" label={t('Report a problem')} value={t('By email')} to="report" />
       <Row icon="🚀" label={t('Version')} value={update.ready ? t('Update available') : __APP_VERSION__} warn={update.ready} to="version" />
     </section>
     <SignOut />

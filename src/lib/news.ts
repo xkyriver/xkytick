@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Podes reportar um problema por email, em Definições → Reportar um problema. Vês exatamente o que vai, e a app não guarda o que escreves.'],
+      'en-US': ['You can report a problem by email, in Settings → Report a problem. You see exactly what goes, and the app does not keep what you write.'],
+    },
+  },
+  {
     version: '0.12.2',
     date: '2026-12-31',
     news: {

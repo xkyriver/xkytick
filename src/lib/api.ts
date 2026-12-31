@@ -4,6 +4,7 @@
 
 import type { Command, CommandResult, WireError } from './protocol'
 import { sample } from './clock.svelte'
+import { noteProblem } from './report'
 
 export class ApiError extends Error {
   constructor(
@@ -50,8 +51,18 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T
 }
 
-export const get = <T>(path: string) => request<T>('GET', path)
-export const post = <T>(path: string, body: unknown) => request<T>('POST', path, body)
+/** Notes the kind of each failure, for a report the parent may choose to send. */
+async function noted<T>(answer: Promise<T>): Promise<T> {
+  try {
+    return await answer
+  } catch (e) {
+    noteProblem(e)
+    throw e
+  }
+}
+
+export const get = <T>(path: string) => noted(request<T>('GET', path))
+export const post = <T>(path: string, body: unknown) => noted(request<T>('POST', path, body))
 
 /**
  * Sends a command. Network failures are retried with the same key; a refusal
@@ -62,7 +73,10 @@ export async function command(cmd: Command, key = uuid()): Promise<Record<string
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const r = await post<CommandResult>('/api/commands', { key, cmd })
-      if ('error' in r) throw new ApiError(r.error.code, 409, r.error.params)
+      if ('error' in r) {
+        noteProblem(r.error)
+        throw new ApiError(r.error.code, 409, r.error.params)
+      }
       return (r.ok ?? {}) as Record<string, unknown>
     } catch (e) {
       if (!(e instanceof ApiError) || e.code !== 'offline') throw e
