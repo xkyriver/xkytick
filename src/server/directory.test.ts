@@ -17,6 +17,34 @@ beforeEach(() => {
 })
 const register = (sub: string, source = 'home', max = 100) => dir.register(sub, '2026-12-28', source, max)
 
+describe('what is kept only for a while', () => {
+  it('goes at its time without a new attempt', () => {
+    dir.setOpen(true)
+    expect(dir.nextPurge()).toBeNull()
+    register('a', 'scrambled-home')
+    const signup = now
+    now += 60_000
+    dir.putCode('ABCD2345', 'f_a', now + 600_000)
+    expect(() => dir.findCode('WRONG234', 'scrambled-school')).toThrow('codeInvalid')
+    const wrong = now
+    const kept = () => [db.all('SELECT * FROM tries').length, db.all('SELECT * FROM codes').length]
+    const wake = () => {
+      now = dir.nextPurge()!
+      dir.purge()
+      return now
+    }
+    expect(kept()).toEqual([2, 1])
+    expect(wake()).toBe(wrong + 600_000)
+    expect(kept()).toEqual([2, 0])
+    expect(wake()).toBe(wrong + PAIR_WINDOW_MS)
+    expect(kept()).toEqual([1, 0])
+    expect(wake()).toBe(signup + 86_400_000)
+    expect(kept()).toEqual([0, 0])
+    expect(dir.nextPurge()).toBeNull()
+    expect(dir.familyOf('a')).not.toBeNull()
+  })
+})
+
 describe('registrations', () => {
   it('are closed until the owner opens them, and closing keeps the families already in', () => {
     expect(dir.registrations(5)).toEqual({ open: false, families: 0, max: 5 })

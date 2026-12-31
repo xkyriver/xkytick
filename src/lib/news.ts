@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.12.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['Podes apagar uma criança e tudo o que é dela, em Definições → Crianças. As outras crianças e a biblioteca ficam.', 'Se os termos ou a política de privacidade mudarem, a app avisa-te antes. As duas páginas dizem agora quem é o responsável.'],
+      'en-US': ['You can erase a child and everything about them, in Settings → Children. The other children and the library stay.', 'If the terms or the privacy policy change, the app tells you before. Both pages now say who is responsible.'],
+    },
+  },
+  {
     version: '0.11.0',
     date: '2026-12-31',
     news: {

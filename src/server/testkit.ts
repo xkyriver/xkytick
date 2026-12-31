@@ -3,6 +3,7 @@
 
 import type { ChildState, Command, ParentState, PushSubscriptionJSON, StepParams } from '../lib/protocol'
 import { GUARDIAN_IDS, type GuardianId } from '../lib/guardians'
+import type { TermsChange } from '../lib/terms'
 import { Engine, type Actor, type OutgoingPush, type PushOutcome } from './engine'
 import { nodeDb } from './sqlite-node'
 import { activeMs, pointsFor } from '../domain/scoring'
@@ -25,12 +26,12 @@ export const fakeSub = (): PushSubscriptionJSON => ({
   keys: { p256dh: 'BFakeP256dhKey', auth: 'FakeAuth' },
 })
 
-export function family(opts: { start?: number; opening?: number; childLang?: 'pt-PT' | 'en-US'; parentLang?: 'pt-PT' | 'en-US' } = {}) {
+export function family(opts: { start?: number; opening?: number; childLang?: 'pt-PT' | 'en-US'; parentLang?: 'pt-PT' | 'en-US'; termsChange?: TermsChange } = {}) {
   const db = nodeDb()
   let now = opts.start ?? START
   let n = 0
   const online = new Set<string>()
-  const e = new Engine(db, { now: () => now, id: () => `id${String(++n).padStart(4, '0')}`, online: (d) => online.has(d) })
+  const e = new Engine(db, { now: () => now, id: () => `id${String(++n).padStart(4, '0')}`, online: (d) => online.has(d), termsChange: opts.termsChange })
   e.init()
   const pd = e.parentSignIn('google-sub-parent', 'Laptop', opts.parentLang ?? 'pt-PT')
   const P: Actor = { deviceId: pd.deviceId, role: 'parent', childId: null }

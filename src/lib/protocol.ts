@@ -211,6 +211,8 @@ export interface InviteView {
 
 export interface ParentState {
   role: 'parent'
+  /** A change to the terms or the privacy policy this family has not read yet, and the day it applies. */
+  terms: { version: string; text: string } | null
   version: number
   serverNow: number
   deviceId: string
@@ -287,6 +289,10 @@ export type Command =
   // Family and children
   | { type: 'createChild'; guardian: GuardianId; opening: number }
   | { type: 'updateChild'; childId: string; guardian: GuardianId }
+  /** For good: the profile and everything about it, history and devices included. */
+  | { type: 'eraseChild'; childId: string }
+  /** The parent read what changes in the terms or the privacy policy. */
+  | { type: 'seenTerms'; version: string }
   | { type: 'setSettings'; zone?: string; warn120?: boolean; warn30?: boolean }
   | { type: 'setPolicy'; mode: ResetMode; base: number; weekStart?: number }
   | { type: 'resetNow'; childId: string }

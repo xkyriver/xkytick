@@ -4,7 +4,7 @@ Modelo lógico proposto para SQLite dentro do objeto de cada família. Os nomes 
 
 ## Diretório
 
-Desde a 0.8.0, um objeto separado (`src/server/directory.ts`) indica a família de cada conta Google e de cada código de emparelhamento aberto, ambos guardados só como resumo criptográfico. Não tem perfis, tarefas nem emails. Os dados abaixo existem à parte em cada família.
+Desde a 0.8.0, um objeto separado (`src/server/directory.ts`) indica a família de cada conta Google e de cada código de emparelhamento aberto, ambos guardados só como resumo criptográfico. Não tem perfis, tarefas nem emails. As tentativas por ligação e os códigos gastos são apagados quando o prazo termina, por um alarme próprio. Os dados abaixo existem à parte em cada família.
 
 ## Sem texto livre
 
@@ -53,7 +53,7 @@ Exemplo com valor de tarefa 2 e correções no mesmo período.
 | Correção para reprovação, de +2 para −2 | −4 | 2 |
 | Apagar essa avaliação, de −2 para 0 | +2 | 4 |
 
-Ao editar, aplicar a diferença entre o novo efeito e o efeito líquido anterior. Uma alteração só da nota não lança pontos. Ao apagar, retirar a tarefa das vistas normais e das estatísticas e anular o efeito líquido ainda em vigor uma única vez. No extrato dos dois perfis identificar a anulação e os lançamentos anulados, preservando o saldo que existia em cada momento. A mesma regra aplica-se a ajustes manuais. Não confundir esta anulação com eliminação definitiva de dados pessoais.
+Ao editar, aplicar a diferença entre o novo efeito e o efeito líquido anterior. Uma alteração só da nota não lança pontos. Ao apagar, retirar a tarefa das vistas normais e das estatísticas e anular o efeito líquido ainda em vigor uma única vez. Apagar uma criança é diferente: elimina todas as linhas dela em todas as tabelas, sem deixar histórico (`eraseChild`). No extrato dos dois perfis identificar a anulação e os lançamentos anulados, preservando o saldo que existia em cada momento. A mesma regra aplica-se a ajustes manuais. Não confundir esta anulação com eliminação definitiva de dados pessoais.
 
 ## Reinicializações
 

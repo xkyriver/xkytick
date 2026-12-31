@@ -112,9 +112,10 @@ export class FamilyObject extends DurableObject<Env> {
    * `hosted` marks a family that registered by itself: it has a daily limit,
    * which the installation's own family does not.
    */
-  async parentSignIn(sub: string, label: string, lang: Lang, { rebind = false, hosted = false } = {}): Promise<Reply<{ deviceId: string }>> {
+  async parentSignIn(sub: string, label: string, lang: Lang, { rebind = false, hosted = false, terms = '' } = {}): Promise<Reply<{ deviceId: string }>> {
     if (!this.exists) this.open()
     if (hosted) this.engine.setHosted()
+    if (terms) this.engine.acceptTerms(terms)
     const revokedBefore = rebind ? this.engine.parentDeviceIds() : []
     const r = guard(() => this.engine.parentSignIn(sub, label, lang, rebind))
     for (const id of revokedBefore) if (this.engine.device(id)?.revoked_at) this.closeDevice(id)
@@ -211,11 +212,13 @@ export class FamilyObject extends DurableObject<Env> {
     const a = this.actor(deviceId)
     if (!a) return { error: { code: 'signedOut' }, status: 401 }
     if (a.pending) return { error: { code: 'pendingDevice' }, status: 403 }
+    const erased = cmd.type === 'eraseChild' && a.actor.role === 'parent' ? this.engine.childDeviceIds(cmd.childId) : []
     const r = guard(() => {
       this.engine.countCommand()
       return this.engine.execute(a.actor, key, cmd)
     })
     if ('ok' in r && 'ok' in r.ok && r.ok.ok && typeof r.ok.ok.revoked === 'string') this.closeDevice(r.ok.ok.revoked)
+    if ('ok' in r && 'ok' in r.ok) for (const id of erased) this.closeDevice(id)
     await this.afterWrite()
     return r
   }

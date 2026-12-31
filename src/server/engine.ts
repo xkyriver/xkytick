@@ -40,6 +40,7 @@ import type {
 import { NOTES, ROUTINES, SHELF_GROUPS, TASKS, taskIcon } from '../lib/catalogue'
 import { GUARDIANS, isGuardian, type GuardianId } from '../lib/guardians'
 import { appRoutine, FIRST_ROUTINES, FIRST_TASKS, isChanged, stepOf } from '../lib/starters'
+import { TERMS_CHANGE, type TermsChange } from '../lib/terms'
 import { DomainError, one, type Db, type SqlValue } from './db'
 import { EMPTY_SHELF } from '../lib/shelf'
 import { migrate } from './schema'
@@ -238,6 +239,8 @@ export interface EngineDeps {
   id?(): string
   /** Whether a device has an open live connection right now. */
   online?(deviceId: string): boolean
+  /** The announced change to the terms; the published one unless a test says otherwise. */
+  termsChange?: TermsChange | null
 }
 
 export interface OutgoingPush {
@@ -615,6 +618,14 @@ export class Engine {
         this.db.run('UPDATE children SET nickname = ? WHERE id = ?', this.freeGuardian(cmd.guardian, c.id), c.id)
         return null
       }
+      case 'eraseChild':
+        return this.eraseChild(cmd.childId)
+      case 'seenTerms': {
+        const change = this.termsChange()
+        if (!change || change.version !== cmd.version) throw new DomainError('notFound')
+        this.acceptTerms(change.version)
+        return null
+      }
       case 'setSettings':
         return this.setSettings(cmd)
       case 'setPolicy':
@@ -776,6 +787,55 @@ export class Engine {
     this.db.run("INSERT INTO adjustments (id, child_id, kind, delta, revision, author, at) VALUES (?, ?, 'opening', ?, 1, 'parent', ?)", adj, id, opening, now)
     this.append(id, { kind: 'opening', origin: `adj:${adj}`, rev: 1, delta: opening, label: 'opening', note: '' })
     return { childId: id }
+  }
+
+  /** Every device that ever belonged to a child, to close what it has open. */
+  childDeviceIds(childId: string): string[] {
+    return this.db.all<{ id: string }>('SELECT id FROM devices WHERE child_id = ?', String(childId)).map((d) => d.id)
+  }
+
+  /**
+   * Erases one child for good, whatever is running: profile, tasks, taps,
+   * reviews, points, exchanges, schedules, alerts and devices. The library and
+   * the other children stay as they are.
+   */
+  private eraseChild(childId: string): null {
+    const { id } = this.child(childId)
+    const TASKS = 'SELECT id FROM tasks WHERE child_id = ?'
+    // Alerts and stored answers have no column for the child: they are told by the ids they carry.
+    const ids = new Set([id])
+    for (const table of ['devices', 'invites', 'runs', 'schedules', 'tasks', 'adjustments', 'periods', 'exchanges'])
+      for (const r of this.db.all<{ id: string }>(`SELECT id FROM ${table} WHERE child_id = ?`, id)) ids.add(r.id)
+    const about = (text: string) => text.split(/[^\w-]+/).some((part) => ids.has(part))
+    for (const d of this.db.all<{ id: string; event: string; device_id: string; task_id: string | null }>('SELECT id, event, device_id, task_id FROM deliveries'))
+      if (ids.has(d.device_id) || (d.task_id !== null && ids.has(d.task_id)) || about(d.event)) this.db.run('DELETE FROM deliveries WHERE id = ?', d.id)
+    // The parent's keys stay, so a repeated request is never carried out twice; what they answered goes.
+    for (const c of this.db.all<{ key: string; device_id: string; result: string }>('SELECT key, device_id, result FROM commands'))
+      if (ids.has(c.device_id)) this.db.run('DELETE FROM commands WHERE key = ?', c.key)
+      else if (about(c.result)) this.db.run('UPDATE commands SET result = ? WHERE key = ?', JSON.stringify({ ok: null, version: 0 }), c.key)
+    this.db.run(`DELETE FROM jobs WHERE task_id IN (${TASKS}) OR ref IN (SELECT id FROM schedules WHERE child_id = ?) OR ref IN (SELECT id FROM periods WHERE child_id = ?)`, id, id, id)
+    this.db.run(`DELETE FROM notices WHERE child_id = ? OR task_id IN (${TASKS})`, id, id)
+    for (const table of ['segments', 'declarations', 'evaluations']) this.db.run(`DELETE FROM ${table} WHERE task_id IN (${TASKS})`, id)
+    for (const table of ['movements', 'periods', 'adjustments', 'exchanges', 'tasks', 'runs', 'schedules', 'invites', 'devices']) this.db.run(`DELETE FROM ${table} WHERE child_id = ?`, id)
+    this.db.run('DELETE FROM children WHERE id = ?', id)
+    return null
+  }
+
+  // ── Terms and privacy policy ──────────────────────────────────────────────
+
+  private termsChange(): TermsChange | null {
+    return this.deps.termsChange === undefined ? TERMS_CHANGE : this.deps.termsChange
+  }
+
+  /** The version of the terms this family's parent accepted or read. */
+  acceptTerms(version: string): void {
+    this.setMeta('terms', version)
+  }
+
+  /** What the parent has still to read, from the day it is announced and until they do. */
+  private termsToRead(lang: Lang): ParentState['terms'] {
+    const change = this.termsChange()
+    return change && (this.meta('terms') ?? '') < change.version ? { version: change.version, text: change.text[lang] } : null
   }
 
   private setSettings(cmd: Extract<Command, { type: 'setSettings' }>): null {
@@ -2337,6 +2397,7 @@ export class Engine {
         .sort(byName)
     return {
       role: 'parent',
+      terms: this.termsToRead(lang),
       version: this.version(),
       serverNow: now,
       deviceId: actor.deviceId,

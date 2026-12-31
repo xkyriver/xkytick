@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { loadEnv } from 'vite'
 import { defineConfig, type Plugin } from 'vitest/config'
 import pkg from './package.json' with { type: 'json' }
 
@@ -31,6 +32,15 @@ function qaName(): Plugin {
   }
 }
 
+/**
+ * Who answers for this installation, on the legal pages. It comes from
+ * XKYTICK_CONTROLLER in `.env.local`, which is never committed (SETUP.md).
+ */
+function controller(name: string): Plugin {
+  const text = name.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+  return { name: 'xkytick-controller', transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%CONTROLLER%', () => text) } }
+}
+
 /** Names the main script of this build, so an open app can tell a newer one was published. */
 function versionFile(): Plugin {
   return {
@@ -43,7 +53,7 @@ function versionFile(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [svelte(), versionFile(), ...(mode === 'qa' ? [qaName()] : [])],
+  plugins: [svelte(), versionFile(), controller(loadEnv(mode, process.cwd(), 'XKYTICK_').XKYTICK_CONTROLLER?.trim() || 'xkyriver'), ...(mode === 'qa' ? [qaName()] : [])],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD__: JSON.stringify(build()),

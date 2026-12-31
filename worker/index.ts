@@ -205,7 +205,7 @@ async function auth(req: Request, env: Env, path: string): Promise<Response> {
     if (b?.adult !== true || b.terms !== TERMS_VERSION) return fail('termsRequired', 400)
     const name = await directory(env).register(sub, TERMS_VERSION, await sourceOf(req, env), maxFamilies(env))
     if ('error' in name) return reply(name)
-    const s = await family(env, name.ok).parentSignIn(sub, deviceLabel(req), langOf(b.lang, req), { hosted: true })
+    const s = await family(env, name.ok).parentSignIn(sub, deviceLabel(req), langOf(b.lang, req), { hosted: true, terms: TERMS_VERSION })
     if ('error' in s) return fail(s.error.code, s.status)
     return json({ ok: true }, 200, [['Set-Cookie', clearSignup(req)], ['Set-Cookie', await sessionCookie(req, s.ok.deviceId, name.ok, env)]])
   }

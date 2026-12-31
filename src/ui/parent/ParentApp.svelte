@@ -1,10 +1,11 @@
 <script lang="ts">
   import { app } from '../../lib/store.svelte'
   import { route, go, replace } from '../../lib/router.svelte'
-  import { t } from '../../lib/i18n/index.svelte'
+  import { i18n, t } from '../../lib/i18n/index.svelte'
   import { command } from '../../lib/api'
-  import { duration, timeOfDay } from '../../lib/format'
+  import { duration, fullDate, timeOfDay } from '../../lib/format'
   import type { NoticeView, ParentState } from '../../lib/protocol'
+  import { act } from './act.svelte'
   import { selection } from './selection.svelte'
   import Guardian from '../shared/Guardian.svelte'
 
@@ -67,6 +68,8 @@
     }
   }
 
+  const legal = $derived(i18n.lang === 'pt-PT' ? '/pt' : '')
+
   async function dismiss(id: string) {
     await command({ type: 'dismissNotice', noticeId: id }).catch(() => undefined)
   }
@@ -89,6 +92,17 @@
 <main class="page">
   {#if !app.online}<p class="banner small" role="status">{t('No connection. Changes are not possible until the connection returns; nothing is saved silently for later.')}</p>{/if}
 
+  {#if s.terms}
+    <div class="banner small" role="status">
+      <strong>{t('The terms or the privacy policy change on {date}', { date: fullDate(s.terms.version) })}</strong>
+      <p style="margin: 0.25rem 0">{s.terms.text}</p>
+      <span class="row">
+        <a href="{legal}/privacy/" target="_blank" rel="noreferrer">{t('Privacy policy')}</a>
+        <a href="{legal}/terms/" target="_blank" rel="noreferrer">{t('Terms of use')}</a>
+        <button onclick={() => s.terms && act({ type: 'seenTerms', version: s.terms.version })}>{t('I have read it')}</button>
+      </span>
+    </div>
+  {/if}
   <!-- The settings already ask for the confirmation themselves. -->
   {#each s.notices.filter((n) => !(inSettings && n.kind === 'devicePending')) as n (n.id)}
     <div class="banner spread small" role="status">

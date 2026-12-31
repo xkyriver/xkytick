@@ -18,6 +18,21 @@
   let editChild = $state<{ id: string; guardian: GuardianId | null } | null>(null)
   const taken = (except?: string) => s.children.filter((c) => c.id !== except).map((c) => c.guardian)
 
+  // Erasing a child, history and all
+  let erasing = $state<{ id: string; typed: string; busy: boolean } | null>(null)
+  const word = $derived(t('ERASE'))
+  async function erase(e: Event) {
+    e.preventDefault()
+    if (!erasing || erasing.busy) return
+    erasing.busy = true
+    const { id } = erasing
+    const r = await act({ type: 'eraseChild', childId: id }, t('Everything about this child was erased.'))
+    if (r) {
+      erasing = null
+      if (invite?.childId === id) invite = null
+    } else if (erasing) erasing.busy = false
+  }
+
   // Pairing
   let invite = $state<{ childId: string; code: string; expiresAt: number } | null>(null)
   const left = $derived(invite ? Math.max(0, invite.expiresAt - clock.now) : 0)
@@ -33,17 +48,31 @@
 </script>
 
 <section class="card" aria-labelledby="kids-h">
-  <div class="spread"><h2 id="kids-h">{t('Children')}</h2><button disabled={s.children.length >= GUARDIAN_IDS.length} onclick={() => ((newChild = { guardian: null, opening: 0 }), (editChild = null))}>＋ {t('Add child')}</button></div>
+  <div class="spread"><h2 id="kids-h">{t('Children')}</h2><button disabled={s.children.length >= GUARDIAN_IDS.length} onclick={() => ((newChild = { guardian: null, opening: 0 }), (editChild = null), (erasing = null))}>＋ {t('Add child')}</button></div>
   <p class="small muted">{t('Each child goes by one of our guardians. No name, email or birth date is ever asked for or kept.')}</p>
   {#each s.children as c (c.id)}
     <div class="spread item">
       <span><Guardian id={c.guardian} size="2.75rem" round /> <strong>{c.nickname}</strong> <span class="muted small"><span class="star">★</span> {c.balance}</span></span>
       <span class="row">
         <button class="primary" onclick={() => pairFor(c.id)}>{t('Pair a device')}</button>
-        <button onclick={() => ((editChild = { id: c.id, guardian: c.guardian }), (newChild = null))}>{t('Change guardian')}</button>
+        <button onclick={() => ((editChild = { id: c.id, guardian: c.guardian }), (newChild = null), (erasing = null))}>{t('Change guardian')}</button>
         {#if s.settings.policy.mode === 'manual'}<button onclick={() => act({ type: 'resetNow', childId: c.id }, t('Balance reset.'))}>{t('Reset balance now')}</button>{/if}
+        <button class="link" onclick={() => ((erasing = { id: c.id, typed: '', busy: false }), (newChild = null), (editChild = null))}>{t('Erase…')}</button>
       </span>
     </div>
+    {#if erasing?.id === c.id}
+      <form class="card stack" aria-labelledby="erase-child-h" onsubmit={erase}>
+        <h3 id="erase-child-h">{t('Erase {name}?', { name: c.nickname })}</h3>
+        <p>{t('This erases the profile, tasks, points and history of this child, and their devices stop working with the family. The library and the other children stay. It cannot be undone.')}</p>
+        <p class="small"><a href="#/settings/data">{t('Export the family data first')}</a></p>
+        <label for="erase-child-word">{t('To confirm, write {word}', { word })}</label>
+        <input id="erase-child-word" bind:value={erasing.typed} autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <div class="row">
+          <button class="danger" type="submit" disabled={erasing.busy || erasing.typed.trim().toUpperCase() !== word}>{t('Erase this child')}</button>
+          <button type="button" onclick={() => (erasing = null)}>{t('Cancel')}</button>
+        </div>
+      </form>
+    {/if}
   {/each}
   {#if newChild}
     <div class="card">

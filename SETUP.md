@@ -138,8 +138,12 @@ The first successful parent sign-in binds that Google account to the family. Fro
 1. Make the contact address in the privacy policy and the terms receive mail (`privacy@xkytick.xkyriver.com`; another installation needs its own address and its own texts in `privacy/`, `terms/` and `pt/`). Here Cloudflare Email Routing forwards it to the owner: a literal rule in the zone, plus the three MX records and the SPF record on the subdomain, added on 28/12/2026 as ordinary DNS records. The owner confirmed that a test message arrived (28/12/2026).
 2. In Google Cloud Console, set the app's audience to External and publish it (“In production”), with the addresses of the landing page, the privacy policy and the terms. Done here on 28/12/2026. The app requests no sensitive scope, so only the branding needs verifying, for the sign-in screen to show the name and logo: upload the logo (`public/icon-512.png` at 120 × 120), then Verify branding and Publish branding. Google approved it the same day, in about a minute. Changing the name, logo or addresses there may need it again.
 3. Have the texts reviewed: they cover data about children.
+4. Say who answers for the data. Create `.env.local` in the project folder, on the computer that publishes, with one line: `XKYTICK_CONTROLLER="Full name"`. The four legal pages show it. Git ignores the file, so the name is on the site but never in the repository. Without it local builds say `xkyriver`, and `npm run deploy` refuses to publish.
 
-When the terms or the policy change in a way that matters, raise `TERMS_VERSION` in `src/lib/terms.ts`.
+When the terms or the policy change in a way that matters, tell the parents before it applies:
+
+1. Publish the new text on the public pages, saying from what day it applies, and set `TERMS_CHANGE` in `src/lib/terms.ts` with that day and a sentence in both languages. Every parent sees it in the app until they tap «I have read it».
+2. When the day comes, set `TERMS_VERSION` to the same date and publish. Leave `TERMS_CHANGE` as it is for those who have not opened the app yet.
 
 A task from start to review writes about 80 rows (measured in the lab, 28/12/2026). The free plan allows 100,000 a day for the whole Cloudflare account, so about 1,200 tasks a day for all families together, less what other apps use. Past it, every family gets errors until midnight UTC; nothing is charged.
 
@@ -197,7 +201,7 @@ Every publication has its own number, MAJOR.MINOR.PATCH: PATCH for fixes, MINOR 
 1. Run `npm version patch --no-git-tag-version` or `npm version minor --no-git-tag-version`.
 2. Add the version to `CHANGELOG.md` and, in plain words and both languages, to the top of `src/lib/news.ts`.
 
-`npm run deploy` stops before building if the number is not newer than the last tag, if either entry is missing, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
+`npm run deploy` stops before building if the number is not newer than the last tag, if either entry is missing, if nobody is named on the legal pages, or if the tree is not `main`, committed and pushed. After a successful deploy it creates the tag locally. If only the tag failed, run `node scripts/release.mjs tag`. Going back to an earlier build with `npx wrangler rollback` does not need a new number. QA (`npm run deploy:qa`) is not checked.
 
 Everything stays inside the Workers Free plan: Durable Objects with SQLite storage, static assets and Web Push are free at this family's usage. Do not enable paid plans. Check usage in the Cloudflare dashboard after the first week.
 

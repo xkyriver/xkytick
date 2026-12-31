@@ -2,6 +2,18 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.12.0 – 2026-12-31
+
+### Added
+- The parent can erase one child for good, in Settings → Children: profile, tasks, history, points and devices. The library and the other children stay.
+- A change to the terms or the privacy policy is told to every parent in the app until they have read it.
+
+### Changed
+- The legal pages name who answers for the installation, taken from a setting that stays out of the repository. Publishing without it is refused.
+
+### Fixed
+- The scrambled form of a connection's address, and spent pairing codes, are erased when their time ends, not only at the next attempt.
+
 ## 0.11.0 – 2026-12-31
 
 ### Added

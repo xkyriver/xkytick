@@ -1261,6 +1261,44 @@ const settingsPart = (build) =>
       await page.getByText('Browser').first().waitFor()
       await shot('devices')
 
+      step('erasing one child: asked twice, her phone stops, the other child stays')
+      const other = await pairChild(parent, lab.url, 'oruna', 7)
+      await page.goto(`${lab.url}/#/settings/children`)
+      const row = page.locator('.item').filter({ hasText: 'Rebito' })
+      await row.getByRole('button', { name: 'Apagar…' }).tap()
+      const gone = page.getByRole('button', { name: 'Apagar esta criança' })
+      assert.ok(await gone.isDisabled(), 'one tap is enough to erase a child')
+      await page.getByLabel('Para confirmar').fill('apagar')
+      await shot('erase-child')
+      assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'the form is too wide')
+      assert.equal((await tablet.call('GET', '/api/state')).status, 200)
+      await gone.tap()
+      await page.getByText('Foi apagado tudo sobre esta criança.').waitFor()
+      await row.waitFor({ state: 'detached' })
+      assert.equal((await tablet.call('GET', '/api/state')).status, 401, 'an erased child still gets in')
+      const [left, copy] = [await parent.read('/api/state'), JSON.stringify(await parent.read('/api/export'))]
+      assert.deepEqual(left.children.map((c) => [c.id, c.balance]), [[other.childId, 7]])
+      assert.ok(left.templates.length > 0 && !copy.includes(childId), 'something of the child stayed, or the library went')
+
+      step('a change to the privacy policy is told in the app, until it is read')
+      let told = null
+      await page.route('**/api/state', async (route) => {
+        const answer = await route.fetch()
+        await route.fulfill({ response: answer, json: { ...(await answer.json()), terms: { version: '2027-02-01', text: 'Texto de exemplo da alteração.' } } })
+      })
+      await page.route('**/api/commands', (route) => {
+        told = route.request().postDataJSON().cmd
+        return route.fulfill({ json: { ok: null, version: 1 } })
+      })
+      await page.goto(`${lab.url}/#/`)
+      await page.reload()
+      await page.getByText('Texto de exemplo da alteração.').waitFor()
+      assert.equal(await page.getByRole('link', { name: 'Política de privacidade' }).getAttribute('href'), '/pt/privacy/')
+      await shot('terms')
+      await page.getByRole('button', { name: 'Já li' }).tap()
+      await until('the reading told', () => told !== null)
+      assert.deepEqual(told, { type: 'seenTerms', version: '2027-02-01' })
+
       const wide = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
       await signedInAs(wide, lab, parent)
       const desk = await wide.newPage()

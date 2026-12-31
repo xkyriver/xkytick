@@ -12,7 +12,22 @@ export class DirectoryObject extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     this.directory = new Directory(doDb(ctx.storage), () => Date.now())
-    ctx.blockConcurrencyWhile(async () => this.directory.init())
+    ctx.blockConcurrencyWhile(async () => {
+      this.directory.init()
+      await this.tidy()
+    })
+  }
+
+  /** Erases what is past its time and wakes up again for the next, so nothing outlives what the privacy policy says. */
+  private async tidy(): Promise<void> {
+    this.directory.purge()
+    const next = this.directory.nextPurge()
+    if (next === null) await this.ctx.storage.deleteAlarm()
+    else if ((await this.ctx.storage.getAlarm()) !== next) await this.ctx.storage.setAlarm(next)
+  }
+
+  async alarm(): Promise<void> {
+    await this.tidy()
   }
 
   async registrations(max: number): Promise<Registrations> {
@@ -29,18 +44,24 @@ export class DirectoryObject extends DurableObject<Env> {
   }
 
   async register(sub: string, terms: string, source: string, max: number): Promise<Reply<string>> {
-    return guard(() => this.directory.register(sub, terms, source, max))
+    const r = guard(() => this.directory.register(sub, terms, source, max))
+    await this.tidy()
+    return r
   }
 
   async remove(family: string): Promise<void> {
     this.directory.remove(family)
+    await this.tidy()
   }
 
   async putCode(code: string, family: string, expiresAt: number): Promise<void> {
     this.directory.putCode(code, family, expiresAt)
+    await this.tidy()
   }
 
   async findCode(code: string, source: string): Promise<Reply<string>> {
-    return guard(() => this.directory.findCode(code, source))
+    const r = guard(() => this.directory.findCode(code, source))
+    await this.tidy()
+    return r
   }
 }
