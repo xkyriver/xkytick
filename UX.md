@@ -44,6 +44,7 @@ Uma barra representa a fração restante, limitada a zero em atraso. Usar ícone
 ## Ecrãs do pai
 
 - **Hoje** com criança selecionada, tarefa atual, tempo, início, prazo, estado da ligação, receção e abertura. Acesso direto a pausar, retomar, ajustar, reiniciar, cancelar e avaliar. Mostrar o efeito de encurtar o prazo antes de confirmar.
+- **Biblioteca** com dois quadros, «Em uso» e «Por usar», para tarefas e rotinas: lado a lado no computador, em separadores no telemóvel. Cada rotina mostra os passos e se é da app, da app e alterada, ou criada pelo pai.
 - **Criar e reutilizar** com uma tarefa da lista (ou «Missão N»), duração, um valor único para ganhar ou perder, pré-visualização e escolha entre agora e data/hora. Separar «Só desta vez» e «Guardar modelo». Ordenar tarefas da rotina por botões além de arrastar.
 - **Avaliar** com duração prevista, tempo efetivo, hora do toque, eventual incerteza de rede, cálculo discriminado, nota visível ao filho, decisão e saldo resultante. Nunca aplicar uma decisão ao abrir a notificação. Se outra sessão já avaliou, mostrar a decisão atual.
 - **Extrato** com data, tarefa ou motivo, resultado, movimento e saldo após o movimento. Abrir para ver detalhes e correções. Só o pai edita, apaga ou faz ajustes. Apresentar o impacto antes de confirmar.

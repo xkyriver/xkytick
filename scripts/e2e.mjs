@@ -136,8 +136,9 @@ try {
 
   step('parent runs the example routine: review and start the next step')
   await parent.getByRole('link', { name: 'Library' }).click()
-  await parent.getByText('Bedtime').waitFor() // a new family starts with ready-made routines
+  await parent.getByText('Bedtime', { exact: true }).waitFor() // a new family starts with ready-made routines
   await parent.getByRole('link', { name: 'Today' }).click()
+  await parent.getByRole('heading', { name: 'Start or schedule a task' }).waitFor() // the library has buttons with the same names
   await parent.getByRole('button', { name: /Morning/ }).click()
   await parent.getByRole('button', { name: /Start routine/ }).click()
   await child.getByRole('heading', { name: 'Pequeno-almoço' }).waitFor({ timeout: 10000 })

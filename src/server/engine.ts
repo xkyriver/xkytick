@@ -28,6 +28,7 @@ import type {
   ResultView,
   Role,
   RoutineView,
+  TemplateView,
   ScheduleView,
   Settings,
   StateView,
@@ -38,11 +39,11 @@ import type {
 } from '../lib/protocol'
 import { NOTES, ROUTINES, SHELF_GROUPS, TASKS, taskIcon } from '../lib/catalogue'
 import { GUARDIANS, isGuardian, type GuardianId } from '../lib/guardians'
-import { missingStarters } from '../lib/starters'
+import { appRoutine, FIRST_ROUTINES, FIRST_TASKS, isChanged, stepOf } from '../lib/starters'
 import { DomainError, one, type Db, type SqlValue } from './db'
 import { EMPTY_SHELF } from '../lib/shelf'
 import { migrate } from './schema'
-import { convertTexts, deviceKind } from './texts'
+import { convertTexts, markAppRoutines, deviceKind } from './texts'
 
 // ── Constants ───────────────────────────────────────────────────────────────
 
@@ -622,8 +623,14 @@ export class Engine {
         return this.setExchange(cmd)
       case 'voidExchange':
         return this.voidExchange(cmd)
-      case 'addStarters':
-        return this.addStarters()
+      case 'useTemplate':
+        return this.useTemplate(cmd.name)
+      case 'useRoutine':
+        return this.useRoutine(cmd)
+      case 'resetRoutine':
+        return this.resetRoutine(cmd.id)
+      case 'deleteRoutine':
+        return this.deleteRoutine(cmd.id)
       case 'setShelf':
         return this.setShelf(cmd)
       case 'resetNow':
@@ -1015,13 +1022,58 @@ export class Engine {
 
   // ── Library ───────────────────────────────────────────────────────────────
 
-  /** Adds the ready-made tasks and routines the library does not have. */
-  private addStarters(): Record<string, unknown> {
-    const names = (table: string) => this.db.all<{ name: string }>(`SELECT name FROM ${table} WHERE archived_at IS NULL`)
-    const add = missingStarters({ templates: names('templates'), routines: names('routines') })
-    for (const x of add.tasks) this.saveTemplate({ type: 'saveTemplate', name: x.name, durationMs: x.durationMs, value: x.value })
-    for (const r of add.routines) this.saveRoutine({ type: 'saveRoutine', ...r })
-    return { added: add.tasks.length + add.routines.length }
+  /** What a new family starts with. */
+  private addStarters(): void {
+    for (const id of FIRST_TASKS) this.useTemplate(id)
+    for (const id of FIRST_ROUTINES) this.useRoutine({ starter: id })
+  }
+
+  /** Puts a task in use: as the family last had it, or as in the catalogue. */
+  private useTemplate(task: unknown): Record<string, unknown> {
+    const name = listed(TASKS, task)
+    const t = one<{ id: string; archived_at: number | null }>(this.db, 'SELECT id, archived_at FROM templates WHERE name = ? ORDER BY archived_at IS NOT NULL, archived_at DESC, created_at DESC LIMIT 1', name)
+    if (!t) return this.saveTemplate({ type: 'saveTemplate', ...stepOf(name) })
+    if (t.archived_at !== null) {
+      this.room('templates', 'archived_at IS NULL')
+      this.db.run('UPDATE templates SET archived_at = NULL WHERE id = ?', t.id)
+    }
+    return { templateId: t.id }
+  }
+
+  private useRoutine(cmd: { id?: string; starter?: string }): Record<string, unknown> {
+    const steps = cmd.id ? null : appRoutine(cmd.starter)
+    const r = cmd.id
+      ? one<{ id: string; archived_at: number | null }>(this.db, 'SELECT id, archived_at FROM routines WHERE id = ?', String(cmd.id))
+      : one<{ id: string; archived_at: number | null }>(this.db, 'SELECT id, archived_at FROM routines WHERE starter = ?', String(cmd.starter))
+    if (!r) {
+      if (!steps) throw new DomainError('notFound')
+      const made = this.saveRoutine({ type: 'saveRoutine', name: cmd.starter!, steps })
+      this.db.run('UPDATE routines SET starter = ? WHERE id = ?', cmd.starter!, String(made.routineId))
+      return made
+    }
+    if (r.archived_at !== null) {
+      this.room('routines', 'archived_at IS NULL')
+      this.db.run('UPDATE routines SET archived_at = NULL WHERE id = ?', r.id)
+    }
+    return { routineId: r.id }
+  }
+
+  /** An app routine goes back to how the app made it, in use or not. */
+  private resetRoutine(id: string): null {
+    const r = one<{ id: string; starter: string | null }>(this.db, 'SELECT id, starter FROM routines WHERE id = ?', String(id))
+    const steps = appRoutine(r?.starter)
+    if (!r || !steps) throw new DomainError('notFound')
+    this.db.run('UPDATE routines SET name = ?, steps = ?, version = version + 1, updated_at = ? WHERE id = ?', r.starter, JSON.stringify(steps), this.now(), r.id)
+    return null
+  }
+
+  /** What was started or scheduled from it has its own copy and stays. */
+  private deleteRoutine(id: string): null {
+    const r = one<{ id: string; starter: string | null }>(this.db, 'SELECT id, starter FROM routines WHERE id = ?', String(id))
+    if (!r) throw new DomainError('notFound')
+    if (r.starter !== null) throw new DomainError('forbidden')
+    this.db.run('DELETE FROM routines WHERE id = ?', r.id)
+    return null
   }
 
   /** Order and groups of the library. Names of entries that do not exist, or come twice, are dropped. */
@@ -2262,6 +2314,27 @@ export class Engine {
     const lang = this.langOf(actor)
     const settings = this.settings()
     const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, lang, { numeric: true })
+    type Template = { id: string; name: string; duration_ms: number; value: number; version: number }
+    const template = (t: Template): TemplateView => ({ id: t.id, name: TASKS.name(t.name, lang), icon: taskIcon(t.name), durationMs: t.duration_ms, value: t.value, version: t.version })
+    const templates = this.db.all<Template>('SELECT * FROM templates WHERE archived_at IS NULL ORDER BY created_at, id')
+    // Of each task set aside, the last one: a task in use is not also out of use.
+    const known = new Set(templates.map((t) => t.name))
+    const aside = this.db.all<Template>('SELECT * FROM templates WHERE archived_at IS NOT NULL ORDER BY archived_at DESC, created_at DESC').filter((t) => !known.has(t.name) && known.add(t.name))
+    const routines = (where: string) =>
+      this.db
+        .all<{ id: string; name: string; steps: string; version: number; starter: string | null }>(`SELECT * FROM routines WHERE ${where}`)
+        .map((r): RoutineView => {
+          const steps = JSON.parse(r.steps) as StepParams[]
+          return {
+            id: r.id,
+            name: ROUTINES.name(r.name, lang),
+            steps: steps.map((x) => ({ ...x, name: TASKS.name(x.name, lang), icon: taskIcon(x.name) })),
+            version: r.version,
+            starter: r.starter,
+            changed: r.starter !== null && isChanged(r.starter, r.name, steps),
+          }
+        })
+        .sort(byName)
     return {
       role: 'parent',
       version: this.version(),
@@ -2272,21 +2345,12 @@ export class Engine {
       schedules: this.db
         .all<ScheduleRow>("SELECT * FROM schedules WHERE state IN ('pending', 'conflict', 'missed') ORDER BY due_at LIMIT 100")
         .map((s) => this.scheduleView(s, lang)),
-      templates: this.db
-        .all<{ id: string; name: string; duration_ms: number; value: number; version: number }>(
-          'SELECT * FROM templates WHERE archived_at IS NULL ORDER BY created_at, id',
-        )
-        .map((t) => ({ id: t.id, name: TASKS.name(t.name, lang), icon: taskIcon(t.name), durationMs: t.duration_ms, value: t.value, version: t.version }))
-        .sort(byName),
-      routines: this.db
-        .all<{ id: string; name: string; steps: string; version: number }>('SELECT * FROM routines WHERE archived_at IS NULL ORDER BY created_at, id')
-        .map((r): RoutineView => ({
-          id: r.id,
-          name: ROUTINES.name(r.name, lang),
-          steps: (JSON.parse(r.steps) as StepParams[]).map((x) => ({ ...x, name: TASKS.name(x.name, lang), icon: taskIcon(x.name) })),
-          version: r.version,
-        }))
-        .sort(byName),
+      templates: templates.map(template).sort(byName),
+      routines: routines('archived_at IS NULL ORDER BY created_at, id'),
+      unused: {
+        templates: aside.map(template),
+        routines: routines(`archived_at IS NOT NULL ORDER BY starter IS NULL, archived_at DESC LIMIT ${LIMITS.routines}`),
+      },
       devices: this.db.all<DeviceRow>('SELECT * FROM devices WHERE revoked_at IS NULL ORDER BY created_at').map((d) => this.deviceView(d, actor.deviceId)),
       notices: this.db
         .all<{ id: string; kind: string; child_id: string | null; task_id: string | null; params: string; at: number }>(
@@ -2634,6 +2698,16 @@ export class Engine {
           }
         }
         convertTexts(this.db)
+        if (typeof data.schema === 'number' && data.schema >= 5) {
+          const seen = new Set<string>()
+          for (const r of this.db.all<{ id: string; starter: string }>('SELECT id, starter FROM routines WHERE starter IS NOT NULL ORDER BY archived_at IS NOT NULL')) {
+            if (!appRoutine(r.starter) || seen.has(r.starter)) this.db.run('UPDATE routines SET starter = NULL WHERE id = ?', r.id)
+            seen.add(r.starter)
+          }
+        } else {
+          this.db.run('UPDATE routines SET starter = NULL')
+          markAppRoutines(this.db)
+        }
       } catch (e) {
         if (e instanceof DomainError) throw e
         throw new DomainError('importInvalid') // unknown column, broken reference, wrong type

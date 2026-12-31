@@ -158,6 +158,7 @@ describe('Upgrade · a family from before exchanges', () => {
     delete dump.tables.exchanges
     delete dump.settings.exchange
     dump.schema = 1
+    for (const r of dump.tables.routines) delete r.starter
 
     // An installation really at schema 1, with the same rows, opened by this version.
     const db = nodeDb()
@@ -210,14 +211,6 @@ describe('Starter library', () => {
     expect(names(g)).toEqual([['Lavar os dentes'], []])
   })
 
-  it('a change of language does not offer the same entries again', () => {
-    const f = family({ parentLang: 'en-US' })
-    f.addChild()
-    f.ok(f.P, { type: 'setLang', lang: 'pt-PT' })
-    expect(f.ok(f.P, { type: 'addStarters' }).added).toBe(0)
-    expect(names(f)[0]).toHaveLength(6)
-  })
-
   it('each device reads every name and note in its own language, the history included', () => {
     const f = family({ parentLang: 'en-US', childLang: 'pt-PT' })
     const { C, childId } = f.addChild()
@@ -235,15 +228,5 @@ describe('Starter library', () => {
     f.ok(f.P, { type: 'setLang', lang: 'pt-PT' })
     expect(read(f.P)).toEqual(read(C))
     expect(names(f)[1]).toEqual(['Depois da escola', 'Hora de dormir', 'Manhã'])
-  })
-
-  it('on request adds only what is missing', () => {
-    const f = family()
-    f.ok(f.P, { type: 'saveTemplate', name: 'lavar os DENTES', durationMs: 2 * MIN, value: 3 })
-    const { C } = f.addChild()
-    expect(f.err(C, { type: 'addStarters' })).toBe('forbidden')
-    expect(f.ok(f.P, { type: 'addStarters' }).added).toBe(8)
-    expect(f.ok(f.P, { type: 'addStarters' }).added).toBe(0)
-    expect(f.parentState().templates.filter((x) => /dentes/i.test(x.name))).toMatchObject([{ value: 3 }])
   })
 })

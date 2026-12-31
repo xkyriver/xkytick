@@ -416,10 +416,11 @@ const layoutPart = (build) =>
         }
       }
 
-      const message = desk.getByText('Sugestões acrescentadas', { exact: false })
-      await parent.cmd({ type: 'archiveTemplate', id: (await parent.read('/api/state')).templates[0].id })
+      const message = desk.getByText('Fazer a cama: em uso.')
       await desk.evaluate(() => (location.hash = '#/library'))
-      await desk.getByRole('button', { name: /Juntar sugestões/ }).click()
+      await desk.getByRole('region', { name: 'Tarefas' }).getByRole('button', { name: 'Por usar' }).click()
+      await desk.getByText('Quarto e brinquedos').click()
+      await desk.getByRole('button', { name: 'Usar: Fazer a cama' }).click()
       await message.waitFor()
       await desk.evaluate(() => (location.hash = '#/agenda'))
       await desk.getByRole('heading', { name: 'Agendar uma rotina', exact: false }).waitFor()
@@ -428,7 +429,7 @@ const layoutPart = (build) =>
 
       await Promise.all([
         visit(phone, 'child', [['/', 'Olá,'], ['/history', 'Saldo inicial'], ['/progress', 'Últimos 7 dias'], ['/theme', 'Dinossauros'], ['/exchange', 'Cada ponto vale'], ['/settings', 'XkyTick 0.']]),
-        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'Tarefas guardadas'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Browser'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
+        visit(desk, 'parent', [['/', 'Última avaliação'], ['/library', 'O que tirares passa'], ['/agenda', 'Nada agendado'], ['/ledger', 'Dar ou tirar pontos'], ['/progress', 'Dia a dia'], ['/settings', 'Este aparelho'], ['/settings/children', 'Emparelhar'], ['/settings/devices', 'Browser'], ['/settings/points', 'Acumular sempre'], ['/settings/exchange', 'Minutos por cada ponto'], ['/settings/reminders', 'Faltam 30 segundos'], ['/settings/alerts', 'Testar som'], ['/settings/data', 'Verificar saldos'], ['/settings/version', 'Novidades']]),
       ])
 
       await desk.getByRole('link', { name: 'XkyTick', exact: true }).click()
@@ -1073,6 +1074,96 @@ const organisePart = (build) =>
     }
   })
 
+const libraryPart = (build) =>
+  part(build, 1, async (lab) => {
+    step('the library: tasks and routines move between in use and not in use')
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/usr/bin/chromium' })
+    try {
+      const parent = client(lab.url)
+      await googleSignIn(lab, parent)
+      await pairChild(parent, lab.url, 'rebito', 5)
+      await parent.cmd({ type: 'setLang', lang: 'pt-PT' })
+      const state = () => parent.read('/api/state')
+      const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
+      await signedInAs(ctx, lab, parent)
+      const page = await ctx.newPage()
+      page.setDefaultTimeout(8000)
+      const errors = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(`${lab.url}/#/library`)
+      const shot = async (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/library-${n}.png`, fullPage: n !== 'told' }) : null)
+      const fits = async (what) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${what} is wider than the phone`)
+      const tasks = page.getByRole('region', { name: 'Tarefas' })
+      const routines = page.getByRole('region', { name: 'Rotinas' })
+      const button = (where, name) => where.getByRole('button', { name, exact: true })
+
+      // A task with the family's own minutes goes out and comes back with them.
+      await button(tasks, 'Editar: Lavar os dentes').tap()
+      await page.getByLabel('Minutos').fill('4')
+      await button(tasks, 'Guardar').tap()
+      await until('the new minutes', async () => (await state()).templates.some((x) => x.name === 'Lavar os dentes' && x.durationMs === 240_000))
+      await button(tasks, 'Tirar: Lavar os dentes').tap()
+      await page.getByText('Lavar os dentes: fora de uso.').waitFor()
+      await shot('told')
+      await fits('the tasks in use')
+      await shot('tasks')
+      await tasks.getByRole('button', { name: 'Por usar' }).tap()
+      await tasks.getByText('Higiene e corpo').tap()
+      await tasks.getByText('Na rotina: Hora de dormir, Manhã').waitFor()
+      await fits('the tasks not in use')
+      await shot('tasks-unused')
+      await button(tasks, 'Usar: Lavar os dentes').tap()
+      await until('the task back', async () => (await state()).templates.some((x) => x.name === 'Lavar os dentes' && x.durationMs === 240_000))
+
+      // An app routine: seen whole, used, changed, back to the original.
+      await routines.getByRole('button', { name: 'Por usar (9)' }).tap()
+      await routines.getByText('Pôr a mesa').waitFor()
+      await fits('the routines not in use')
+      await shot('routines-unused')
+      await button(routines, 'Usar: Refeições').tap()
+      await routines.getByRole('button', { name: 'Em uso (4)' }).tap()
+      await button(routines, 'Editar: Refeições').tap()
+      await fits('the routine form')
+      await shot('routine-form')
+      await button(routines, 'Remover passo').first().tap()
+      await button(routines, 'Guardar').tap()
+      await routines.getByText('Da app · alterada').waitFor()
+      await shot('routines')
+      await button(routines, 'Repor original: Refeições').tap()
+      await until('the original back', async () => (await state()).routines.find((r) => r.starter === 'meals').steps.length === 4)
+
+      // One made by the parent: told apart, set aside, and deleted only after asking.
+      await button(routines, '＋ Criar rotina').tap()
+      await page.getByLabel('Nome da rotina').selectOption({ label: 'Música' })
+      await button(routines, '＋ Passo').tap()
+      await page.getByLabel('Tarefa', { exact: true }).selectOption({ label: '💃 Dançar' })
+      await button(routines, 'Guardar').tap()
+      await routines.getByText('Criada por ti').waitFor()
+      await button(routines, 'Tirar: Música').tap()
+      await routines.getByRole('button', { name: 'Por usar (9)' }).tap()
+      assert.equal(await routines.getByRole('button', { name: /^Apagar/ }).count(), 1, 'an app routine can be deleted')
+      await button(routines, 'Apagar: Música').tap()
+      await button(routines, 'Não').tap()
+      assert.equal((await state()).unused.routines.length, 1)
+      await button(routines, 'Apagar: Música').tap()
+      await button(routines, 'Sim').tap()
+      await until('the routine gone', async () => (await state()).unused.routines.length === 0)
+
+      // On a computer both boards are in sight.
+      const wide = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
+      await signedInAs(wide, lab, parent)
+      const desk = await wide.newPage()
+      await desk.goto(`${lab.url}/#/library`)
+      await desk.getByRole('heading', { name: 'Por usar (8)' }).waitFor()
+      assert.ok(await desk.getByRole('heading', { name: 'Em uso (4)' }).isVisible())
+      await desk.locator('summary', { hasText: 'Refeições' }).click()
+      await shot('desk', desk)
+      assert.deepEqual(errors, [])
+    } finally {
+      await browser.close()
+    }
+  })
+
 const settingsPart = (build) =>
   part(build, 1, async (lab) => {
     step('settings: a short list that says how each thing is, one screen for each')
@@ -1381,7 +1472,7 @@ const familiesPart = (build) =>
     assert.ok(flood.includes(429), 'a flood was not stopped')
   }, { limits: true })
 
-const PARTS = { families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
+const PARTS = { families: familiesPart, landing: landingPart, signin: signInPart, alerts: alertsPart, restore: restorePart, session: sessionPart, screen: screenPart, update: updatePart, layout: layoutPart, onetap: oneTapPart, organise: organisePart, library: libraryPart, settings: settingsPart, child: childPart, exchange: exchangePart, first: firstPart }
 
 export async function labTests(build, names = Object.keys(PARTS)) {
   const results = await Promise.allSettled(names.map((n) => PARTS[n](build)))

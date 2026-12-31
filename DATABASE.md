@@ -18,7 +18,7 @@ A partir da migração 4, as colunas `name`, `note`, `reason`, `label` e `nickna
 | Dispositivo e sessão | Perfil, papel, instalação, validade, revogação, idioma, subscrição e estado técnico | Depois da troca de conta, só se enviam novos eventos do perfil atual |
 | Convite | Criança, resumo do segredo, expiração, tentativas, consumo, confirmação do pai | Consumo atómico de um único uso |
 | Modelo | Tarefa da lista, duração, valor, versão, arquivado | Alterar ou apagar o modelo não altera tarefas anteriores |
-| Rotina e etapas | Ordem única por rotina, referência e cópia dos parâmetros, execução da rotina, posição | Cada etapa arranca no máximo uma vez por execução |
+| Rotina e etapas | Origem (rotina da app ou da família), em uso ou não, ordem única por rotina, referência e cópia dos parâmetros, execução da rotina, posição | Cada etapa arranca no máximo uma vez por execução |
 | Arrumação | Dentro das definições da família: revisão, entradas soltas por ordem e grupos com nome da lista e entradas por ordem | Só organiza o ecrã do pai. Uma revisão antiga é recusada. Entradas apagadas são ignoradas e as novas ficam soltas |
 | Agenda | Destinatário, data local, zona, instante resolvido, tarefa ou rotina, estado | Uma ocorrência consumida não volta a iniciar |
 | Tarefa atribuída | Criança, origem, tarefa da lista, duração inicial e atual, valor, estado, versão, tentativa | Uma única tarefa em curso, pausada ou pendente por criança, com índice único parcial |

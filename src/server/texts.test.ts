@@ -116,6 +116,7 @@ function old() {
   set("UPDATE notices SET params = ? WHERE kind = 'devicePending'", JSON.stringify({ label: 'Telemóvel da Maria' }))
   set("UPDATE commands SET result = replace(result, '\"bonus\"', '\"A Maria demorou\"')")
   set("UPDATE meta SET v = replace(v, '\"home\"', '\"Coisas da Maria\"') WHERE k = 'settings'")
+  db.run('ALTER TABLE routines DROP COLUMN starter')
   set("UPDATE meta SET v = '3' WHERE k = 'schema'")
   return { f, childId, C }
 }
@@ -156,6 +157,7 @@ describe('A family from before the lists', () => {
   it('is converted the same way when an old copy is restored', () => {
     const { f, childId } = old()
     const copy = JSON.parse(JSON.stringify(f.e.exportData()))
+    copy.schema = 3
     expect(JSON.stringify(copy)).toMatch(/Maria/)
     copy.settings.extra = TYPED
     const db = nodeDb()
@@ -187,6 +189,7 @@ describe('A family from before the lists', () => {
   it('with more names than missions, the rest share the last one', () => {
     const f = family()
     for (let i = 0; i < 40; i++) f.db.run("INSERT INTO templates (id, name, icon, duration_ms, value, version, created_at, updated_at) VALUES (?, ?, 'x', 60000, 1, 1, ?, 0)", `t${i}`, `Coisa ${i}`, i)
+    f.db.run('ALTER TABLE routines DROP COLUMN starter')
     f.db.run("UPDATE meta SET v = '3' WHERE k = 'schema'")
     f.e.init()
     const names = f.db.all<{ name: string }>('SELECT name FROM templates ORDER BY created_at').map((x) => x.name)

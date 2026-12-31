@@ -2,6 +2,15 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.10.0 – 2026-12-31
+
+### Added
+- The Library shows every task and routine there is, on two boards: in use and not in use. A task or routine taken out keeps the family's changes and can be used again; Today shows only what is in use.
+- Twelve routines from the app instead of three, seen whole before using them. Each routine says whether it is from the app, from the app and changed, or made by the parent. A changed one can go back to the original; one made by the parent can be deleted for good.
+
+### Removed
+- The «Add suggestions» button, which the boards replace.
+
 ## 0.9.0 – 2026-12-31
 
 ### Added

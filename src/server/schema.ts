@@ -6,7 +6,7 @@
 // never edit an applied one.
 
 import type { Db } from './db'
-import { convertTexts } from './texts'
+import { convertTexts, markAppRoutines } from './texts'
 
 const V1 = `
 CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -307,7 +307,13 @@ CREATE INDEX notices_open ON notices (at) WHERE dismissed_at IS NULL;
 /** Nothing typed is kept any more (texts.ts). This one cannot be undone. */
 const V4 = convertTexts
 
-export const MIGRATIONS: (string | ((db: Db) => void))[] = [V1, V2, V3, V4]
+/** Which routines are the app's own, to tell them from the family's. */
+const V5 = (db: Db): void => {
+  db.run('ALTER TABLE routines ADD COLUMN starter TEXT')
+  markAppRoutines(db)
+}
+
+export const MIGRATIONS: (string | ((db: Db) => void))[] = [V1, V2, V3, V4, V5]
 
 export function schemaVersion(db: Db): number {
   const t = db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'meta'")

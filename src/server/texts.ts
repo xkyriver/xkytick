@@ -8,6 +8,7 @@ import { DEVICE_KINDS } from '../lib/devices'
 import { NOTES, ROUTINES, SHELF_GROUPS, TASKS, type List } from '../lib/catalogue'
 import { GUARDIAN_IDS, isGuardian, type GuardianId } from '../lib/guardians'
 import type { StepParams } from '../lib/protocol'
+import { appRoutine } from '../lib/starters'
 import { one, type Db } from './db'
 
 type Convert = (v: unknown) => string
@@ -119,4 +120,18 @@ export function convertTexts(db: Db): void {
 
   // A kept refusal may quote a note; asking again gives the same refusal.
   db.run(`DELETE FROM commands WHERE result LIKE '%"entryChanged"%'`)
+}
+
+/**
+ * For routines kept before `starter` existed (schema 5): one with the name and the
+ * tasks of an app routine is that one, even with other times or points. Each app
+ * routine is there once: the one in use, or else the last set aside.
+ */
+export function markAppRoutines(db: Db): void {
+  const seen = new Set<string>()
+  for (const r of db.all<{ id: string; name: string; steps: string }>('SELECT id, name, steps FROM routines ORDER BY archived_at IS NOT NULL, archived_at DESC, created_at, id')) {
+    const same = appRoutine(r.name)?.map((x) => x.name).join() === list(parse(r.steps)).map((x) => x?.name).join()
+    if (same && !seen.has(r.name)) db.run('UPDATE routines SET starter = ? WHERE id = ?', r.name, r.id)
+    if (same) seen.add(r.name)
+  }
 }

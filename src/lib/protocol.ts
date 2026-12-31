@@ -133,6 +133,10 @@ export interface RoutineView {
   name: string
   steps: StepParams[]
   version: number
+  /** Which of the app's routines it is (starters.ts); null when the parent made it. */
+  starter: string | null
+  /** An app routine the parent has changed. */
+  changed: boolean
 }
 
 export interface DeviceView {
@@ -215,6 +219,8 @@ export interface ParentState {
   schedules: ScheduleView[]
   templates: TemplateView[]
   routines: RoutineView[]
+  /** Set aside, with the family's own changes. What was never used is only in the catalogue. */
+  unused: { templates: TemplateView[]; routines: RoutineView[] }
   devices: DeviceView[]
   notices: NoticeView[]
   invites: InviteView[]
@@ -290,7 +296,12 @@ export type Command =
   | { type: 'archiveTemplate'; id: string }
   | { type: 'saveRoutine'; id?: string; name: string; steps: StepParams[] }
   | { type: 'archiveRoutine'; id: string }
-  | { type: 'addStarters' }
+  // Back from «Not in use»: a task by its catalogue id, a routine by its id or by the app's (`starter`).
+  | { type: 'useTemplate'; name: string }
+  | { type: 'useRoutine'; id?: string; starter?: string }
+  | { type: 'resetRoutine'; id: string }
+  // Only a routine the parent made; for good.
+  | { type: 'deleteRoutine'; id: string }
   // `rev` is the one the parent saw; another one refuses with `shelfChanged`.
   | ({ type: 'setShelf' } & Shelf)
   // Starting

@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.10.0',
+    date: '2026-12-31',
+    news: {
+      'pt-PT': ['A Biblioteca tem dois quadros, «Em uso» e «Por usar», com todas as tarefas e rotinas. Passa-as de um para o outro quando quiseres: as tuas alterações ficam guardadas.', 'Há 12 rotinas da app, que podes ver por dentro antes de usar. Cada rotina diz se é da app ou criada por ti.', 'Uma rotina da app que tenhas alterado pode voltar ao original, e uma criada por ti pode ser apagada de vez.'],
+      'en-US': ['The Library has two boards, “In use” and “Not in use”, with every task and routine. Move them from one to the other whenever you like: your changes are kept.', 'There are 12 routines from the app, which you can look inside before using. Each routine says whether it is from the app or made by you.', 'A routine from the app that you changed can go back to the original, and one made by you can be deleted for good.'],
+    },
+  },
+  {
     version: '0.9.0',
     date: '2026-12-31',
     news: {
