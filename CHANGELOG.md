@@ -2,6 +2,15 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.17.0 (2027-01-01)
+
+### Added
+- Settings → About: what the app is, its version and date, who makes it, and the links to the privacy policy, the terms and the source code. It takes the place of the «Version» line and still says when there is an update.
+
+### Changed
+- The footer on the parent's screens is only the signature; its links are in About.
+- The notice after an update opens only the news this device has not seen, with «See all» at the end. Settings → What's new still has the whole list.
+
 ## 0.16.1 (2026-12-31)
 
 ### Added

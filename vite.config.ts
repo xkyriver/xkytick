@@ -16,6 +16,13 @@ function build(): string {
   }
 }
 
+/** The date of this version in the changelog, where every published version has one. */
+function published(): string {
+  const date = readFileSync('CHANGELOG.md', 'utf8').split('\n').find((l) => l.startsWith(`## ${pkg.version} (`))?.match(/\d{4}-\d\d-\d\d/)?.[0]
+  if (!date) throw new Error(`CHANGELOG.md has no date for ${pkg.version}`)
+  return date
+}
+
 /** Installed next to production on the same phone, QA must have another name. */
 function qaName(): Plugin {
   let out = ''
@@ -68,6 +75,7 @@ export default defineConfig(({ mode }) => ({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD__: JSON.stringify(build()),
+    __APP_DATE__: JSON.stringify(published()),
     __APP_QA__: JSON.stringify(mode === 'qa'),
   },
   // The landing page in English (/) and Portuguese (/pt/), and the app (/app/).

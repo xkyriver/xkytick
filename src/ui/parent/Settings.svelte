@@ -14,9 +14,9 @@
   import { act, feedback } from './act.svelte'
   import Feedback from './Feedback.svelte'
   import ExchangeSettings from './ExchangeSettings.svelte'
-  import Version from './Version.svelte'
   import AlertsSetup from '../shared/AlertsSetup.svelte'
   import Language from '../shared/Language.svelte'
+  import About from './settings/About.svelte'
   import Account from './settings/Account.svelte'
   import Appearance from './settings/Appearance.svelte'
   import Children from './settings/Children.svelte'
@@ -31,7 +31,7 @@
   import SignOut from './settings/SignOut.svelte'
   import { resetModes } from './settings/modes'
 
-  const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, report: Report, news: News, version: Version }
+  const SCREENS: Record<string, Component> = { children: Children, devices: Devices, points: Points, exchange: ExchangeSettings, reminders: Reminders, alerts: AlertsSetup, data: Data, report: Report, news: News, about: About }
   /** Screens that only some families have. */
   const EXTRA: Record<string, Component> = { ...(app.me?.hosted ? { account: Account } : {}), ...(app.me?.owner ? { registrations: Registrations } : {}) }
 
@@ -129,7 +129,7 @@
     <section class="group" aria-labelledby="g-help">
       <Row icon="✉️" label={t('Report a problem')} value={t('By email')} to="report" />
       <Row icon="🎉" label={t('What’s new')} value={fullDate(NEWS[0].date)} to="news" />
-      <Row icon="🚀" label={t('Version')} value={update.ready ? t('Update available') : __APP_VERSION__} warn={update.ready} to="version" />
+      <Row icon="🚀" label={t('About')} value={update.ready ? t('Update available') : t('Version {version}', { version: __APP_VERSION__ })} warn={update.ready} to="about" />
     </section>
     <SignOut />
   {/if}

@@ -6,7 +6,7 @@ Timed tasks for parents and kids, as an installable web app in European Portugue
 - **Try it on your computer:** `npm install`, then `npm run lab`. It opens an empty family with fictional data, without accounts or keys. Needs Node.js 22 or later.
 - **Run your own:** [SETUP.md](SETUP.md) explains how to publish it on your own Cloudflare account, with your own Google sign-in and alert keys. Change the address and the public ids in `wrangler.jsonc`.
 - **Built with** Svelte, TypeScript, Vite and one Cloudflare Worker with a SQLite Durable Object per family, and one small directory that knows which account has which.
-- **License:** [AGPL-3.0](LICENSE).
+- **License:** [AGPL-3.0](LICENSE) for the code. The picture of xkyriver (`public/about/xkyriver.webp`) is not covered by it.
 
 ## Commands
 

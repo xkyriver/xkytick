@@ -64,7 +64,7 @@ What was decided while building version 0.1.0, where it differs from a literal r
 - Reporting a problem goes by email, for parents only (owner's decision, 31/12/2026, now the rule in every XKYRIVER app). The text field exists only on the parent's screen, is never sent to the Worker or kept on the device, and leaves only in the email the parent sends. The details list errors by kind and time, never by their text.
 - The manifest `id` is `/app/` (owner's decision, 31/12/2026; it was `/`), to follow the conventions while only the owner's family, on iPhones, has the app installed. It must not change again: Chrome would take the installed app for another one.
 - The parent can choose light, dark or like the device (`src/lib/appearance.svelte.ts`), on each device. The child's screens have their own themes and always follow the device.
-- After an update with something new, the parent gets one notice on each device (`src/lib/news-seen.ts`). Simple fixes, new devices and the child's app get none: the news are written for the parent.
+- After an update with something new, the parent gets one notice on each device (`src/lib/news-seen.ts`). Simple fixes, new devices and the child's app get none: the news are written for the parent. The notice opens only the versions not seen on that device (`#/settings/news?from=…`), with «See all» at the end; fixes not told come with the next notice (owner's request, 31/12/2026). A device with nothing kept gets the latest version with something new and its fixes.
 - `routines.starter` (schema 5) says which app routine it is, null for the family's own; each app routine is there at most once. «Changed» is worked out by comparing with `src/lib/starters.ts`, so editing an original there marks families' copies as changed. Older families and copies are recognized by name and tasks. Only the family's own routines can be deleted, and that deletes the row.
 - A push service's "gone" answer drops a device's subscription only if it is still the one the send went to (review-01 F2).
 - Start, restart and duration-change messages are not sent after the time is up. A new request or return drops the opposite message still queued (marked replaced, never revived). A valid tap closes that attempt's delivery notices.
@@ -94,8 +94,8 @@ The rules shared by every app are in `docs/CONVENTIONS.md` of the `xkyriver.com`
 - **Camera** allowed for this site (`camera=(self)`): it reads the pairing code.
 - **No zoom**, at the owner's request (27/12/2026).
 - **Referrer-Policy** is `no-referrer`, stricter than the shared one: addresses can carry a pairing code.
-- **Footer in the app** only on the parent's screens, not on the child's or the sign-in screen, which children see while pairing. The landing page has the support address for whoever cannot sign in.
-- **Settings rows** «Data» and «Account» say what they open, not a state: they have none. «Sign out» is a button at the end, outside the groups, where the owner approved it (31/12/2026).
+- **Footer and About** only on the parent's screens, not on the child's or the sign-in screen, which children see while pairing. The landing page has the support address for whoever cannot sign in.
+- **Settings rows** «Data» and «Account» say what they open, not a state: they have none.
 - **Restore** has been exercised only in tests, with fictional data. Recovery from Cloudflare's own history is prepared (SETUP.md) and was rehearsed on the owner's family (31/12/2026) up to a restore in memory; no real family has been put back yet.
 - **These documents** stay in the project's root instead of `docs/`: published versions and reviews link to them there.
 - **CI** runs types, unit tests and the build. The end-to-end and whole-system tests run on the computer that publishes, inside `npm run deploy`.

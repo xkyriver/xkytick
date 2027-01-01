@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.17.0',
+    date: '2027-01-01',
+    news: {
+      'pt-PT': ['Nas Definições, «Sobre» diz o que é a app, quem a faz e em que versão está, com a privacidade, os termos e o código-fonte.', 'Depois de uma atualização, o aviso mostra só as novidades que ainda não viste.'],
+      'en-US': ['In Settings, “About” says what the app is, who makes it and its version, with the privacy policy, the terms and the source code.', 'After an update, the notice shows only the news you have not seen.'],
+    },
+  },
+  {
     version: '0.16.1',
     date: '2026-12-31',
     news: {

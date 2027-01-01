@@ -47,7 +47,7 @@
     news = []
   }
   $effect(() => {
-    if (news.length && route.path === '/settings/news') newsSeen()
+    if (route.path === '/settings/news') newsSeen()
   })
 
   const inSettings = $derived(route.path === '/settings' || route.path.startsWith('/settings/'))
@@ -124,7 +124,7 @@
     <div class="banner spread small" role="status">
       <span>{t('XkyTick has something new.')}</span>
       <span class="row">
-        <button onclick={() => go('/settings/news')}>{t('See what’s new')}</button>
+        <button onclick={() => go(`/settings/news?from=${news.at(-1)?.version}`)}>{t('See what’s new')}</button>
         <button class="link" onclick={newsSeen}>{t('Close')}</button>
       </span>
     </div>
