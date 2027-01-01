@@ -87,6 +87,9 @@ async function googleSignIn(lab, who, { state } = {}) {
 }
 
 /** Gives a browser profile the session of an API client. */
+/** The longest wait for something on screen. Every part runs at once, and a busy computer can take long to open a page. */
+const PATIENCE = 25_000
+
 const signedInAs = (ctx, lab, who) =>
   ctx.addCookies(who.cookie().split('; ').map((c) => ({ name: c.slice(0, c.indexOf('=')), value: c.slice(c.indexOf('=') + 1), url: lab.url })))
 
@@ -310,7 +313,7 @@ const screenPart = (build) =>
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 } })
         await signedInAs(ctx, lab, who)
         const page = await ctx.newPage()
-        page.setDefaultTimeout(8000)
+        page.setDefaultTimeout(PATIENCE)
         // A screen lock like the system's (asynchronous), and a handle on the app's audio.
         await page.addInitScript(() => {
           window.labLocks = new Set()
@@ -418,7 +421,7 @@ const updatePart = (build) =>
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, serviceWorkers: 'block' })
         await signedInAs(ctx, lab, who)
         const page = await ctx.newPage()
-        page.setDefaultTimeout(8000)
+        page.setDefaultTimeout(PATIENCE)
         await page.route('**/version.json', (r) => r.fulfill({ json: { entry: published } }))
         const checked = page.waitForResponse('**/version.json')
         await page.goto(lab.url)
@@ -477,7 +480,7 @@ const layoutPart = (build) =>
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 360, height: 740 } })
         await signedInAs(ctx, lab, who)
         const page = await ctx.newPage()
-        page.setDefaultTimeout(8000)
+        page.setDefaultTimeout(PATIENCE)
         await page.goto(lab.url)
         return page
       }
@@ -554,7 +557,7 @@ const oneTapPart = (build) =>
       const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 360, height: 740 } })
       await signedInAs(ctx, lab, parent)
       const page = await ctx.newPage()
-      page.setDefaultTimeout(8000)
+      page.setDefaultTimeout(PATIENCE)
       await page.goto(lab.url)
       const button = (name) => page.getByRole('button', { name })
       const shot = (n) => (process.env.LAB_SHOTS ? page.screenshot({ path: `${process.env.LAB_SHOTS}/tap-${n}.png`, fullPage: true }) : null)
@@ -637,7 +640,7 @@ const childPart = (build) =>
       const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 } })
       await signedInAs(ctx, lab, child)
       const page = await ctx.newPage()
-      page.setDefaultTimeout(8000)
+      page.setDefaultTimeout(PATIENCE)
       const wrong = []
       page.on('pageerror', (e) => wrong.push(e.message))
       await page.goto(lab.url)
@@ -876,7 +879,7 @@ const exchangePart = (build) =>
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height } })
         await signedInAs(ctx, lab, who)
         const page = await ctx.newPage()
-        page.setDefaultTimeout(8000)
+        page.setDefaultTimeout(PATIENCE)
         await page.goto(lab.url)
         return page
       }
@@ -972,7 +975,7 @@ const firstPart = (build) =>
           const ctx = await browser.newContext({ locale: 'pt-PT' })
           await signedInAs(ctx, lab, parent)
           const page = await ctx.newPage()
-          page.setDefaultTimeout(8000)
+          page.setDefaultTimeout(PATIENCE)
           // Half of them get the answer late, after the live update has redrawn the screen; the others as it comes.
           if (i % 2) await page.route('**/api/commands', async (route) => {
             const response = await route.fetch()
@@ -1039,7 +1042,7 @@ const organizePart = (build) =>
       const ctx = await browser.newContext(phone)
       await signedInAs(ctx, lab, parent)
       const page = await ctx.newPage()
-      page.setDefaultTimeout(8000)
+      page.setDefaultTimeout(PATIENCE)
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(lab.url)
@@ -1180,7 +1183,7 @@ const libraryPart = (build) =>
       const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
       await signedInAs(ctx, lab, parent)
       const page = await ctx.newPage()
-      page.setDefaultTimeout(8000)
+      page.setDefaultTimeout(PATIENCE)
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       await page.goto(`${lab.url}/#/library`)
@@ -1297,7 +1300,7 @@ const settingsPart = (build) =>
       const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
       await signedInAs(ctx, lab, parent)
       const page = await ctx.newPage()
-      page.setDefaultTimeout(8000)
+      page.setDefaultTimeout(PATIENCE)
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
       const shot = (n, p = page) => (process.env.LAB_SHOTS ? p.screenshot({ path: `${process.env.LAB_SHOTS}/set-${n}.png`, fullPage: true }) : null)
@@ -1490,7 +1493,7 @@ const settingsPart = (build) =>
       await signedInAs(helped, lab, parent)
       await helped.route('https://accounts.google.com/**', (route) => route.fulfill({ body: 'simulated account chooser' }))
       const form = await helped.newPage()
-      form.setDefaultTimeout(8000)
+      form.setDefaultTimeout(PATIENCE)
       const asked = []
       form.on('request', (r) => asked.push(`${r.url()} ${r.postData() ?? ''}`))
       await form.goto(`${lab.url}/#/settings`)
@@ -1538,7 +1541,7 @@ const settingsPart = (build) =>
       await signedInAs(own, lab, session)
       await parent.call('POST', '/api/registrations/settings', { open: true })
       const phone = await own.newPage()
-      phone.setDefaultTimeout(8000)
+      phone.setDefaultTimeout(PATIENCE)
       await phone.goto(`${lab.url}/#/settings`)
       await phone.getByRole('button', { name: 'Terminar sessão' }).tap()
       await phone.getByText(/Entrar com Google/).waitFor()
@@ -1587,7 +1590,7 @@ const landingPart = (build) =>
         const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 640 }, ...options })
         await prepare?.(ctx)
         const page = await ctx.newPage()
-        page.setDefaultTimeout(8000)
+        page.setDefaultTimeout(PATIENCE)
         page.on('pageerror', (e) => wrong.push(e.message))
         page.on('response', (r) => r.status() >= 400 && wrong.push(`${r.status()} ${r.url()}`))
         await page.goto(lab.url + path)
@@ -1751,7 +1754,7 @@ const familiesPart = (build) =>
         if (who) await signedInAs(ctx, lab, who)
         const page = await ctx.newPage()
         page.on('pageerror', (e) => wrong.push(e.message))
-        page.setDefaultTimeout(10_000)
+        page.setDefaultTimeout(PATIENCE)
         await page.goto(lab.url + path)
         return page
       }
@@ -1840,7 +1843,7 @@ const waitingPart = (build) =>
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, serviceWorkers: 'block', ...options })
         await signedInAs(ctx, lab, who)
         const page = await ctx.newPage()
-        page.setDefaultTimeout(12_000)
+        page.setDefaultTimeout(PATIENCE)
         if (still) {
           await page.clock.install()
           await page.clock.pauseAt(Date.now() + 60_000) // ahead enough for a busy computer
