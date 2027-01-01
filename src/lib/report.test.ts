@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { clearProblems, compose, details, gmail, mailto, noteProblem, problemKind, SUPPORT, type Context } from './report'
+import { clearProblems, compose, details, gmail, gmailApp, mailto, noteProblem, problemKind, SUPPORT, type Context } from './report'
 
 const context: Context = { version: '9.9.9', userAgent: 'Fictional/1.0', language: 'pt-PT', installed: true, online: true, live: false, alerts: 'granted' }
 const at = (m: number) => new Date(Date.UTC(2026, 11, 31, 10, m, 42))
@@ -41,6 +41,16 @@ describe('problem report', () => {
     expect(mail.origin).toBe('https://mail.google.com')
     expect(['to', 'su', 'body'].map((k) => mail.searchParams.get(k))).toEqual([SUPPORT, 'XkyTick: problema & avisos', body])
     expect(mail.searchParams.has('authuser')).toBe(false)
+  })
+
+  it('opens the app on a phone, with the same text', () => {
+    const body = compose('Não toca & não vibra?\nFim + 100%.', details(context))
+    const app = gmailApp('XkyTick: problema', body, true)!
+    expect(app).toMatch(/^googlegmail:\/\/\/co\?/)
+    const sent = new URLSearchParams(app.slice(app.indexOf('?')))
+    expect(['to', 'subject', 'body'].map((k) => sent.get(k))).toEqual([SUPPORT, 'XkyTick: problema', body.replaceAll('\n', '\r\n')])
+    expect(gmailApp('XkyTick: problema', body, false)).toBe(mailto('XkyTick: problema', body))
+    for (const ios of [true, false]) expect(gmailApp('x', 'a'.repeat(2000), ios)).toBeNull()
   })
 
   it('measures the whole address: accents take more room', () => {

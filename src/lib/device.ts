@@ -12,6 +12,8 @@ export const isStandalone = () =>
 
 export const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
+export const isAndroid = () => /Android/.test(navigator.userAgent)
+
 export function pushSupport(): PushSupport {
   if (!window.isSecureContext) return 'insecure'
   const available = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window

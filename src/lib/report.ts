@@ -74,6 +74,16 @@ export function gmail(subject: string, body: string): string | null {
   return url.length <= MAX_GMAIL ? url : null
 }
 
+/**
+ * The same message on a phone, where Gmail's web page ignores it and shows the
+ * inbox (seen on an iPhone, 01/01/2027). On an iPhone it opens Gmail's own app,
+ * with an address Google does not document; on Android, mailto: does.
+ */
+export function gmailApp(subject: string, body: string, ios: boolean): string | null {
+  const mail = mailto(subject, body)
+  return mail && ios ? `googlegmail:///co?to=${encodeURIComponent(SUPPORT)}&${mail.slice(mail.indexOf('?') + 1)}` : mail
+}
+
 /** The address that opens the mail program, or null when the report is too long for one. */
 export function mailto(subject: string, body: string): string | null {
   // Mail programs expect CRLF between lines (RFC 6068).

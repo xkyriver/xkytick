@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.17.2',
+    date: '2027-01-01',
+    news: {
+      'pt-PT': ['No telemóvel, «Abrir no Gmail» abre a app de email com o relatório já escrito, em vez da caixa de entrada no browser.'],
+      'en-US': ['On a phone, “Open in Gmail” opens the mail app with the report already written, instead of the inbox in the browser.'],
+    },
+  },
+  {
     version: '0.17.1',
     date: '2027-01-01',
     news: {

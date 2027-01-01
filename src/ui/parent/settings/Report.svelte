@@ -1,9 +1,9 @@
 <script lang="ts">
   // Reporting a problem by email. What is typed stays on this screen until the
   // parent sends it from their own mail: our server never sees it.
-  import { isStandalone, permission } from '../../../lib/device'
+  import { isAndroid, isIOS, isStandalone, permission } from '../../../lib/device'
   import { i18n, t } from '../../../lib/i18n/index.svelte'
-  import { compose, details, gmail, mailto, SUPPORT } from '../../../lib/report'
+  import { compose, details, gmail, gmailApp, mailto, SUPPORT } from '../../../lib/report'
   import { app } from '../../../lib/store.svelte'
 
   const subject = `XkyTick ${__APP_VERSION__}: ${t('problem')}`
@@ -33,7 +33,11 @@
     }
   }
 
-  async function email(address: typeof gmail) {
+  // On a phone Gmail opens as an app, not as a page in another tab.
+  const phone = isIOS() || isAndroid()
+  const inGmail: typeof gmail = (s, b) => (phone ? gmailApp(s, b, isIOS()) : gmail(s, b))
+
+  async function email(address: typeof gmail, tab = false) {
     said = ''
     let url = address(subject, body)
     if (!url) {
@@ -42,7 +46,7 @@
       said = t('The report is long, so it was copied. Paste it into the email.')
       url = address(subject, t('(Paste the report here.)'))!
     }
-    if (address === gmail) window.open(url, '_blank', 'noopener')
+    if (tab) window.open(url, '_blank', 'noopener')
     else location.href = url
   }
 </script>
@@ -61,7 +65,7 @@
     </details>
   {/if}
   <div class="row">
-    <button class="primary" disabled={!message.trim()} onclick={() => email(gmail)}>{t('Open in Gmail')}</button>
+    <button class="primary" disabled={!message.trim()} onclick={() => email(inGmail, !phone)}>{t('Open in Gmail')}</button>
     <button disabled={!message.trim()} onclick={() => email(mailto)}>{t('Other email app')}</button>
     <button class="link" disabled={!message.trim()} onclick={copy}>{t('Copy report')}</button>
   </div>

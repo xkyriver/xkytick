@@ -1518,6 +1518,27 @@ const settingsPart = (build) =>
       await bare.waitForURL('https://accounts.google.com/AccountChooser?**')
       assert.equal(message(bare).get('body'), 'O relógio parou-zzz')
 
+      // On a phone the app opens instead of a page: Gmail's own on an iPhone, the phone's mail on Android.
+      for (const [userAgent, start] of [
+        ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 'googlegmail:///co?to=support%40xkytick.xkyriver.com&subject='],
+        ['Mozilla/5.0 (Linux; Android 15; Fictional) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', 'mailto:support@xkytick.xkyriver.com?subject='],
+      ]) {
+        const pocket = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, userAgent })
+        await signedInAs(pocket, lab, parent)
+        const phone = await pocket.newPage()
+        phone.setDefaultTimeout(PATIENCE)
+        const gone = []
+        const wire = await pocket.newCDPSession(phone)
+        await wire.send('Page.enable')
+        wire.on('Page.frameRequestedNavigation', (e) => gone.push(e.url))
+        await phone.goto(`${lab.url}/#/settings/report`)
+        await phone.getByLabel('O que aconteceu').fill('Não toca & não vibra')
+        await phone.getByRole('button', { name: 'Abrir no Gmail' }).tap()
+        await until('the mail app', () => gone.some((u) => u.startsWith(start) && u.includes('N%C3%A3o%20toca%20%26%20n%C3%A3o%20vibra')))
+        assert.equal(pocket.pages().length, 1, 'a page opened too')
+        await pocket.close()
+      }
+
       const wide = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
       await signedInAs(wide, lab, parent)
       const desk = await wide.newPage()

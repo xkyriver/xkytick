@@ -2,6 +2,11 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.17.2 (2027-01-01)
+
+### Fixed
+- On a phone, «Open in Gmail» opened the inbox in the browser, without the report. On an iPhone it now opens the Gmail app with the message written; on Android, the phone's mail app.
+
 ## 0.17.1 (2027-01-01)
 
 ### Changed
