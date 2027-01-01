@@ -28,9 +28,29 @@ describe('problem report', () => {
     const mail = new URL(mailto('XkyTick', body)!)
     expect(mail.pathname).toBe(SUPPORT)
     expect(mail.searchParams.get('body')).toBe(body.replaceAll('\n', '\r\n'))
-    const web = new URL(gmail('XkyTick', body)!)
-    expect([web.searchParams.get('to'), web.searchParams.get('body')]).toEqual([SUPPORT, body])
     expect(compose(' Olá ', null)).toBe('Olá')
-    expect([mailto('x', 'a'.repeat(2000)), gmail('x', 'a'.repeat(6000))]).toEqual([null, null])
+    expect(mailto('x', 'a'.repeat(2000))).toBeNull()
+  })
+
+  it('opens Gmail after Google asks which account to use, with the text whole', () => {
+    const body = compose('Não toca & não vibra? 100% = já + nada\nFim.', details(context))
+    const chooser = new URL(gmail('XkyTick: problema & avisos', body)!)
+    expect(chooser.origin + chooser.pathname).toBe('https://accounts.google.com/AccountChooser')
+    expect([...chooser.searchParams.keys()]).toEqual(['service', 'continue'])
+    const mail = new URL(chooser.searchParams.get('continue')!)
+    expect(mail.origin).toBe('https://mail.google.com')
+    expect(['to', 'su', 'body'].map((k) => mail.searchParams.get(k))).toEqual([SUPPORT, 'XkyTick: problema & avisos', body])
+    expect(mail.searchParams.has('authuser')).toBe(false)
+  })
+
+  it('measures the whole address: accents take more room', () => {
+    const longest = (letter: string) => {
+      let n = 0
+      while (gmail('x', letter.repeat(n + 1))) n++
+      return gmail('x', letter.repeat(n))!.length
+    }
+    for (const letter of ['a', 'ã']) expect(longest(letter)).toBeLessThanOrEqual(6000)
+    expect(gmail('x', 'a'.repeat(3000))).not.toBeNull()
+    expect(gmail('x', 'ã'.repeat(3000))).toBeNull()
   })
 })

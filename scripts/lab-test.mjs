@@ -1488,7 +1488,7 @@ const settingsPart = (build) =>
       step('reporting a problem: an email the parent sends; nothing typed reaches our server')
       const helped = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })
       await signedInAs(helped, lab, parent)
-      await helped.route('https://mail.google.com/**', (route) => route.fulfill({ body: 'simulated Gmail' }))
+      await helped.route('https://accounts.google.com/**', (route) => route.fulfill({ body: 'simulated account chooser' }))
       const form = await helped.newPage()
       form.setDefaultTimeout(8000)
       const asked = []
@@ -1503,16 +1503,17 @@ const settingsPart = (build) =>
       assert.ok((await form.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'the report is too wide')
       const shown = await form.locator('pre').textContent()
       const [mail] = await Promise.all([helped.waitForEvent('page'), send.tap()])
-      await mail.waitForURL('https://mail.google.com/**')
-      const sent = new URL(mail.url()).searchParams
+      await mail.waitForURL('https://accounts.google.com/AccountChooser?**')
+      const message = (tab) => new URL(new URL(tab.url()).searchParams.get('continue')).searchParams
+      const sent = message(mail)
       assert.equal(sent.get('to'), 'support@xkytick.xkyriver.com')
       assert.equal(sent.get('body'), `O relógio parou-zzz\n\n---\n${shown}`, 'what goes is not what was shown')
       assert.ok(!shown.includes('Oruna') && !shown.includes(other.childId), 'the details say something of the family')
       assert.ok(!asked.some((r) => /zzz/.test(r)), 'the text went to our server')
       await form.getByLabel('Incluir detalhes técnicos').uncheck()
       const [bare] = await Promise.all([helped.waitForEvent('page'), send.tap()])
-      await bare.waitForURL('https://mail.google.com/**')
-      assert.equal(new URL(bare.url()).searchParams.get('body'), 'O relógio parou-zzz')
+      await bare.waitForURL('https://accounts.google.com/AccountChooser?**')
+      assert.equal(message(bare).get('body'), 'O relógio parou-zzz')
 
       const wide = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 800 } })
       await signedInAs(wide, lab, parent)
@@ -1834,7 +1835,7 @@ const waitingPart = (build) =>
       const parent = client(lab.url)
       await googleSignIn(lab, parent)
       const { child } = await pairChild(parent, lab.url, 'zaruk', 5)
-      /** A phone where `slow` answers after `ms`, or as `answer` says; notes every phrase shown. */
+      /** A phone where `slow` answers after `ms` (null: only when told to, so a busy computer cannot end the wait early), or as `answer` says; notes every phrase shown. */
       const open = async (who, slow, ms, { answer = (r) => r.continue(), route = '/', still = false, ...options } = {}) => {
         const ctx = await browser.newContext({ locale: 'pt-PT', viewport: { width: 375, height: 812 }, serviceWorkers: 'block', ...options })
         await signedInAs(ctx, lab, who)
@@ -1842,7 +1843,7 @@ const waitingPart = (build) =>
         page.setDefaultTimeout(12_000)
         if (still) {
           await page.clock.install()
-          await page.clock.pauseAt(Date.now() + 1000)
+          await page.clock.pauseAt(Date.now() + 60_000) // ahead enough for a busy computer
         }
         await page.addInitScript(() => {
           window.labWords = []
@@ -1851,24 +1852,27 @@ const waitingPart = (build) =>
             if (w && w !== window.labWords.at(-1)) window.labWords.push(w)
           }).observe(document, { childList: true, subtree: true, characterData: true })
         })
+        let release
+        const told = new Promise((ok) => (release = ok))
         await page.route(`**${slow}*`, async (r) => {
-          await new Promise((ok) => setTimeout(ok, ms))
+          await (ms === null ? told : new Promise((ok) => setTimeout(ok, ms)))
           await answer(r).catch(() => undefined) // the page may have closed
         })
         await page.goto(`${lab.url}/#${route}`)
-        return { page, words: () => page.evaluate(() => window.labWords) }
+        return { page, release, words: () => page.evaluate(() => window.labWords) }
       }
       const gone = (page) => page.locator('.loading').waitFor({ state: 'detached' })
 
       step('waiting: a long wait changes its words, in both languages; a short one says only the first')
       await Promise.all([
         ...[[child, 'pt-PT', 'A carregar…'], [parent, 'en-US', 'Loading…']].map(async ([who, locale, first]) => {
-          const { page, words } = await open(who, '/api/me', 5200, { locale })
+          const { page, release, words } = await open(who, '/api/me', null, { locale })
           await page.locator('.loading').waitFor()
           await page.waitForTimeout(3500)
           assert.equal(await page.locator('.loading [role=status]').innerText(), first, 'a screen reader heard another phrase')
           assert.equal(await page.locator('.loading .word').getAttribute('aria-hidden'), 'true')
           if (process.env.LAB_SHOTS) await page.screenshot({ path: `${process.env.LAB_SHOTS}/waiting-${locale}.png` })
+          release()
           await gone(page)
           const seen = await words()
           assert.equal(seen[0], first)
@@ -1876,7 +1880,7 @@ const waitingPart = (build) =>
         }),
         (async () => {
           // On a clock of its own, so a busy computer does not turn a short wait into a long one.
-          const { page, words } = await open(child, '/api/me', 5000, { still: true })
+          const { page, words } = await open(child, '/api/me', null, { still: true })
           await page.locator('.loading').waitFor()
           await page.clock.runFor(1400)
           assert.deepEqual(await words(), ['A carregar…'])
@@ -1884,13 +1888,14 @@ const waitingPart = (build) =>
           assert.equal((await words()).length, 2)
         })(),
         ...[['/api/ledger', '/ledger'], ['/api/stats', '/progress']].map(async ([slow, route]) => {
-          const { page, words } = await open(parent, slow, 2600, { route })
+          const { page, release, words } = await open(parent, slow, null, { route })
           await page.locator('.loading').waitFor()
+          await until(`${route} to change its words`, async () => (await words()).length >= 2)
+          release()
           await gone(page)
-          assert.ok((await words()).length >= 2, `${route} looked frozen`)
         }),
         (async () => {
-          const { page } = await open(child, '/api/me', 5000, { reducedMotion: 'reduce', still: true })
+          const { page } = await open(child, '/api/me', null, { reducedMotion: 'reduce', still: true })
           await page.locator('.loading').waitFor()
           await page.clock.runFor(1600)
           // Read in one go: each phrase is a new element, and one already gone has no style.

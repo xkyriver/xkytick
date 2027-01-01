@@ -12,6 +12,14 @@ export interface Release {
 
 export const NEWS: Release[] = [
   {
+    version: '0.17.1',
+    date: '2027-01-01',
+    news: {
+      'pt-PT': ['Ao reportar um problema, «Abrir no Gmail» pergunta que conta Google queres usar.'],
+      'en-US': ['When reporting a problem, “Open in Gmail” asks which Google account you want to use.'],
+    },
+  },
+  {
     version: '0.17.0',
     date: '2027-01-01',
     news: {

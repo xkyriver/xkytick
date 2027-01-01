@@ -2,6 +2,11 @@
 
 Every published version, newest first. Numbers follow MAJOR.MINOR.PATCH: PATCH for fixes, MINOR for new features, and 1.0.0 when the owner considers the app stable. Each version has a git tag (`v0.2.0`). The short list shown in the app is in `src/lib/news.ts`; exact builds and checks are in [VERIFICATION.md](VERIFICATION.md).
 
+## 0.17.1 (2027-01-01)
+
+### Changed
+- «Open in Gmail», when reporting a problem, asks which Google account to use instead of taking the browser's first one. XkyTick still does not keep the address.
+
 ## 0.17.0 (2027-01-01)
 
 ### Added
